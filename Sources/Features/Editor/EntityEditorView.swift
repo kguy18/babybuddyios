@@ -94,7 +94,7 @@ struct EntityEditorView: View {
     // Medication
     @State private var medName = ""
     @State private var dosage = ""
-    @State private var dosageUnit = "mg"
+    @State private var dosageUnit = MedicationDoseUnit.unspecified.rawValue
     @State private var doseInterval: DoseInterval = .none
     @State private var customDoseHours = ""
     @State private var customDoseMinutes = ""
@@ -617,8 +617,10 @@ struct EntityEditorView: View {
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
                     layout {
                         numericField(text: $dosage, unit: nil)
-                        plainField(String(localized: "Unit"), text: $dosageUnit)
-                            .frame(width: typeSize.isAccessibilitySize ? nil : 92)
+                        menuField(options: MedicationDoseUnit.options(including: dosageUnit),
+                                  selection: $dosageUnit, label: MedicationDoseUnit.label(for:))
+                            .accessibilityLabel("Dosage unit")
+                            .accessibilityValue(MedicationDoseUnit.label(for: dosageUnit))
                     }
                 }
                 fieldLabeled(String(localized: "Next dose after")) {
@@ -1018,7 +1020,7 @@ struct EntityEditorView: View {
     private func populateMedication(_ p: [String: Any]) {
         medName = p["name"] as? String ?? ""
         dosage = (p["dosage"] as? Double).map(trimmed) ?? ""
-        dosageUnit = p["dosage_unit"] as? String ?? ""
+        dosageUnit = MedicationDoseUnit.editorValue(p["dosage_unit"] as? String ?? "")
         doseInterval = .none
         customDoseHours = ""
         customDoseMinutes = ""
