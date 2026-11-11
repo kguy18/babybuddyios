@@ -18094,6 +18094,29 @@
         }
       }
     },
+    "Use previous medication": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use previous medication"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorheriges Medikament übernehmen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar remédio anterior"
+          }
+        }
+      }
+    },
     "Use server version": {
       "extractionState": "manual",
       "localizations": {
@@ -18136,6 +18159,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esses padrões são usados quando você adiciona uma alimentação em + ▸ Alimentação. Você pode alterá-los antes de salvar."
+          }
+        }
+      }
+    },
+    "Uses the last recorded dose for this child. Check the details before saving.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses the last recorded dose for this child. Check the details before saving."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernimmt die zuletzt erfasste Dosis für dieses Kind. Prüfe die Angaben vor dem Speichern."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa a última dose registrada para esta criança. Confira os dados antes de salvar."
           }
         }
       }
