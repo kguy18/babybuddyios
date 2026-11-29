@@ -50,7 +50,9 @@ struct TimelineView: View {
         // Compute once for both layouts and search analytics.
         let items = timelineItems(events)
         let tagColors = self.tagColors
-        let step = TimelinePaging.nextStep(
+        // A pull saves each kind separately. Keep showing progress until it finishes, even
+        // if its first write has already extended the cache.
+        let step = sync.isLoadingHistory ? .server(horizon: sync.historyHorizon) : TimelinePaging.nextStep(
             windowStart: isFilteringOrSearching ? nil : windowStart,
             oldestCached: oldestCached, horizon: sync.historyHorizon,
             hasMoreHistory: selectedChildID != 0 && sync.hasMoreHistory)

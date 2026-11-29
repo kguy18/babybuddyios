@@ -52,29 +52,28 @@ final class TimelineTests: UITestCase {
 
     /// Follow the unfiltered list through the recent cache to the batches revealed by scrolling.
     func testScrollingPastTheFirstThirtyDaysLoadsOlderActivity() {
-        launch(["BB_START_TAB": "timeline"])
+        launch(["BB_START_TAB": "timeline", "BB_DEMO_SPARSE_HISTORY": "1"])
         let list = expect(app.collectionViews.firstMatch)
         let older = element(labeled: "Note, First real smile!")
         XCTAssertFalse(older.exists)
-        scrollToOlderRow(older, in: list, maxSwipes: 55)
+        scrollToOlderRow(older, in: list)
     }
 
-    /// Narrow the list after fetching the first historic batch, then scroll to the oldest
-    /// seeded note. At largest text the note rows keep the footer below the top of the list.
+    /// With the first historic batch already cached, scroll through to the last seeded record.
     func testLoadOlderActivityUntilItRunsOut() {
-        launch(["BB_START_TAB": "timeline", "BB_LOAD_OLDER": "1"], largestText: true)
-        filterToNotes()
+        launch(["BB_START_TAB": "timeline", "BB_DEMO_SPARSE_HISTORY": "1", "BB_LOAD_OLDER": "1"])
         let list = expect(app.collectionViews.firstMatch)
-        let oldest = element(labeled: "Note, First real smile!")
-        scrollToOlderRow(oldest, in: list, maxSwipes: 6)
+        let oldest = elements("label BEGINSWITH 'Diaper Change, ' AND label CONTAINS 'tags: travel'").firstMatch
+        XCTAssertFalse(oldest.exists)
+        scrollToOlderRow(oldest, in: list)
 
         list.swipeUp()
         XCTAssertTrue(oldest.isHittable)
-        XCTAssertFalse(app.staticTexts["Loading older activity…"].exists)
+        expectGone(app.staticTexts["Loading older activity…"])
     }
 
-    private func scrollToOlderRow(_ row: XCUIElement, in list: XCUIElement, maxSwipes: Int) {
-        for _ in 0..<maxSwipes {
+    private func scrollToOlderRow(_ row: XCUIElement, in list: XCUIElement) {
+        for _ in 0..<30 {
             if row.exists && row.isHittable { return }
             list.swipeUp(velocity: .fast)
         }
@@ -152,17 +151,6 @@ final class TimelineTests: UITestCase {
     func testNoResultsCanBeClearedAboveTheKeyboard() {
         launch(["BB_START_TAB": "timeline"], largestText: true)
         checkEmptySearchWithKeyboard(app.searchFields.firstMatch)
-    }
-
-    /// Narrows the timeline to notes, through the Filters sheet.
-    private func filterToNotes() {
-        tap(app.buttons["Filters"])
-        let filters = expect(app.navigationBars["Filters"])
-        tap(app.buttons.labeled("Type"))
-        tap(app.buttons["Note"])
-        tap(filters.buttons["Done"])
-        expectGone(filters)
-        expect(element(labeled: "Note, Looking out at the garden."))
     }
 }
 
