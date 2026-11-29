@@ -40,9 +40,8 @@ final class TimelinePagingTests: XCTestCase {
         XCTAssertNil(next(from: date(3, 20), oldest: nil, hasMore: false))
     }
 
-    func testFilteredResultsAlreadyCoverTheCache() {
-        let horizon = date(3, 1, hour: 12)
-        XCTAssertEqual(next(from: nil, oldest: date(2, 1), horizon: horizon), .server(horizon: horizon))
+    func testFilteredResultsStayInTheCache() {
+        XCTAssertNil(next(from: nil, oldest: date(2, 1)))
         XCTAssertNil(next(from: nil, oldest: date(2, 1), hasMore: false))
     }
 

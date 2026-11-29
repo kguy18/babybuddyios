@@ -58,6 +58,7 @@ push time the engine compares that snapshot against what the server currently ho
 Sync keeps a rolling 30-day window. The Timeline opens on the most recent 30 calendar days
 and adds 30 days at a time as you scroll. At the end of cached history it fetches older server
 chunks down to the child's birth. Search and filters can match activity anywhere in the cache.
+Clear them to resume loading older history.
 
 ## Widgets and the App Group
 
