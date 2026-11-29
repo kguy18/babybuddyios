@@ -30,6 +30,18 @@ final class TimelinePagingTests: XCTestCase {
                        .server(horizon: horizon))
     }
 
+    func testCachedPagesLoadAutomaticallyWithOrWithoutActivity() {
+        let step = TimelinePaging.Step.cached(start: date(3, 2))
+        XCTAssertTrue(step.shouldLoadAutomatically(hasVisibleActivity: false))
+        XCTAssertTrue(step.shouldLoadAutomatically(hasVisibleActivity: true))
+    }
+
+    func testServerHistoryLoadsAutomaticallyOnlyWithVisibleActivity() {
+        let step = TimelinePaging.Step.server(horizon: date(3, 20))
+        XCTAssertFalse(step.shouldLoadAutomatically(hasVisibleActivity: false))
+        XCTAssertTrue(step.shouldLoadAutomatically(hasVisibleActivity: true))
+    }
+
     func testOlderCachedRecordsAreShownBeforeFetchingAgain() {
         XCTAssertEqual(next(from: date(3, 20), oldest: date(3, 2), horizon: date(3, 20)),
                        .cached(start: date(2, 18)))

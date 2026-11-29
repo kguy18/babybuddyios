@@ -24,6 +24,8 @@ struct TimelineView: View {
     @State private var keyboardHeight: CGFloat = 0
     @State private var didAutoLoadHistory = false
     @State private var searchText = ""
+    @State private var appliedSearchText = ""
+    @State private var searchResultsAreEmpty = false
     @State private var dateFrom: Date?
     @State private var dateTo: Date?
     @State private var showingFilters = false
@@ -111,15 +113,26 @@ struct TimelineView: View {
                 windowStart = TimelinePaging.initialStart(now: .now)
             }
             .onChange(of: searchText) { previous, current in
-                if !Self.hasSearchText(previous), Self.hasSearchText(current) {
+                if !Self.hasSearchText(current) {
+                    appliedSearchText = ""
+                } else if !Self.hasSearchText(previous) {
                     Analytics.search(.started)
                 }
             }
+            .onChange(of: items.isEmpty, initial: true) { _, empty in
+                searchResultsAreEmpty = empty
+            }
             .task(id: searchText) {
-                guard Self.hasSearchText(searchText) else { return }
-                try? await Task.sleep(for: .milliseconds(700))
+                let query = searchText
+                guard Self.hasSearchText(query) else { return }
+                let clock = ContinuousClock()
+                let idleDeadline = clock.now + .milliseconds(700)
+                try? await Task.sleep(for: .milliseconds(250))
                 guard !Task.isCancelled else { return }
-                Analytics.search(items.isEmpty ? .noResults : .completed)
+                appliedSearchText = query
+                try? await clock.sleep(until: idleDeadline)
+                guard !Task.isCancelled else { return }
+                Analytics.search(searchResultsAreEmpty ? .noResults : .completed)
             }
             .onAppear(perform: autoLoadOlderIfRequested)
             .onAppear { applyRequestedKind(router.showTimelineKind) }
@@ -157,7 +170,7 @@ struct TimelineView: View {
         step: TimelinePaging.Step?, split: Bool
     ) -> some View {
         List {
-            if items.isEmpty && step == nil {
+            if items.isEmpty {
                 ContentUnavailableView("No Activity", systemImage: "list.bullet",
                     description: Text("Logged events will appear here."))
                     .listRowSeparator(.hidden)
@@ -199,13 +212,14 @@ struct TimelineView: View {
                 }
             }
             if let step {
-                historyFooter(step)
+                let automaticStep = step.shouldLoadAutomatically(hasVisibleActivity: !items.isEmpty) ? step : nil
+                historyFooter(step, showLoadButton: items.isEmpty)
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
-                    .task(id: step) {
-                        guard !Task.isCancelled else { return }
-                        switch step {
+                    .task(id: automaticStep) {
+                        guard let automaticStep, !Task.isCancelled else { return }
+                        switch automaticStep {
                         case .cached(let start):
                             windowStart = start
                         case .server:
@@ -305,8 +319,8 @@ struct TimelineView: View {
     }
 
     @ViewBuilder
-    private func historyFooter(_ step: TimelinePaging.Step) -> some View {
-        if case .server = step, sync.isLoadingHistory || sync.historyError != nil {
+    private func historyFooter(_ step: TimelinePaging.Step, showLoadButton: Bool) -> some View {
+        if case .server = step, sync.isLoadingHistory || sync.historyError != nil || showLoadButton {
             VStack(spacing: 8) {
                 if sync.isLoadingHistory {
                     ProgressView()
@@ -317,6 +331,10 @@ struct TimelineView: View {
                         .font(.caption).foregroundStyle(BBColor.danger)
                         .multilineTextAlignment(.center)
                     Button("Retry") { Task { await sync.loadOlderHistory() } }
+                        .buttonStyle(.bordered)
+                        .tint(BBColor.primary)
+                } else {
+                    Button("Load older activity") { Task { await sync.loadOlderHistory() } }
                         .buttonStyle(.bordered)
                         .tint(BBColor.primary)
                 }
@@ -373,7 +391,7 @@ struct TimelineView: View {
 
     private var hasActiveFilters: Bool { kindFilter != nil || dateFrom != nil || dateTo != nil }
 
-    private var isFilteringOrSearching: Bool { hasActiveFilters || Self.hasSearchText(searchText) }
+    private var isFilteringOrSearching: Bool { hasActiveFilters || !appliedSearchText.isEmpty }
 
     private static func hasSearchText(_ text: String) -> Bool {
         text.contains { !$0.isWhitespace }
@@ -392,17 +410,16 @@ struct TimelineView: View {
         dateFrom = nil
         dateTo = nil
         searchText = ""
+        appliedSearchText = ""
     }
 
     /// Flattened header and event rows with each day's summary precomputed. The query sorts
     /// newest-first, so each day's events remain contiguous after searching.
     private func timelineItems(_ events: [LocalEntity]) -> [TimelineItem] {
         let visible: [LocalEntity]
-        if Self.hasSearchText(searchText) {
-            let childName = selectedChildName
-            visible = events.filter {
-                TimelineFiltering.matchesSearch($0, query: searchText, childName: childName)
-            }
+        if !appliedSearchText.isEmpty {
+            let search = TimelineFiltering.Search(query: appliedSearchText, childName: selectedChildName)
+            visible = events.filter(search.matches)
         } else {
             visible = events
         }

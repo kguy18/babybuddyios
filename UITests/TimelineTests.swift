@@ -59,6 +59,15 @@ final class TimelineTests: UITestCase {
         scrollToOlderRow(older, in: list)
     }
 
+    func testEmptyChildOffersToLoadOlderActivity() {
+        launch(["BB_START_TAB": "timeline", "BB_SEED_SECOND_CHILD": "1"])
+        tap(app.buttons.labeled("Current child, Maya Rivers"))
+        tap(app.buttons["Leo Rivers"])
+
+        expect(app.staticTexts["No Activity"])
+        expect(app.buttons["Load older activity"])
+    }
+
     /// With the first historic batch already cached, scroll through to the last seeded record.
     func testLoadOlderActivityUntilItRunsOut() {
         launch(["BB_START_TAB": "timeline", "BB_DEMO_SPARSE_HISTORY": "1", "BB_LOAD_OLDER": "1"])

@@ -84,6 +84,7 @@ final class LocalEntity {
     @Transient private var payloadCache: (data: Data, object: [String: Any])? = nil
     /// Memoized ``startEndDates``, keyed the same way (ISO date parsing is as hot as decoding).
     @Transient private var datesCache: (data: Data, start: Date?, end: Date?)? = nil
+    @Transient private var searchCache: (data: Data, kind: String, unit: TemperatureUnit, text: String)? = nil
 
     /// Decoded payload as a JSON dictionary.
     var payloadObject: [String: Any] {
@@ -110,6 +111,28 @@ final class LocalEntity {
         let end = (p["end"] as? String).flatMap(APIDate.parse)
         datesCache = (payload, start, end)
         return (start, end)
+    }
+
+    /// Lowercased rendered text, tags and notes. The child's name is matched separately,
+    /// since it can change without an edit to this record.
+    func searchHaystack(unit: TemperatureUnit) -> String {
+        let data = payload
+        let kind = kindRaw
+        if let cached = searchCache, cached.data == data, cached.kind == kind, cached.unit == unit {
+            return cached.text
+        }
+        var parts = [EntityFormatting.title(self)]
+        if let subtitle = EntityFormatting.subtitle(self, unit: unit), !subtitle.isEmpty {
+            parts.append(subtitle)
+        }
+        parts.append(contentsOf: EntityFormatting.tags(self))
+        let object = payloadObject
+        for key in ["note", "notes"] {
+            if let text = object[key] as? String, !text.isEmpty { parts.append(text) }
+        }
+        let text = parts.joined(separator: " ").lowercased()
+        searchCache = (data, kind, unit, text)
+        return text
     }
 }
 

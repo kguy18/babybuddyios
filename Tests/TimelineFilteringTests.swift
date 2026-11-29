@@ -35,6 +35,19 @@ final class TimelineFilteringTests: XCTestCase {
         XCTAssertFalse(TimelineFiltering.matchesSearch(note, query: "frown", childName: nil))
     }
 
+    func testEditingPayloadRefreshesSearchHaystack() throws {
+        let note = entity(.note, ["id": 1, "note": "Playing in the garden"])
+        let garden = TimelineFiltering.Search(query: "garden", childName: nil)
+        let park = TimelineFiltering.Search(query: "park", childName: nil)
+        XCTAssertTrue(garden.matches(note))
+        XCTAssertFalse(park.matches(note))
+
+        note.payload = try JSONSerialization.data(withJSONObject: ["id": 1, "note": "Playing in the park"])
+
+        XCTAssertFalse(garden.matches(note))
+        XCTAssertTrue(park.matches(note))
+    }
+
     func testMatchesTags() {
         let note = entity(.note, ["id": 1, "note": "x", "tags": ["milestone", "night"]])
         XCTAssertTrue(TimelineFiltering.matchesSearch(note, query: "milestone", childName: nil))

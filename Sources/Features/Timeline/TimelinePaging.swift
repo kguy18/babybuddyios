@@ -6,6 +6,13 @@ enum TimelinePaging {
     enum Step: Equatable {
         case cached(start: Date)
         case server(horizon: Date)
+
+        func shouldLoadAutomatically(hasVisibleActivity: Bool) -> Bool {
+            switch self {
+            case .cached: true
+            case .server: hasVisibleActivity
+            }
+        }
     }
 
     static func initialStart(now: Date, calendar: Calendar = .current) -> Date {
