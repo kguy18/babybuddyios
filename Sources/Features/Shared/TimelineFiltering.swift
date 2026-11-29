@@ -1,8 +1,7 @@
 import Foundation
 
 /// Pure, offline matching for the timeline's text search and date-range filters. Factored out
-/// of the view so it's unit-testable and runs entirely over the local cache (no network) —
-/// search only ever sees what's been pulled (pair with "Load older" to reach deeper history).
+/// of the view so it's unit-testable. Search matches activity in the local cache.
 enum TimelineFiltering {
     /// Lowercased searchable text for an entity: its rendered title/subtitle (which already
     /// encode type/method/diaper flags/measurement values), its tags, any free-text note(s),
@@ -35,11 +34,16 @@ enum TimelineFiltering {
     /// (open-ended). `calendar` is injectable for deterministic tests.
     static func inDateRange(_ timestamp: Date, from: Date?, to: Date?,
                             calendar: Calendar = .current) -> Bool {
-        if let from, timestamp < calendar.startOfDay(for: from) { return false }
-        if let to {
-            let endExclusive = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: to))
-            if let endExclusive, timestamp >= endExclusive { return false }
-        }
+        let bounds = dateBounds(from: from, to: to, calendar: calendar)
+        if let start = bounds.start, timestamp < start { return false }
+        if let end = bounds.endExclusive, timestamp >= end { return false }
         return true
+    }
+
+    static func dateBounds(from: Date?, to: Date?, calendar: Calendar = .current)
+        -> (start: Date?, endExclusive: Date?) {
+        let start = from.map { calendar.startOfDay(for: $0) }
+        let end = to.flatMap { calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: $0)) }
+        return (start, end)
     }
 }

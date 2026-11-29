@@ -11,16 +11,12 @@ struct TimelineView: View {
     @Environment(DeepLinkRouter.self) private var router
     @Binding var selectedChildID: Int
 
-    /// The selected child's timeline events, filtered store-side (child, kind, delete state) so
-    /// the view never materializes the whole table. Rebuilt on child switch via `init`.
-    @Query private var events: [LocalEntity]
     @Query(filter: #Predicate<LocalEntity> { $0.kindRaw == "child" }, sort: \.timestamp)
     private var children: [LocalEntity]
     @Query private var cachedTags: [CachedTag]
     /// Rows whose queued write the server refused, so the timeline can flag them.
     @Query(filter: #Predicate<PendingMutation> { $0.dispositionRaw != nil })
     private var blockedMutations: [PendingMutation]
-    private var blockedIDs: Set<UUID> { Set(blockedMutations.map(\.localID)) }
     @State private var kindFilter: EntityKind?
     @State private var editing: LocalEntity?
     /// The record open in the right pane on iPhone Duo's open display.
@@ -31,21 +27,8 @@ struct TimelineView: View {
     @State private var dateFrom: Date?
     @State private var dateTo: Date?
     @State private var showingFilters = false
-    @State private var searchActive = false
-    @State private var searchDebounce: Task<Void, Never>?
+    @State private var windowStart = TimelinePaging.initialStart(now: .now)
     @Environment(\.dynamicTypeSize) private var typeSize
-
-    init(selectedChildID: Binding<Int>) {
-        _selectedChildID = selectedChildID
-        let child = selectedChildID.wrappedValue
-        let kinds = EntityKind.timelineKinds.map(\.rawValue)
-        let pendingDelete = SyncState.pendingDelete.rawValue
-        let predicate = #Predicate<LocalEntity> { entity in
-            entity.childID == child && kinds.contains(entity.kindRaw)
-                && entity.syncStateRaw != pendingDelete
-        }
-        _events = Query(filter: predicate, sort: \LocalEntity.timestamp, order: .reverse)
-    }
 
     /// Lowercased tag name → server `#RRGGBB` color, for tinting timeline chips.
     private var tagColors: [String: String] {
@@ -55,18 +38,29 @@ struct TimelineView: View {
     }
 
     var body: some View {
-        // One evaluation per body pass: the item list (filter + group + summarize in a single
-        // sweep) and the tag-color map both used to be computed properties re-evaluated per
-        // reference, which multiplied the whole filter chain by the number of days on screen.
-        let items = timelineItems
+        let blockedIDs = Set(blockedMutations.map(\.localID))
+        TimelineEvents(childID: selectedChildID, kind: kindFilter,
+                       windowStart: isFilteringOrSearching ? nil : windowStart,
+                       dateFrom: dateFrom, dateTo: dateTo) { events, oldestCached in
+            timeline(events, oldestCached: oldestCached, blockedIDs: blockedIDs)
+        }
+    }
+
+    private func timeline(_ events: [LocalEntity], oldestCached: Date?, blockedIDs: Set<UUID>) -> some View {
+        // Compute once for both layouts and search analytics.
+        let items = timelineItems(events)
         let tagColors = self.tagColors
-        NavigationStack {
+        let step = TimelinePaging.nextStep(
+            windowStart: isFilteringOrSearching ? nil : windowStart,
+            oldestCached: oldestCached, horizon: sync.historyHorizon,
+            hasMoreHistory: selectedChildID != 0 && sync.hasMoreHistory)
+        return NavigationStack {
             // On iPhone Duo's open display the list goes left of the fold and the tapped record
             // opens right of it, ready to edit. Everywhere else the list is the whole screen.
             FoldSplitView {
                 VStack(spacing: 0) {
                     paneHeader
-                    results(items, tagColors: tagColors, split: true)
+                    results(items, tagColors: tagColors, blockedIDs: blockedIDs, step: step, split: true)
                 }
             } main: { split in
                 Group {
@@ -75,7 +69,7 @@ struct TimelineView: View {
                     } else {
                         // Split, the search field and the child pill are in the left pane's
                         // header instead: in the navigation bar they ran across the fold.
-                        results(items, tagColors: tagColors, split: false)
+                        results(items, tagColors: tagColors, blockedIDs: blockedIDs, step: step, split: false)
                             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
                                         prompt: String(localized: "Search notes, tags, type…"))
                     }
@@ -111,7 +105,20 @@ struct TimelineView: View {
                 keyboardHeight = 0
             }
             .navigationBarTitleDisplayMode(.inline)
-            .onChange(of: searchText) { _, newValue in handleSearchChange(newValue) }
+            .onChange(of: selectedChildID) { _, _ in
+                windowStart = TimelinePaging.initialStart(now: .now)
+            }
+            .onChange(of: searchText) { previous, current in
+                if !Self.hasSearchText(previous), Self.hasSearchText(current) {
+                    Analytics.search(.started)
+                }
+            }
+            .task(id: searchText) {
+                guard Self.hasSearchText(searchText) else { return }
+                try? await Task.sleep(for: .milliseconds(700))
+                guard !Task.isCancelled else { return }
+                Analytics.search(items.isEmpty ? .noResults : .completed)
+            }
             .onAppear(perform: autoLoadOlderIfRequested)
             .onAppear { applyRequestedKind(router.showTimelineKind) }
             .onChange(of: router.showTimelineKind) { _, kind in applyRequestedKind(kind) }
@@ -126,7 +133,10 @@ struct TimelineView: View {
 
     /// The rows, or with nothing matching a search or filter, a way to clear them. That one has a
     /// scroll view of its own: in the list, on iPhone Duo, the keyboard covered its Clear button.
-    @ViewBuilder private func results(_ items: [TimelineItem], tagColors: [String: String], split: Bool) -> some View {
+    @ViewBuilder private func results(
+        _ items: [TimelineItem], tagColors: [String: String], blockedIDs: Set<UUID>,
+        step: TimelinePaging.Step?, split: Bool
+    ) -> some View {
         if items.isEmpty && isFilteringOrSearching {
             ScrollView { noResults }
                 .scrollDismissesKeyboard(.never)
@@ -134,15 +144,18 @@ struct TimelineView: View {
                 // to scroll the Clear button above the keyboard is added here.
                 .contentMargins(.bottom, keyboardHeight, for: .scrollContent)
         } else {
-            list(items, tagColors: tagColors, split: split)
+            list(items, tagColors: tagColors, blockedIDs: blockedIDs, step: step, split: split)
         }
     }
 
     /// The day-grouped rows. `split` is the open display's left pane, where a tap opens the record
     /// in the right pane instead of a sheet, and the open record's row is highlighted.
-    private func list(_ items: [TimelineItem], tagColors: [String: String], split: Bool) -> some View {
+    private func list(
+        _ items: [TimelineItem], tagColors: [String: String], blockedIDs: Set<UUID>,
+        step: TimelinePaging.Step?, split: Bool
+    ) -> some View {
         List {
-            if items.isEmpty {
+            if items.isEmpty && step == nil {
                 ContentUnavailableView("No Activity", systemImage: "list.bullet",
                     description: Text("Logged events will appear here."))
                     .listRowSeparator(.hidden)
@@ -183,11 +196,22 @@ struct TimelineView: View {
                         }
                 }
             }
-            if showHistoryFooter(items) {
-                historyFooter
+            if let step {
+                historyFooter(step)
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
+                    .task(id: step) {
+                        guard !Task.isCancelled else { return }
+                        switch step {
+                        case .cached(let start):
+                            windowStart = start
+                        case .server:
+                            guard sync.historyError == nil, !sync.isLoadingHistory else { return }
+                            // Keep the fetch running if the footer moves offscreen.
+                            Task { await sync.loadOlderHistory() }
+                        }
+                    }
             }
         }
         .listStyle(.plain)
@@ -241,16 +265,9 @@ struct TimelineView: View {
         .background(BBColor.controlFill, in: Capsule())
     }
 
-    /// Right of the fold: the open record's editor, or a prompt to pick one. A record that has
-    /// gone, deleted here or by a sync, closes its editor.
-    @ViewBuilder private var detailPane: some View {
-        if let selected, events.contains(where: { $0.localID == selected.localID }) {
-            EntityEditorView(kind: selected.kind, childID: selectedChildID, entity: selected,
-                             onClose: { self.selected = nil })
-                .id(selected.localID)
-        } else {
-            ContentUnavailableView("No activity open", systemImage: "list.bullet",
-                                   description: Text("Tap an activity on the left to edit it here."))
+    private var detailPane: some View {
+        TimelineDetailPane(childID: selectedChildID, selection: selected?.localID) {
+            selected = nil
         }
     }
 
@@ -272,12 +289,6 @@ struct TimelineView: View {
 
     // MARK: History footer
 
-    /// Show the "load older" affordance only when there's activity to anchor it and there's
-    /// either more history to fetch or a fetch in progress.
-    private func showHistoryFooter(_ items: [TimelineItem]) -> Bool {
-        !items.isEmpty && (sync.hasMoreHistory || sync.isLoadingHistory)
-    }
-
     /// DEBUG-only: `BB_LOAD_OLDER=<n>` auto-pages history `n` times on first appearance, so the
     /// load-older merge can be verified deterministically in the simulator via screenshots
     /// (alongside `BB_DEMO`). Runs once per view lifetime.
@@ -292,28 +303,28 @@ struct TimelineView: View {
     }
 
     @ViewBuilder
-    private var historyFooter: some View {
-        VStack(spacing: 8) {
-            if sync.isLoadingHistory {
-                ProgressView()
-                Text("Loading older activity…")
-                    .font(.caption).foregroundStyle(.secondary)
-            } else {
-                Button { Task { await sync.loadOlderHistory() } } label: {
-                    Label("Load older activity", systemImage: "clock.arrow.circlepath")
-                        .font(.subheadline.weight(.medium))
-                }
-                .buttonStyle(.bordered)
-                .tint(BBColor.primary)
-                if let error = sync.historyError {
+    private func historyFooter(_ step: TimelinePaging.Step) -> some View {
+        if case .server = step, sync.isLoadingHistory || sync.historyError != nil {
+            VStack(spacing: 8) {
+                if sync.isLoadingHistory {
+                    ProgressView()
+                    Text("Loading older activity…")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else if let error = sync.historyError {
                     Text(error)
                         .font(.caption).foregroundStyle(BBColor.danger)
                         .multilineTextAlignment(.center)
+                    Button("Retry") { Task { await sync.loadOlderHistory() } }
+                        .buttonStyle(.bordered)
+                        .tint(BBColor.primary)
                 }
             }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 20)
+        } else {
+            Color.clear.frame(height: 1)
+                .accessibilityHidden(true)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 20)
     }
 
     // MARK: Day header
@@ -358,22 +369,12 @@ struct TimelineView: View {
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
-    /// The store-side query already scoped to child/kind/delete-state; this applies the cheap
-    /// user filters (kind picker, date range) before the substring search, so the haystack is
-    /// only built for the already-narrowed set.
-    private var visibleEntities: [LocalEntity] {
-        let childName = selectedChildName
-        return events.filter {
-            (kindFilter == nil || $0.kind == kindFilter)
-                && TimelineFiltering.inDateRange($0.timestamp, from: dateFrom, to: dateTo)
-                && TimelineFiltering.matchesSearch($0, query: searchText, childName: childName)
-        }
-    }
-
     private var hasActiveFilters: Bool { kindFilter != nil || dateFrom != nil || dateTo != nil }
 
-    private var isFilteringOrSearching: Bool {
-        hasActiveFilters || !searchText.trimmingCharacters(in: .whitespaces).isEmpty
+    private var isFilteringOrSearching: Bool { hasActiveFilters || Self.hasSearchText(searchText) }
+
+    private static func hasSearchText(_ text: String) -> Bool {
+        text.contains { !$0.isWhitespace }
     }
 
     /// A Latest row on Home asked for this kind: filter to it alone, replacing whatever was set.
@@ -391,42 +392,26 @@ struct TimelineView: View {
         searchText = ""
     }
 
-    /// Emits `Search` analytics: `started` once when a query begins, then `completed` or
-    /// `no-results` after typing settles (debounced, so we don't signal per keystroke).
-    /// `visibleEntities` already reflects `newValue` here since `onChange` fires post-update.
-    private func handleSearchChange(_ text: String) {
-        searchDebounce?.cancel()
-        guard !text.trimmingCharacters(in: .whitespaces).isEmpty else {
-            searchActive = false
-            return
+    /// Flattened header and event rows with each day's summary precomputed. The query sorts
+    /// newest-first, so each day's events remain contiguous after searching.
+    private func timelineItems(_ events: [LocalEntity]) -> [TimelineItem] {
+        let visible: [LocalEntity]
+        if Self.hasSearchText(searchText) {
+            let childName = selectedChildName
+            visible = events.filter {
+                TimelineFiltering.matchesSearch($0, query: searchText, childName: childName)
+            }
+        } else {
+            visible = events
         }
-        if !searchActive {
-            searchActive = true
-            Analytics.search(.started)
-        }
-        let isEmpty = visibleEntities.isEmpty
-        searchDebounce = Task {
-            try? await Task.sleep(for: .milliseconds(700))
-            guard !Task.isCancelled else { return }
-            Analytics.search(isEmpty ? .noResults : .completed)
-        }
-    }
-
-    private func startOfDay(_ date: Date) -> Date { Calendar.current.startOfDay(for: date) }
-
-    /// Flattened header + event rows, in display order, with each day's summary precomputed.
-    /// Each event knows whether the spine continues below it (true for every event except the
-    /// day's last/oldest). Built in one linear sweep: `visibleEntities` is sorted newest-first,
-    /// so a day's events are contiguous — no per-day refiltering.
-    private var timelineItems: [TimelineItem] {
-        let visible = visibleEntities
+        let calendar = Calendar.current
         var result: [TimelineItem] = []
         result.reserveCapacity(visible.count + 16)
         var index = 0
         while index < visible.count {
-            let day = startOfDay(visible[index].timestamp)
+            let day = calendar.startOfDay(for: visible[index].timestamp)
             let dayStart = index
-            while index < visible.count, startOfDay(visible[index].timestamp) == day { index += 1 }
+            while index < visible.count, calendar.startOfDay(for: visible[index].timestamp) == day { index += 1 }
             let dayEvents = Array(visible[dayStart..<index])
             result.append(.header(day, summary: daySummary(dayEvents)))
             for (offset, entity) in dayEvents.enumerated() {
@@ -488,6 +473,69 @@ struct TimelineView: View {
     private func repeatEvent(_ entity: LocalEntity) {
         LocalRepository(context: context).repeatEvent(entity)
         Task { await sync.sync() }
+    }
+}
+
+/// Updating the query inputs keeps the List and its scroll position in the same view identity.
+private struct TimelineEvents<Content: View>: View {
+    @Query private var events: [LocalEntity]
+    @Query private var oldestEvent: [LocalEntity]
+    private let content: ([LocalEntity], Date?) -> Content
+
+    init(childID: Int, kind: EntityKind?, windowStart: Date?, dateFrom: Date?, dateTo: Date?,
+         @ViewBuilder content: @escaping ([LocalEntity], Date?) -> Content) {
+        self.content = content
+        let allKinds = EntityKind.timelineKinds.map(\.rawValue)
+        let kinds = kind.map { [$0.rawValue] } ?? allKinds
+        let pendingDelete = SyncState.pendingDelete.rawValue
+        let range = TimelineFiltering.dateBounds(from: dateFrom, to: dateTo)
+        let start = windowStart ?? range.start ?? .distantPast
+        let end = range.endExclusive ?? .distantFuture
+        _events = Query(filter: #Predicate<LocalEntity> {
+            $0.childID == childID && kinds.contains($0.kindRaw) && $0.syncStateRaw != pendingDelete
+                && $0.timestamp >= start && $0.timestamp < end
+        }, sort: \LocalEntity.timestamp, order: .reverse)
+
+        var oldest = FetchDescriptor<LocalEntity>(predicate: #Predicate {
+            $0.childID == childID && allKinds.contains($0.kindRaw) && $0.syncStateRaw != pendingDelete
+        }, sortBy: [SortDescriptor(\.timestamp)])
+        oldest.fetchLimit = 1
+        _oldestEvent = Query(oldest)
+    }
+
+    var body: some View {
+        content(events, oldestEvent.first?.timestamp)
+    }
+}
+
+/// The Duo's editor keeps its selection across searches and filters. Query that record directly
+/// so deletion and reassignment still close it even when it falls outside the list's query.
+private struct TimelineDetailPane: View {
+    @Query private var selected: [LocalEntity]
+    let childID: Int
+    let onClose: () -> Void
+
+    init(childID: Int, selection: UUID?, onClose: @escaping () -> Void) {
+        self.childID = childID
+        self.onClose = onClose
+        let pendingDelete = SyncState.pendingDelete.rawValue
+        if let selection {
+            _selected = Query(filter: #Predicate<LocalEntity> {
+                $0.localID == selection && $0.childID == childID && $0.syncStateRaw != pendingDelete
+            })
+        } else {
+            _selected = Query(filter: #Predicate<LocalEntity> { _ in false })
+        }
+    }
+
+    var body: some View {
+        if let entity = selected.first {
+            EntityEditorView(kind: entity.kind, childID: childID, entity: entity, onClose: onClose)
+                .id(entity.localID)
+        } else {
+            ContentUnavailableView("No activity open", systemImage: "list.bullet",
+                                   description: Text("Tap an activity on the left to edit it here."))
+        }
     }
 }
 

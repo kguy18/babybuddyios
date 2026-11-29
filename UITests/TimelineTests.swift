@@ -50,28 +50,35 @@ final class TimelineTests: UITestCase {
         XCTAssertEqual(elements("label BEGINSWITH 'Diaper Change, '").count, 0)
     }
 
-    /// History pages back a window at a time and stops at the child's birthday rather than asking
-    /// the server forever (#17). Demo mode reveals a fixed historic set the same way a pull would.
-    ///
-    /// Filtered to notes first: the footer is the whole point of this test, and the demo child's
-    /// thirty days of feedings, sleeps and changes would bury it hundreds of rows down. Notes are
-    /// two rows, so the button stays on screen however far back the paging goes.
-    func testLoadOlderActivityUntilItRunsOut() {
+    /// Follow the unfiltered list through the recent cache to the batches revealed by scrolling.
+    func testScrollingPastTheFirstThirtyDaysLoadsOlderActivity() {
         launch(["BB_START_TAB": "timeline"])
+        let list = expect(app.collectionViews.firstMatch)
+        let older = element(labeled: "Note, First real smile!")
+        XCTAssertFalse(older.exists)
+        scrollToOlderRow(older, in: list, maxSwipes: 55)
+    }
+
+    /// Narrow the list after fetching the first historic batch, then scroll to the oldest
+    /// seeded note. At largest text the note rows keep the footer below the top of the list.
+    func testLoadOlderActivityUntilItRunsOut() {
+        launch(["BB_START_TAB": "timeline", "BB_LOAD_OLDER": "1"], largestText: true)
         filterToNotes()
-        let loadOlder = expect(app.buttons["Load older activity"])
+        let list = expect(app.collectionViews.firstMatch)
+        let oldest = element(labeled: "Note, First real smile!")
+        scrollToOlderRow(oldest, in: list, maxSwipes: 6)
 
-        // Page back until the button goes, which is the horizon reaching the child's birthday. The
-        // windows are 60 days each, so this is one iteration per two months of Maya's life.
-        for _ in 0..<12 {
-            // A short wait, not `exists`: mid-load the footer is a spinner instead of the button.
-            guard loadOlder.waitForExistence(timeout: 3) else { break }
-            loadOlder.tap()
+        list.swipeUp()
+        XCTAssertTrue(oldest.isHittable)
+        XCTAssertFalse(app.staticTexts["Loading older activity…"].exists)
+    }
+
+    private func scrollToOlderRow(_ row: XCUIElement, in list: XCUIElement, maxSwipes: Int) {
+        for _ in 0..<maxSwipes {
+            if row.exists && row.isHittable { return }
+            list.swipeUp(velocity: .fast)
         }
-        expectGone(loadOlder)
-
-        // And the history it fetched on the way: the oldest seeded note, 115 days back.
-        expect(element(labeled: "Note, First real smile!"))
+        XCTAssertTrue(row.isHittable, "Scrolling to the end should reveal older activity")
     }
 
     /// A search is worth keeping while you check something on Home — retyping it every time was
