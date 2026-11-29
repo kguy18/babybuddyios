@@ -13358,6 +13358,29 @@
         }
       }
     },
+    "Search older activity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search older activity"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ältere Aktivitäten durchsuchen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesquisar atividades anteriores"
+          }
+        }
+      }
+    },
     "Security": {
       "extractionState": "manual",
       "localizations": {
