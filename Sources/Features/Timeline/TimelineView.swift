@@ -52,12 +52,17 @@ struct TimelineView: View {
         // Compute once for both layouts and search analytics.
         let items = timelineItems(events)
         let tagColors = self.tagColors
+        let hasMoreHistory = selectedChildID != 0 && sync.hasMoreHistory
         // A pull saves each kind separately. Keep showing progress until it finishes, even
         // if its first write has already extended the cache.
-        let step = sync.isLoadingHistory ? .server(horizon: sync.historyHorizon) : TimelinePaging.nextStep(
-            windowStart: isFilteringOrSearching ? nil : windowStart,
-            oldestCached: oldestCached, horizon: sync.historyHorizon,
-            hasMoreHistory: selectedChildID != 0 && sync.hasMoreHistory)
+        let step: TimelinePaging.Step?
+        if sync.isLoadingHistory || (isFilteringOrSearching && items.isEmpty && hasMoreHistory) {
+            step = .server(horizon: sync.historyHorizon)
+        } else {
+            step = TimelinePaging.nextStep(windowStart: isFilteringOrSearching ? nil : windowStart,
+                                           oldestCached: oldestCached, horizon: sync.historyHorizon,
+                                           hasMoreHistory: hasMoreHistory)
+        }
         return NavigationStack {
             // On iPhone Duo's open display the list goes left of the fold and the tapped record
             // opens right of it, ready to edit. Everywhere else the list is the whole screen.
@@ -146,17 +151,17 @@ struct TimelineView: View {
         }
     }
 
-    /// The rows, or with nothing matching a search or filter, a way to clear them. That one has a
-    /// scroll view of its own: in the list, on iPhone Duo, the keyboard covered its Clear button.
+    /// Empty search and filter results have their own scroll view so their actions can scroll
+    /// above the keyboard on iPhone Duo.
     @ViewBuilder private func results(
         _ items: [TimelineItem], tagColors: [String: String], blockedIDs: Set<UUID>,
         step: TimelinePaging.Step?, split: Bool
     ) -> some View {
         if items.isEmpty && isFilteringOrSearching {
-            ScrollView { noResults }
+            ScrollView { noResults(step: step) }
                 .scrollDismissesKeyboard(.never)
                 // iPhone Duo (iOS 27.1) gives this scroll view no keyboard safe area, so the room
-                // to scroll the Clear button above the keyboard is added here.
+                // to scroll the actions above the keyboard is added here.
                 .contentMargins(.bottom, keyboardHeight, for: .scrollContent)
         } else {
             list(items, tagColors: tagColors, blockedIDs: blockedIDs, step: step, split: split)
@@ -213,7 +218,7 @@ struct TimelineView: View {
             }
             if let step {
                 let automaticStep = step.shouldLoadAutomatically(hasVisibleActivity: !items.isEmpty) ? step : nil
-                historyFooter(step, showLoadButton: items.isEmpty)
+                historyFooter(step, loadButtonTitle: items.isEmpty ? "Load older activity" : nil)
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -287,7 +292,7 @@ struct TimelineView: View {
         }
     }
 
-    private var noResults: some View {
+    private func noResults(step: TimelinePaging.Step?) -> some View {
         ContentUnavailableView {
             // The icon would push the Clear button under the keyboard. A bare Text gets the
             // title's size but not its weight, which only a Label gets.
@@ -300,6 +305,9 @@ struct TimelineView: View {
             Text("No activity matches your search and filters.")
         } actions: {
             Button("Clear Search & Filters") { clearAllFilters() }
+            if let step, case .server = step {
+                historyFooter(step, loadButtonTitle: "Search older activity")
+            }
         }
     }
 
@@ -319,8 +327,8 @@ struct TimelineView: View {
     }
 
     @ViewBuilder
-    private func historyFooter(_ step: TimelinePaging.Step, showLoadButton: Bool) -> some View {
-        if case .server = step, sync.isLoadingHistory || sync.historyError != nil || showLoadButton {
+    private func historyFooter(_ step: TimelinePaging.Step, loadButtonTitle: LocalizedStringKey?) -> some View {
+        if case .server = step, sync.isLoadingHistory || sync.historyError != nil || loadButtonTitle != nil {
             VStack(spacing: 8) {
                 if sync.isLoadingHistory {
                     ProgressView()
@@ -333,8 +341,8 @@ struct TimelineView: View {
                     Button("Retry") { Task { await sync.loadOlderHistory() } }
                         .buttonStyle(.bordered)
                         .tint(BBColor.primary)
-                } else {
-                    Button("Load older activity") { Task { await sync.loadOlderHistory() } }
+                } else if let loadButtonTitle {
+                    Button(loadButtonTitle) { Task { await sync.loadOlderHistory() } }
                         .buttonStyle(.bordered)
                         .tint(BBColor.primary)
                 }

@@ -68,6 +68,28 @@ final class TimelineTests: UITestCase {
         expect(app.buttons["Load older activity"])
     }
 
+    func testEmptySearchOffersToSearchOlderActivity() {
+        launch(["BB_START_TAB": "timeline", "BB_DEMO_SPARSE_HISTORY": "1"])
+        let search = app.searchFields.firstMatch
+        tap(search)
+        search.typeText("First real smile")
+
+        let noResults = expect(app.staticTexts["No Results"])
+        let keyboard = expect(app.keyboards.firstMatch)
+        let searchOlder = expect(app.buttons["Search older activity"])
+        let match = element(labeled: "Note, First real smile!")
+        XCTAssertFalse(match.exists)
+
+        tap(searchOlder)
+        expect(searchOlder)
+        XCTAssertFalse(match.exists)
+        XCTAssertTrue(keyboard.exists)
+        tap(searchOlder)
+
+        expect(match)
+        expectGone(noResults)
+    }
+
     /// With the first historic batch already cached, scroll through to the last seeded record.
     func testLoadOlderActivityUntilItRunsOut() {
         launch(["BB_START_TAB": "timeline", "BB_DEMO_SPARSE_HISTORY": "1", "BB_LOAD_OLDER": "1"])
