@@ -23,6 +23,8 @@ struct TimelineView: View {
     @State private var selected: LocalEntity?
     @State private var keyboardHeight: CGFloat = 0
     @State private var didAutoLoadHistory = false
+    @State private var didSearchOlderHistory = false
+    @State private var isSearchingAllOlderHistory = false
     @State private var searchText = ""
     @State private var appliedSearchText = ""
     @State private var searchResultsAreEmpty = false
@@ -116,7 +118,12 @@ struct TimelineView: View {
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: selectedChildID) { _, _ in
                 windowStart = TimelinePaging.initialStart(now: .now)
+                resetOlderSearch()
             }
+            .onChange(of: appliedSearchText) { _, _ in resetOlderSearch() }
+            .onChange(of: kindFilter) { _, _ in resetOlderSearch() }
+            .onChange(of: dateFrom) { _, _ in resetOlderSearch() }
+            .onChange(of: dateTo) { _, _ in resetOlderSearch() }
             .onChange(of: searchText) { previous, current in
                 if !Self.hasSearchText(current) {
                     appliedSearchText = ""
@@ -126,6 +133,7 @@ struct TimelineView: View {
             }
             .onChange(of: items.isEmpty, initial: true) { _, empty in
                 searchResultsAreEmpty = empty
+                if !empty { isSearchingAllOlderHistory = false }
             }
             .task(id: searchText) {
                 let query = searchText
@@ -158,11 +166,24 @@ struct TimelineView: View {
         step: TimelinePaging.Step?, split: Bool
     ) -> some View {
         if items.isEmpty && isFilteringOrSearching {
+            let searchHorizon = isSearchingAllOlderHistory ? sync.historyHorizon : nil
             ScrollView { noResults(step: step) }
                 .scrollDismissesKeyboard(.never)
                 // iPhone Duo (iOS 27.1) gives this scroll view no keyboard safe area, so the room
                 // to scroll the actions above the keyboard is added here.
                 .contentMargins(.bottom, keyboardHeight, for: .scrollContent)
+                .task(id: searchHorizon) {
+                    guard let searchHorizon, !Task.isCancelled, isSearchingAllOlderHistory else { return }
+                    guard sync.hasMoreHistory, sync.historyError == nil else {
+                        isSearchingAllOlderHistory = false
+                        return
+                    }
+                    // Finish the current chunk if the search ends while it is in flight.
+                    await Task { await sync.loadOlderHistory() }.value
+                    if !Task.isCancelled && sync.historyHorizon >= searchHorizon {
+                        isSearchingAllOlderHistory = false
+                    }
+                }
         } else {
             list(items, tagColors: tagColors, blockedIDs: blockedIDs, step: step, split: split)
         }
@@ -306,9 +327,26 @@ struct TimelineView: View {
         } actions: {
             Button("Clear Search & Filters") { clearAllFilters() }
             if let step, case .server = step {
-                historyFooter(step, loadButtonTitle: "Search older activity")
+                let month = sync.historyHorizon.formatted(.dateTime.month(.wide).year())
+                historyFooter(
+                    step,
+                    loadButtonTitle: didSearchOlderHistory ? "Search all older activity" : "Search older activity",
+                    progressTitle: isSearchingAllOlderHistory && sync.historyError == nil ? "Searching back to \(month)…" : nil
+                ) {
+                    if didSearchOlderHistory {
+                        isSearchingAllOlderHistory = true
+                    } else {
+                        didSearchOlderHistory = true
+                        Task { await sync.loadOlderHistory() }
+                    }
+                }
             }
         }
+    }
+
+    private func resetOlderSearch() {
+        didSearchOlderHistory = false
+        isSearchingAllOlderHistory = false
     }
 
     // MARK: History footer
@@ -327,22 +365,30 @@ struct TimelineView: View {
     }
 
     @ViewBuilder
-    private func historyFooter(_ step: TimelinePaging.Step, loadButtonTitle: LocalizedStringKey?) -> some View {
+    private func historyFooter(
+        _ step: TimelinePaging.Step, loadButtonTitle: LocalizedStringKey?,
+        progressTitle: LocalizedStringKey? = nil, loadOlder: (() -> Void)? = nil
+    ) -> some View {
         if case .server = step, sync.isLoadingHistory || sync.historyError != nil || loadButtonTitle != nil {
             VStack(spacing: 8) {
-                if sync.isLoadingHistory {
+                if sync.isLoadingHistory || progressTitle != nil {
                     ProgressView()
-                    Text("Loading older activity…")
+                    Text(progressTitle ?? "Loading older activity…")
                         .font(.caption).foregroundStyle(.secondary)
                 } else if let error = sync.historyError {
                     Text(error)
                         .font(.caption).foregroundStyle(BBColor.danger)
                         .multilineTextAlignment(.center)
-                    Button("Retry") { Task { await sync.loadOlderHistory() } }
+                    Button("Retry") {
+                        isSearchingAllOlderHistory = false
+                        Task { await sync.loadOlderHistory() }
+                    }
                         .buttonStyle(.bordered)
                         .tint(BBColor.primary)
                 } else if let loadButtonTitle {
-                    Button(loadButtonTitle) { Task { await sync.loadOlderHistory() } }
+                    Button(loadButtonTitle) {
+                        if let loadOlder { loadOlder() } else { Task { await sync.loadOlderHistory() } }
+                    }
                         .buttonStyle(.bordered)
                         .tint(BBColor.primary)
                 }

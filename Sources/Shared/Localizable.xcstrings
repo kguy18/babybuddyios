@@ -13335,6 +13335,29 @@
         }
       }
     },
+    "Search all older activity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search all older activity"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle älteren Aktivitäten durchsuchen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesquisar todas as atividades anteriores"
+          }
+        }
+      }
+    },
     "Search notes, tags, type…": {
       "extractionState": "manual",
       "localizations": {
@@ -13377,6 +13400,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pesquisar atividades anteriores"
+          }
+        }
+      }
+    },
+    "Searching back to %@…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching back to %@…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche zurück bis %@ …"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesquisando até %@…"
           }
         }
       }

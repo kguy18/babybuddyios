@@ -72,19 +72,21 @@ final class TimelineTests: UITestCase {
         launch(["BB_START_TAB": "timeline", "BB_DEMO_SPARSE_HISTORY": "1"])
         let search = app.searchFields.firstMatch
         tap(search)
-        search.typeText("First real smile")
+        search.typeText("travel") // The oldest seeded record is outside the first two chunks.
 
         let noResults = expect(app.staticTexts["No Results"])
         let keyboard = expect(app.keyboards.firstMatch)
         let searchOlder = expect(app.buttons["Search older activity"])
-        let match = element(labeled: "Note, First real smile!")
+        let match = elements("label BEGINSWITH 'Diaper Change, ' AND label CONTAINS 'tags: travel'").firstMatch
         XCTAssertFalse(match.exists)
 
-        tap(searchOlder)
-        expect(searchOlder)
+        revealTimelineSearchAction(searchOlder, above: keyboard)
+        searchOlder.tap()
+        let searchAll = expect(app.buttons["Search all older activity"])
         XCTAssertFalse(match.exists)
         XCTAssertTrue(keyboard.exists)
-        tap(searchOlder)
+        revealTimelineSearchAction(searchAll, above: keyboard)
+        searchAll.tap()
 
         expect(match)
         expectGone(noResults)
@@ -195,11 +197,18 @@ extension UITestCase {
         let keyboard = expect(app.keyboards.firstMatch)
         expect(app.staticTexts["No Results"])
         let clear = expect(app.buttons["Clear Search & Filters"])
-        let results = app.scrollViews.containing(.button, identifier: "Clear Search & Filters").firstMatch
+        revealTimelineSearchAction(clear, above: keyboard)
+        attachSickSettingsScreen("timeline-empty-search")
+        clear.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 15)).tap()
+        expectGone(app.staticTexts["No Results"])
+    }
+
+    func revealTimelineSearchAction(_ action: XCUIElement, above keyboard: XCUIElement) {
+        let results = app.scrollViews.containing(.button, identifier: action.label).firstMatch
         let resultsTop = expect(results).frame.minY
         // On iPhone Duo the keyboard's frame leaves out its 44-point suggestions bar.
         let keyboardTop = keyboard.frame.minY - (hasRail ? 44 : 0)
-        func shows() -> Bool { clear.frame.minY >= resultsTop && clear.frame.minY + 30 <= keyboardTop }
+        func shows() -> Bool { action.frame.minY >= resultsTop && action.frame.minY + 30 <= keyboardTop }
         for _ in 0..<8 where !shows() {
             // From the top of the results: a swipe starts at their centre, which the keyboard
             // covers on iPhone Duo.
@@ -208,10 +217,7 @@ extension UITestCase {
             from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -50)),
                        withVelocity: .slow, thenHoldForDuration: 0.2)
         }
-        attachSickSettingsScreen("timeline-empty-search")
         XCTAssertTrue(keyboard.exists, "The keyboard should stay open while scrolling")
-        XCTAssertTrue(shows(), "Clear Search & Filters should scroll above the keyboard")
-        clear.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 15)).tap()
-        expectGone(app.staticTexts["No Results"])
+        XCTAssertTrue(shows(), "\(action.label) should scroll above the keyboard")
     }
 }

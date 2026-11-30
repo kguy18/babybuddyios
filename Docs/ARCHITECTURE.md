@@ -58,8 +58,9 @@ push time the engine compares that snapshot against what the server currently ho
 Sync keeps a rolling 30-day window. The Timeline opens on the most recent 30 calendar days
 and adds 30 days at a time as you scroll. At the end of cached history it fetches older server
 chunks down to the child's birth. Search and filters can match activity anywhere in the cache.
-When no cached activity matches, Search older activity fetches the next server chunk and
-applies the current search and filters to it.
+When no cached activity matches, Search older activity fetches the next server chunk.
+If there is still no match, Search all older activity keeps fetching chunks until it finds a match,
+reaches the end of history, encounters an error, or the search or filters change. Retry fetches one chunk.
 
 ## Widgets and the App Group
 
