@@ -112,6 +112,42 @@ final class SickModeTests: UITestCase {
         XCTAssertTrue(app.textFields.withValue("Ibuprofen").exists, "The name wasn't filled in")
     }
 
+    /// On iPhone Duo's front display the + covered the countdown, the Doses tile, and "Not needed".
+    func testAddButtonStaysClearOfSickHome() throws {
+        try XCTSkipUnless(hasRail, "A phone's + floats over the list")
+        launch(["BB_SEED_SICK": "1"])
+        allowNotificationsIfAsked()
+        let scroll = app.scrollViews.firstMatch
+        let countdown = elements("label BEGINSWITH 'Acetaminophen' AND label CONTAINS 'until '").firstMatch
+        let doses = app.buttons.labeled("Doses, ")
+        let add = expect(app.buttons["Add"])
+        reveal(countdown, in: scroll)
+        attachScreen("sick-home-countdown")
+        let overlapsCountdown = add.frame.intersects(countdown.frame)
+        reveal(doses, in: scroll)
+        attachScreen("sick-home-doses")
+        let overlapsDoses = add.frame.intersects(doses.frame)
+
+        launch(["BB_SEED_SICK": "clear"])
+        allowNotificationsIfAsked()
+        let notNeeded = elements("label BEGINSWITH 'Acetaminophen' AND label CONTAINS 'Not needed'").firstMatch
+        reveal(notNeeded, in: scroll)
+        attachScreen("sick-home-not-needed")
+        XCTAssertFalse(add.frame.intersects(notNeeded.frame), "Add should leave Not needed clear")
+        XCTAssertFalse(overlapsCountdown, "Add should leave the countdown clear")
+        XCTAssertFalse(overlapsDoses, "Add should leave the Doses tile clear")
+        expectAddButtonInRail()
+    }
+
+    /// At the largest text size "Log temperature" stays on one line, where it hyphenated.
+    func testSickHomeFitsTheLargestText() {
+        launch(["BB_SEED_SICK": "1"], largestText: true)
+        allowNotificationsIfAsked()
+        expectSickHome()
+        XCTAssertLessThan(expect(app.buttons["Log temperature"]).frame.height, 120,
+                          "Log temperature should fit on one line")
+    }
+
     func testEndSickModeAndUndo() {
         launch(["BB_SEED_SICK": "1", "BB_TOAST_SECONDS": "30"])
         allowNotificationsIfAsked()
@@ -128,22 +164,90 @@ final class SickModeTests: UITestCase {
         expectSickHome()
     }
 
+    func testSickModeChoicesAtLargestText() {
+        launch(["BB_START_TAB": "settings", "BB_TEMP_UNIT": "f"], largestText: true)
+        tap(app.buttons.labeled("Fever line"))
+        expect(app.navigationBars["Fever line"])
+        let fever = expect(app.buttons["99.5°F"])
+        attachSickSettingsScreen("settings-fever-line")
+        let feverHeight = fever.frame.height
+        tap(fever)
+        XCTAssertTrue(fever.isSelected)
+        back(from: "Fever line")
+
+        tap(app.buttons.labeled("Temperature checks"))
+        expect(app.navigationBars["Temperature checks"])
+        let off = expect(app.buttons["Off"])
+        attachSickSettingsScreen("settings-temperature-checks")
+        XCTAssertGreaterThan(feverHeight, 55)
+        XCTAssertGreaterThan(off.frame.height, 55)
+        tap(off)
+        XCTAssertTrue(off.isSelected)
+    }
+
+    func testMedicineColorsWithoutMedicinesAtLargestText() {
+        launch(["BB_START_TAB": "settings"], largestText: true)
+        tap(app.buttons["Medicine colors"])
+        expect(app.navigationBars["Medicine colors"])
+        let next = expect(element(labeled: "Next new medicine"))
+        attachSickSettingsScreen("settings-medicine-colors")
+        XCTAssertTrue(next.label.contains("Red"))
+        expect(app.buttons["Reset to server colors"])
+    }
+
     func testChangingAColorWarnsFirst() {
-        launch(["BB_SEED_SICK": "1", "BB_START_TAB": "settings"])
+        checkChangingAColor(largestText: false)
+    }
+
+    func testChangingAColorWarnsFirstAtLargestText() {
+        checkChangingAColor(largestText: true)
+    }
+
+    private func checkChangingAColor(largestText: Bool) {
+        launch(["BB_SEED_SICK": "1", "BB_START_TAB": "settings"], largestText: largestText)
         allowNotificationsIfAsked()
         tap(app.buttons["Medicine colors"])
         expect(app.navigationBars["Medicine colors"])
         let ibuprofen = app.buttons.labeled("Ibuprofen")
         expect(ibuprofen)
         XCTAssertTrue(ibuprofen.label.contains("Purple · from your server"), ibuprofen.label)
+        if largestText { attachSickSettingsScreen("settings-medicine-colors-sick") }
 
         tap(ibuprofen)
-        tap(app.buttons["Pink"])
+        let pink = expect(app.buttons["Pink"])
+        if largestText {
+            reveal(pink, in: app.scrollViews.firstMatch)
+            attachSickSettingsScreen("settings-medicine-color-picker")
+        }
+        tap(pink)
         expect(app.staticTexts["Only on this phone"])
-        tap(app.buttons["Cancel"])
+        let cancel = expect(app.buttons["Cancel"])
+        let use = expect(app.buttons["Use pink"])
+        if largestText {
+            attachSickSettingsScreen("alert-medicine-color-change")
+            let change = expect(element(labeled: "Ibuprofen: Purple to Pink"))
+            XCTAssertTrue(change.isHittable)
+            XCTAssertGreaterThan(use.frame.minY, cancel.frame.maxY)
+            XCTAssertTrue(cancel.isHittable)
+            XCTAssertTrue(use.isHittable)
+            expectReadableText(
+                "Your server gave ibuprofen purple, and other phones keep showing it that way. To match, change it on each phone.",
+                above: cancel, minimumHeight: 150)
+            XCTAssertTrue(cancel.isHittable)
+            XCTAssertTrue(use.isHittable)
+        }
+        tap(cancel)
         expectGone(app.staticTexts["Only on this phone"])
         XCTAssertTrue(app.buttons.labeled("Ibuprofen").label.contains("Purple · from your server"))
         XCTAssertTrue(app.buttons["Purple"].isSelected, "Cancel changed the color")
+
+        if largestText {
+            tap(pink)
+            tap(use)
+            expectGone(app.staticTexts["Only on this phone"])
+            XCTAssertTrue(app.buttons.labeled("Ibuprofen").label.contains("Pink · this phone only"))
+            XCTAssertTrue(pink.isSelected)
+        }
     }
 
     func testCelsiusPhone() {
@@ -161,5 +265,20 @@ final class SickModeTests: UITestCase {
         expectGone(bar)
         expect(element(labeled: "Temperature, 38.5°C"))
         expect(element(labeled: "38.5°C is over the fever line"))
+    }
+}
+
+extension UITestCase {
+    /// On an open Duo, the app screenshot can read the dark front display.
+    func attachSickSettingsScreen(_ name: String) {
+        guard app.windows.firstMatch.frame.width >= 900, XCUIScreen.screens.count > 1,
+              let innerScreen = XCUIScreen.screens.last else {
+            attachScreen(name)
+            return
+        }
+        let shot = XCTAttachment(screenshot: innerScreen.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 }

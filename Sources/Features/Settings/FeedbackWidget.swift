@@ -130,10 +130,13 @@ enum FeedbackWidget: String, Identifiable {
     /// reports a session's user with `auth-change` before `ready` and says nothing for an
     /// anonymous visitor; it has a session when the app holds one (in memory under the stub), as the
     /// native sign-in leaves it. It shows the `quackback:open` view it's sent so a test can read it,
-    /// and a "Sign in to post" link to the portal's sign-in, as the real board has.
+    /// and a "Sign in to post" link to the portal's sign-in, as the real board has. Its message box
+    /// is a `contenteditable` at 14 px like the real composer, which WebKit zooms in on when focused.
     private static func stubPage(signedIn: Bool) -> String {
         """
+        <meta name="viewport" content="width=device-width,initial-scale=1">
         <p id="view">Stub widget</p>
+        <div contenteditable="true" role="textbox" aria-label="Message" style="font-size:14px;border:1px solid;min-height:2em"></div>
         <p><a href="/?auth=signin">Sign in to post</a></p>
         <script>
         window.addEventListener('message', function (e) {
@@ -154,6 +157,7 @@ struct FeedbackSheet: View {
     let onEmail: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var phase = FeedbackWebView.Phase.loading
     /// Whether the widget has a signed-in user, from its `auth-change` event; `nil` until it says.
     @State private var signedIn: Bool?
@@ -185,24 +189,10 @@ struct FeedbackSheet: View {
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                BBColor.surface.ignoresSafeArea()
-                if phase == .failed {
-                    unreachable
-                } else {
-                    FeedbackWebView(widget: widget, phase: $phase, signedIn: $signedIn, reloads: reloads,
-                                    onSignIn: { if widget != .help, signedIn != true { signingIn = true } },
-                                    onClose: { dismiss() })
-                        .opacity(showsWebView ? 1 : 0)
-                        .accessibilityHidden(!showsWebView)
-                        .allowsHitTesting(showsWebView)
-                    if phase == .loading || savingSession || (phase == .ready && holdsChat && signedIn == nil) {
-                        ProgressView()
-                    } else if phase == .ready && holdsChat {
-                        signIn
-                    }
-                }
+            GeometryReader { geometry in
+                sheetContent(splitHelp: widget == .help && FoldLayout.isWide(in: geometry))
             }
+            .background(BBColor.surface.ignoresSafeArea())
             .onChange(of: phase) { _, phase in
                 if phase == .failed { Analytics.feedbackOffline() }
             }
@@ -212,6 +202,16 @@ struct FeedbackSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                if widget == .roadmap {
+                    ToolbarItem(placement: .principal) {
+                        Text(widget.title)
+                            .font(.headline)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                }
                 if widget == .help {
                     ToolbarItem(placement: .primaryAction) {
                         Button {
@@ -230,7 +230,7 @@ struct FeedbackSheet: View {
                 }
             }
             .navigationDestination(isPresented: $signingIn) {
-                signIn
+                signIn()
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) { Button("Close") { dismiss() } }
@@ -239,9 +239,31 @@ struct FeedbackSheet: View {
         }
     }
 
+    /// The chat fills the sheet, across the fold on the open iPhone Duo; the native sign-in and the
+    /// offline screen split either side of it when `splitHelp`.
+    private func sheetContent(splitHelp: Bool) -> some View {
+        ZStack {
+            if phase == .failed {
+                unreachable(wide: splitHelp)
+            } else {
+                FeedbackWebView(widget: widget, phase: $phase, signedIn: $signedIn, reloads: reloads,
+                                onSignIn: { if widget != .help, signedIn != true { signingIn = true } },
+                                onClose: { dismiss() })
+                    .opacity(showsWebView ? 1 : 0)
+                    .accessibilityHidden(!showsWebView)
+                    .allowsHitTesting(showsWebView)
+                if phase == .loading || savingSession || (phase == .ready && holdsChat && signedIn == nil) {
+                    ProgressView()
+                } else if phase == .ready && holdsChat {
+                    signIn(wide: splitHelp)
+                }
+            }
+        }
+    }
+
     /// The native sign-in. Once it has written the session, the widget reloads and starts signed
     /// in, on the sheet's view. Offline, the sheet shows its Mail fallback.
-    private var signIn: some View {
+    private func signIn(wide: Bool = false) -> some View {
         FeedbackSignInView(widget: widget, onSignedIn: { session in
             // Back to the widget first. While its web view is off screen WebKit can hold up the
             // cookie write, by 20 seconds and more in testing.
@@ -257,29 +279,57 @@ struct FeedbackSheet: View {
         }, onUnreachable: {
             signingIn = false
             phase = .failed
-        })
+        }, wide: wide)
     }
 
-    private var unreachable: some View {
-        BBCard(cornerRadius: BBRadius.card, padding: 20) {
-            VStack(spacing: 12) {
-                Image(systemName: "wifi.exclamationmark")
-                    .font(.system(size: 30, weight: .semibold))
-                    .foregroundStyle(BBColor.brand)
-                    .accessibilityHidden(true)
-                Text("Can't reach the feedback server")
-                    .font(.headline)
-                Text("Check your connection, or email us and we'll reply there.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                Button("Email Support") { onEmail(); dismiss() }
-                    .buttonStyle(.bbPrimary)
-                    .padding(.top, 4)
+    private func unreachable(wide: Bool) -> some View {
+        GeometryReader { geometry in
+            ScrollView {
+                Group {
+                    if wide {
+                        SheetColumns(wide: true) {
+                            offlineCard { offlineMessage }
+                        } trailing: {
+                            emailSupport
+                        }
+                    } else {
+                        offlineCard {
+                            offlineMessage
+                            emailSupport.padding(.top, 4)
+                        }
+                    }
+                }
+                .padding(16)
+                .frame(minHeight: geometry.size.height)
             }
-            .frame(maxWidth: .infinity)
         }
-        .padding(16)
+    }
+
+    private func offlineCard<Content: View>(@ViewBuilder content: @escaping () -> Content) -> some View {
+        BBCard(cornerRadius: BBRadius.card, padding: typeSize.isAccessibilitySize ? 12 : 20) {
+            VStack(spacing: 12, content: content)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    private var offlineMessage: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "wifi.exclamationmark")
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(BBColor.brand)
+                .accessibilityHidden(true)
+            Text("Can't reach the feedback server")
+                .font(.headline)
+            Text("Check your connection, or email us and we'll reply there.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var emailSupport: some View {
+        Button("Email Support") { onEmail(); dismiss() }
+            .buttonStyle(.bbPrimary)
     }
 }
 
@@ -296,6 +346,13 @@ struct FeedbackWebView: UIViewRepresentable {
     /// (heroicons' XMarkIcon path) rather than its aria-label, which the widget translates. Its
     /// `close` event still dismisses the sheet if a later widget brings it back.
     private static let hideCloseButtonCSS = #"button.h-8.w-8:has(> svg.w-5 > path[d^="M5.47 5.47"]) { display: none !important; }"#
+
+    /// WebKit zooms the page in on a focused field whose text is under 16 px, and the zoomed page
+    /// ran past the sheet's edge, Send included. The chat's composer is a rich-text editor, a
+    /// `contenteditable` div at 14 px (Tailwind's `prose-sm`). A `maximum-scale=1` viewport didn't
+    /// hold: the widget replaces its viewport tag after load.
+    private static let noFocusZoomCSS =
+        "input, textarea, select, [contenteditable], [contenteditable] * { font-size: 16px !important; }"
 
     let widget: FeedbackWidget
     @Binding var phase: Phase
@@ -340,7 +397,7 @@ struct FeedbackWebView: UIViewRepresentable {
         content.addUserScript(WKUserScript(source: """
             if (location.pathname.indexOf('/widget') === 0) {
                 var style = document.createElement('style');
-                style.textContent = '\(Self.hideCloseButtonCSS)';
+                style.textContent = '\(Self.hideCloseButtonCSS) \(Self.noFocusZoomCSS)';
                 document.head.appendChild(style);
             }
             """, injectionTime: .atDocumentEnd, forMainFrameOnly: true))

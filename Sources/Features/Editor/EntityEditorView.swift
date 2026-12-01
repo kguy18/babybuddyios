@@ -100,6 +100,7 @@ struct EntityEditorView: View {
     @Query(filter: #Predicate<LocalEntity> { $0.kindRaw == "medication" }) private var medications: [LocalEntity]
 
     @State private var confirmingDelete = false
+    @State private var confirmingPaneDelete = false
     @State private var wide = false
     /// The queued write for this record that the server refused, if any. Drives the sync banner.
     @State private var blockedMutation: PendingMutation?
@@ -125,7 +126,24 @@ struct EntityEditorView: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save", action: save).disabled(!isValid).tint(BBColor.brandAccent)
                     }
+                    // A long title wraps rather than truncating between Cancel and Save: on iPhone
+                    // Duo's front display the rail takes a column of the bar, and "New Head
+                    // Circumference" read "New Head Circumfe…".
+                    ToolbarItem(placement: .principal) {
+                        Text(navTitle)
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            // Without this the bar offers one line's height, and the title shrinks
+                            // and truncates rather than wrapping.
+                            .fixedSize(horizontal: false, vertical: true)
+                            .minimumScaleFactor(0.75)
+                            // The bar's own title stops growing at this size too.
+                            .dynamicTypeSize(...DynamicTypeSize.large)
+                            .accessibilityAddTraits(.isHeader)
+                    }
                 }
+                .keepsNavigationBar()
             }
         }
     }
@@ -141,7 +159,7 @@ struct EntityEditorView: View {
                     close()
                 }
             }
-            Button("Delete", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+            Button("Delete", systemImage: "trash", role: .destructive) { requestDelete() }
                 .tint(BBColor.danger)
         }
     }
@@ -163,6 +181,24 @@ struct EntityEditorView: View {
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 28)
+        }
+        .safeAreaInset(edge: .top) {
+            if onClose != nil, confirmingPaneDelete {
+                BBCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Delete this \(kind.sentenceName)?").font(.headline)
+                        Button("Delete", role: .destructive, action: delete)
+                            .buttonStyle(BBFilledButton(background: BBColor.danger, foreground: .white))
+                        Button("Cancel") { confirmingPaneDelete = false }
+                            .buttonStyle(.bbTinted)
+                    }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Delete this \(kind.sentenceName)?")
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(BBColor.surface)
+            }
         }
         .trackingWide($wide)
         .background(BBColor.surface)
@@ -236,15 +272,31 @@ struct EntityEditorView: View {
     /// The editor's scrolling content: the activity selector (while creating, so the customer can
     /// switch kinds without reopening the editor) above the form itself.
     @ViewBuilder private var editorContent: some View {
-        if showsActivitySelector { activitySelector }
+        if showsActivitySelector, !pillsInColumn {
+            if wide {
+                SheetColumns(wide: true) {
+                    activitySelector(quickKinds.prefix(3))
+                } trailing: {
+                    activitySelector(quickKinds.suffix(3))
+                }
+            } else {
+                activitySelector(quickKinds[...])
+            }
+        }
         formSections
     }
+
+    /// On iPhone Duo's open display the pills split three and three either side of the fold, where
+    /// one row put "Tummy" on it. At accessibility sizes they are too big for that, so all six
+    /// scroll in the left column.
+    private var pillsInColumn: Bool { wide && typeSize.isAccessibilitySize }
 
     /// The editable form (everything below the activity selector). A wide sheet, on iPhone Duo's
     /// open display, puts the time and details left and the rest right, so nothing scrolls.
     @ViewBuilder private var formSections: some View {
         syncErrorBanner
         SheetColumns(wide: wide) {
+            if showsActivitySelector, pillsInColumn { activitySelector(quickKinds[...]) }
             babySection
             sectioned(String(localized: "When")) { whenCard }
             sectioned(detailsTitle) { detailsCard }
@@ -278,12 +330,18 @@ struct EntityEditorView: View {
         !isEditing && !isConverting && quickKinds.contains(kind)
     }
 
-    private var activitySelector: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(quickKinds) { activityPill($0) }
+    /// A row of pills that scrolls, starting at the selected kind: on iPhone Duo's front display
+    /// Pump and Note sat off the end, so picking either hid the selection.
+    private func activitySelector(_ kinds: ArraySlice<EntityKind>) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(kinds) { activityPill($0).id($0) }
+                }
+                .padding(.horizontal, 2)
             }
-            .padding(.horizontal, 2)
+            .onAppear { proxy.scrollTo(kind, anchor: .center) }
+            .onChange(of: kind) { _, k in withAnimation { proxy.scrollTo(k, anchor: .center) } }
         }
     }
 
@@ -295,7 +353,8 @@ struct EntityEditorView: View {
             Text(shortName(k)).font(.subheadline.weight(selected ? .semibold : .medium))
         }
         .foregroundStyle(selected ? Color.white : accent)
-        .padding(.horizontal, 14).padding(.vertical, 8)
+        // Narrower on the open display, so three fit in a column either side of the fold.
+        .padding(.horizontal, wide && !pillsInColumn ? 10 : 14).padding(.vertical, 8)
         .background {
             Capsule().fill(selected ? accent : accent.opacity(scheme == .dark ? 0.22 : 0.15))
         }
@@ -337,8 +396,8 @@ struct EntityEditorView: View {
         return parts.isEmpty ? String(localized: "Unnamed") : parts.joined(separator: " ")
     }
 
-    private var selectedChildName: String {
-        children.first { $0.serverID == selectedChildID }.map(childDisplayName) ?? "—"
+    private func childName(_ id: Int) -> String {
+        children.first { $0.serverID == id }.map(childDisplayName) ?? "—"
     }
 
     private var childRow: some View {
@@ -347,20 +406,9 @@ struct EntityEditorView: View {
         return layout {
             Text("Baby").font(.body)
             if !typeSize.isAccessibilitySize { Spacer() }
-            Menu {
-                ForEach(children, id: \.serverID) { child in
-                    if let id = child.serverID {
-                        Button { selectedChildID = id } label: {
-                            menuLabel(childDisplayName(child), checked: id == selectedChildID)
-                        }
-                    }
-                }
-            } label: {
-                HStack(spacing: 4) {
-                    Text(selectedChildName)
-                    Image(systemName: "chevron.up.chevron.down").font(.caption2)
-                }
-                .foregroundStyle(BBColor.brandAccent)
+            EditorChoice(inline: inlineChoices, options: children.compactMap(\.serverID),
+                         selection: $selectedChildID, label: childName) {
+                menuValue(childName(selectedChildID))
             }
         }
         .padding(.horizontal, 15).padding(.vertical, 11)
@@ -405,7 +453,12 @@ struct EntityEditorView: View {
             picker
         }
         return Group {
-            if typeSize.isAccessibilitySize {
+            if typeSize.isAccessibilitySize, wide {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack { title; Spacer(); caption }
+                    ColumnDatePickers(selection: selection, components: components)
+                }
+            } else if typeSize.isAccessibilitySize {
                 stacked
             } else {
                 ViewThatFits(in: .horizontal) {
@@ -470,8 +523,12 @@ struct EntityEditorView: View {
         BBCard(cornerRadius: BBRadius.tile) {
             VStack(alignment: .leading, spacing: 16) {
                 fieldLabeled(String(localized: "Type")) {
-                    BBSegmentedControl(selection: $feedingType,
-                                       options: FeedingType.allCases) { $0.shortLabel }
+                    if typeSize.isAccessibilitySize {
+                        menuField(options: FeedingType.allCases, selection: $feedingType) { $0.label }
+                    } else {
+                        BBSegmentedControl(selection: $feedingType,
+                                           options: FeedingType.allCases) { $0.shortLabel }
+                    }
                 }
                 fieldLabeled(String(localized: "Method")) {
                     menuField(options: FeedingMethod.allCases, selection: $feedingMethod) { $0.label }
@@ -537,9 +594,12 @@ struct EntityEditorView: View {
             VStack(alignment: .leading, spacing: 16) {
                 fieldLabeled(String(localized: "Name")) { plainField(String(localized: "Name"), text: $medName) }
                 fieldLabeled(String(localized: "Dosage")) {
-                    HStack(spacing: 10) {
+                    let layout = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+                    layout {
                         numericField(text: $dosage, unit: nil)
-                        plainField(String(localized: "Unit"), text: $dosageUnit).frame(width: 92)
+                        plainField(String(localized: "Unit"), text: $dosageUnit)
+                            .frame(width: typeSize.isAccessibilitySize ? nil : 92)
                     }
                 }
                 fieldLabeled(String(localized: "Next dose after")) {
@@ -572,34 +632,35 @@ struct EntityEditorView: View {
     }
 
     private var colorRow: some View {
-        HStack {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout())
+        return layout {
             Text("Color").font(.body)
-            Spacer()
-            Menu {
-                Button { color = nil } label: { menuLabel(String(localized: "None"), checked: color == nil) }
-                ForEach(DiaperColor.allCases, id: \.self) { c in
-                    Button { color = c } label: { menuLabel(c.label, checked: color == c) }
-                }
-            } label: {
-                HStack(spacing: 4) {
-                    Text(color?.label ?? String(localized: "None"))
-                    Image(systemName: "chevron.up.chevron.down").font(.caption2)
-                }
-                .foregroundStyle(BBColor.brandAccent)
+            if !typeSize.isAccessibilitySize { Spacer() }
+            EditorChoice(inline: inlineChoices, options: [nil] + DiaperColor.allCases.map(Optional.some),
+                         selection: $color, label: { $0?.label ?? String(localized: "None") }) {
+                menuValue(color?.label ?? String(localized: "None"))
             }
         }
         .padding(.horizontal, 15).padding(.vertical, 11)
     }
 
+    /// A row's current choice in brand blue, with the menu's up-down chevron.
+    private func menuValue(_ title: String) -> some View {
+        HStack(spacing: 4) {
+            Text(title)
+            Image(systemName: "chevron.up.chevron.down").font(.caption2)
+        }
+        .foregroundStyle(BBColor.brandAccent)
+    }
+
+    /// At accessibility sizes the system menu opens centred on the screen, which on iPhone Duo's
+    /// open display is over the fold. In a pane or a wide sheet the choices open in place instead.
+    private var inlineChoices: Bool { typeSize.isAccessibilitySize && (onClose != nil || wide) }
+
     private func menuField<T: Hashable>(options: [T], selection: Binding<T>,
                                         label: @escaping (T) -> String) -> some View {
-        Menu {
-            ForEach(options, id: \.self) { option in
-                Button { selection.wrappedValue = option } label: {
-                    menuLabel(label(option), checked: option == selection.wrappedValue)
-                }
-            }
-        } label: {
+        EditorChoice(inline: inlineChoices, options: options, selection: selection, label: label) {
             HStack {
                 Text(label(selection.wrappedValue)).font(.body)
                 Spacer()
@@ -614,10 +675,6 @@ struct EntityEditorView: View {
                     .strokeBorder(BBColor.fieldStroke, lineWidth: 0.5)
             }
         }
-    }
-
-    @ViewBuilder private func menuLabel(_ title: String, checked: Bool) -> some View {
-        if checked { Label(title, systemImage: "checkmark") } else { Text(title) }
     }
 
     private func plainField(_ placeholder: String, text: Binding<String>) -> some View {
@@ -729,8 +786,18 @@ struct EntityEditorView: View {
     private var actionButtons: some View {
         VStack(spacing: 12) {
             Button(action: save) {
-                Label("Save \(kind.displayName)",
-                      systemImage: isConverting ? "arrow.triangle.merge" : "checkmark")
+                let title = Text("Save \(kind.displayName)")
+                ViewThatFits(in: .horizontal) {
+                    Label {
+                        title
+                    } icon: {
+                        Image(systemName: isConverting ? "arrow.triangle.merge" : "checkmark")
+                    }
+                    title
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 12)
             }
             .buttonStyle(.bbPrimary)
             .disabled(!isValid)
@@ -743,7 +810,7 @@ struct EntityEditorView: View {
             }
 
             if isEditing {
-                Button(role: .destructive) { confirmingDelete = true } label: {
+                Button(role: .destructive) { requestDelete() } label: {
                     Label("Delete \(kind.displayName)", systemImage: "trash")
                 }
                 .buttonStyle(BBFilledButton(background: BBColor.danger, foreground: .white))
@@ -973,6 +1040,10 @@ struct EntityEditorView: View {
         close()
     }
 
+    private func requestDelete() {
+        if onClose != nil { confirmingPaneDelete = true } else { confirmingDelete = true }
+    }
+
     private func delete() {
         guard let entity else { return }
         LocalRepository(context: context).delete(entity)
@@ -1073,6 +1144,40 @@ private extension FeedingType {
         case .fortifiedBreastMilk: return String(localized: "Fortified")
         case .solidFood: return String(localized: "feeding.type.solid.short", defaultValue: "Solid",
                                        comment: "Solid food, not a diaper containing stool")
+        }
+    }
+}
+
+/// One of a few options: the system menu, or with `inline` the choices as rows below the trigger
+/// (``EntityEditorView/inlineChoices``).
+private struct EditorChoice<Value: Hashable, Trigger: View>: View {
+    let inline: Bool
+    let options: [Value]
+    @Binding var selection: Value
+    let label: (Value) -> String
+    @ViewBuilder let trigger: () -> Trigger
+    @State private var expanded = false
+
+    var body: some View {
+        if inline {
+            VStack(alignment: .leading, spacing: 4) {
+                Button { expanded.toggle() } label: { trigger() }
+                    .buttonStyle(.plain)
+                if expanded {
+                    BBChoiceRows(options: options, selection: selection, label: label) { option in
+                        selection = option
+                        expanded = false
+                    }
+                }
+            }
+        } else {
+            Menu {
+                ForEach(options, id: \.self) { option in
+                    Button { selection = option } label: {
+                        if option == selection { Label(label(option), systemImage: "checkmark") } else { Text(label(option)) }
+                    }
+                }
+            } label: { trigger() }
         }
     }
 }

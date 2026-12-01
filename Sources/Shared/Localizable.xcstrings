@@ -5044,6 +5044,29 @@
         }
       }
     },
+    "Clear text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear text"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text löschen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpar texto"
+          }
+        }
+      }
+    },
     "Client ID": {
       "extractionState": "manual",
       "localizations": {
@@ -13737,6 +13760,29 @@
         }
       }
     },
+    "Search all older activity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search all older activity"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle älteren Aktivitäten durchsuchen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesquisar todas as atividades anteriores"
+          }
+        }
+      }
+    },
     "Search notes, tags, type…": {
       "extractionState": "manual",
       "localizations": {
@@ -13756,6 +13802,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buscar notas, etiquetas, tipo…"
+          }
+        }
+      }
+    },
+    "Search older activity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search older activity"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ältere Aktivitäten durchsuchen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesquisar atividades anteriores"
+          }
+        }
+      }
+    },
+    "Searching back to %@…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching back to %@…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche zurück bis %@ …"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesquisando até %@…"
           }
         }
       }
@@ -17036,6 +17128,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "O horário de início é depois do horário de fim."
+          }
+        }
+      }
+    },
+    "The sync time on Home and in the status widget changes color after this long.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sync time on Home and in the status widget changes color after this long."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dieser Zeit ändert sich die Farbe der letzten Sync-Zeit auf der Startseite und im Status-Widget."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Após esse tempo, a cor do horário da última sincronização muda no Início e no widget de status."
           }
         }
       }

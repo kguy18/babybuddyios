@@ -157,10 +157,17 @@ class UITestCase: XCTestCase {
     /// run the list has scrolled to the switch and the switch never flips. The second tap is
     /// only made when the value hasn't moved, so it can't undo a first one that worked; a first tap
     /// that landed later than five seconds would flip it back and fail below, not pass.
+    ///
+    /// The taps go to the UISwitch nested in a SwiftUI toggle's element when it has one. XCUITest
+    /// taps the outer element at (1, 1) from its corner, outside the switch's rounded track, and on
+    /// iPhone Duo CI that tap sometimes did nothing, twice in a row (TodayTilesTests). The nested
+    /// switch takes the tap at its center.
     func toggle(_ element: XCUIElement, to value: String, file: StaticString = #filePath, line: UInt = #line) {
-        tap(element, file: file, line: line)
+        expect(element, file: file, line: line)
+        let control = element.switches.firstMatch.exists ? element.switches.firstMatch : element
+        tap(control, file: file, line: line)
         let flipped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-        if XCTWaiter().wait(for: [flipped], timeout: 5) != .completed { element.tap() }
+        if XCTWaiter().wait(for: [flipped], timeout: 5) != .completed { control.tap() }
         expectValue(element, value, file: file, line: line)
     }
 
@@ -186,6 +193,14 @@ class UITestCase: XCTestCase {
         tree.name = "Element tree"
         add(tree)
         XCTFail(message, file: file, line: line)
+    }
+
+    /// Keeps a screenshot of the app in the result bundle, passing or not, named `name`.
+    func attachScreen(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     /// Waits for and taps.
@@ -218,15 +233,91 @@ class UITestCase: XCTestCase {
         tap(app.buttons["PopoverDismissRegion"])
     }
 
+    /// Scrolls a sheet until a control is visible, with a bound so a missing control fails.
+    ///
+    /// Pass `header` for a view pinned over the top of the list, such as the Timeline pane's search
+    /// field on the open iPhone Duo. XCUITest calls a row under it hittable, and a tap on the row's
+    /// centre then lands on the header: one swipe once flung a feeding up under the search field,
+    /// and the tap focused the field instead of opening the feeding. With a header it scrolls in
+    /// short drags that stop dead, and stops while the row's top is still below the header.
+    func reveal(_ element: XCUIElement, in scrollView: XCUIElement, below header: XCUIElement? = nil,
+                file: StaticString = #filePath, line: UInt = #line) {
+        func clear() -> Bool {
+            guard element.exists && element.isHittable else { return false }
+            guard let header else { return true }
+            return element.frame.minY >= header.frame.maxY
+        }
+        for _ in 0..<10 {
+            if clear() { return }
+            if header == nil {
+                scrollView.swipeUp()
+            } else {
+                scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+                    .press(forDuration: 0.05,
+                           thenDragTo: scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)),
+                           withVelocity: .slow, thenHoldForDuration: 0.2)
+            }
+        }
+        XCTAssertTrue(clear(), "The control should be reachable by scrolling", file: file, line: line)
+    }
+
+    /// The accessibility label can still contain the full text when SwiftUI clips its drawing.
+    /// Check the rendered height and scroll until the last line is above the pinned action.
+    func expectReadableText(_ label: String, above action: XCUIElement, minimumHeight: CGFloat,
+                            file: StaticString = #filePath, line: UInt = #line) {
+        // A predicate, not a subscript: XCUITest rejects identifiers over 128 characters.
+        let byLabel = NSPredicate(format: "label == %@", label)
+        let text = expect(app.staticTexts.matching(byLabel).firstMatch, file: file, line: line)
+        let scroll = app.scrollViews.containing(byLabel).firstMatch
+        let viewport = scroll.exists ? scroll.frame : app.windows.firstMatch.frame
+        let bottom = min(viewport.maxY, action.frame.minY)
+        XCTAssertGreaterThanOrEqual(text.frame.height, minimumHeight, file: file, line: line)
+        if scroll.exists {
+            let visibleFraction = (bottom - viewport.minY) / viewport.height
+            XCTAssertGreaterThan(visibleFraction, 0, "The copy should have room above the actions",
+                                 file: file, line: line)
+            guard visibleFraction > 0 else { return }
+            let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8 * visibleFraction))
+            let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25 * visibleFraction))
+            for _ in 0..<8 {
+                if text.frame.maxY <= bottom + 1 { break }
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            }
+        }
+        XCTAssertLessThanOrEqual(text.frame.maxY, bottom + 1,
+                                 "The last line should be visible above the action", file: file, line: line)
+        XCTAssertGreaterThan(text.frame.maxY, viewport.minY,
+                             "The message should be visible in the scroll view", file: file, line: line)
+    }
+
     /// Home ▸ "+" ▸ More… ▸ `kind`. Not the quick-add rows: those log in one tap once #78 lands.
     func openEditor(_ kind: String) {
         tap(app.buttons["Add"])
         tap(app.buttons.labeled("More…"))
         expect(app.navigationBars["Add Activity"])
         // On iPhone Duo's short front display the sheet opens at half height, and the grid hasn't
-        // drawn the tiles below it yet. A swipe up on the grid draws them.
-        if !app.buttons[kind].waitForExistence(timeout: 2) { app.buttons["Feeding"].swipeUp() }
-        tap(app.buttons[kind])
+        // drawn the tiles below it yet. At the largest text it is one tile to a row, so a tile such
+        // as Medication can take a few swipes up to reach.
+        let tile = app.buttons[kind]
+        if !tile.waitForExistence(timeout: 2) || !tile.isHittable {
+            reveal(tile, in: app.scrollViews["screen-add-activity"])
+        }
+        tap(tile)
+    }
+
+    /// Fails unless Home's "+" is in the rail on the open display, beside the tabs, and not over
+    /// the pane right of the fold, where at the largest text it covered a row's time and a running
+    /// timer's Stop button. With `BB_FOLD` on an ordinary iPhone there is no rail, and the "+" sits
+    /// in the navigation bar instead.
+    func expectAddButtonInRail(_ label: String = "Add", file: StaticString = #filePath, line: UInt = #line) {
+        let add = expect((hasRail ? app.toolbars : app.navigationBars).buttons[label], file: file, line: line)
+        XCTAssertEqual(app.buttons.matching(identifier: label).count, 1,
+                       "Only the rail should have a +", file: file, line: line)
+        // A navigation bar's button is above the content already. In the rail the + shares the
+        // tabs' column; the pane's scroll view runs under the rail, so it can't mark the edge.
+        guard hasRail else { return }
+        XCTAssertEqual(add.frame.midX, expect(tab("Home"), file: file, line: line).frame.midX, accuracy: 8,
+                       "The + should sit in the rail, above the tabs", file: file, line: line)
     }
 
     /// Drags the open sheet's grabber to the top, for a sheet that opens at half height. A swipe on

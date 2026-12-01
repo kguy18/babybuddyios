@@ -39,36 +39,86 @@ enum FoldLayout {
     /// is at most 440 pt wide and the front display's 382 pt, and both keep one column.
     static let wideSheet: CGFloat = 600
 
-    static func isWide(_ width: CGFloat) -> Bool { forced || width >= wideSheet }
+    /// Whether a sheet `width` wide takes two columns. `fold` is the division the system reports
+    /// around it, either way round. With the open display turned on its side the fold runs across
+    /// the sheet rather than down it, so one column, the full width, is the right layout.
+    static func isWide(_ width: CGFloat, fold: CGRect? = nil) -> Bool {
+        if forced { return true }
+        guard width >= wideSheet else { return false }
+        return fold.map { $0.height > $0.width } ?? true
+    }
+
+    static func isWide(in geometry: GeometryProxy) -> Bool {
+        isWide(geometry.size.width, fold: division(in: geometry))
+    }
+
+    /// The fold the system reports around `geometry`, running either way. Inactive ones count too:
+    /// the fold is only reserved in the book pose, but nothing is drawn across it laid flat either.
+    static func division(in geometry: GeometryProxy) -> CGRect? {
+        // ReservedRegion is in the iOS 27.1 SDK (Xcode 27.1, Swift 6.4) and later.
+        #if compiler(>=6.4)
+        if #available(iOS 27.1, *) {
+            return geometry.reservedRegions(kind: .division, options: .includeInactive).first?.frame
+        }
+        #endif
+        return nil
+    }
 }
 
 extension View {
-    /// Writes whether this view is at least ``FoldLayout/wideSheet`` wide to `wide`, as it changes.
+    /// Writes whether this view takes two columns (``FoldLayout/isWide(in:)``) to `wide`, as it changes.
     func trackingWide(_ wide: Binding<Bool>) -> some View {
-        onGeometryChange(for: Bool.self) { FoldLayout.isWide($0.size.width) } action: { wide.wrappedValue = $0 }
+        onGeometryChange(for: Bool.self) { FoldLayout.isWide(in: $0) } action: { wide.wrappedValue = $0 }
     }
 }
 
 /// A sheet's content in two columns side by side when `wide`, and one above the other otherwise,
-/// in the order given. At accessibility text sizes it is always one column: the two are 290 pt each.
-/// The gap is the fold's width, because the open display centres a sheet on the fold. The columns
-/// keep their views across the change, so folding the phone with the sheet open keeps what's typed.
+/// in the order given. The open display centres a sheet on the fold, so the gap is the fold's width
+/// and the columns stay two at every text size: one column that wide would run across the fold. The
+/// columns keep their views across the change, so folding the phone with the sheet open keeps what's typed.
 struct SheetColumns<Leading: View, Trailing: View>: View {
     let wide: Bool
     var spacing: CGFloat = 18
     @ViewBuilder var leading: () -> Leading
     @ViewBuilder var trailing: () -> Trailing
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = wide && !typeSize.isAccessibilitySize
+        let layout = wide
             ? AnyLayout(HStackLayout(alignment: .top, spacing: FoldLayout.assumedFold))
             : AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
         layout {
             VStack(alignment: .leading, spacing: spacing, content: leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: spacing, content: trailing)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// The date and time pills for a 290 pt sheet column on iPhone Duo's open display at
+/// accessibility sizes. Side by side they don't fit, and at the largest size the date alone
+/// doesn't either, so each takes a line at the largest text size that fits it.
+struct ColumnDatePickers: View {
+    @Binding var selection: Date
+    let components: DatePickerComponents
+    var range: PartialRangeThrough<Date> = ...Date.distantFuture
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if components.contains(.date) { fitting(.date) }
+            if components.contains(.hourAndMinute) { fitting(.hourAndMinute) }
+        }
+    }
+
+    private func fitting(_ part: DatePickerComponents) -> some View {
+        let picker = DatePicker("", selection: $selection, in: range, displayedComponents: part)
+            .labelsHidden()
+            .datePickerStyle(.compact)
+            .tint(BBColor.brandAccent)
+        return ViewThatFits(in: .horizontal) {
+            picker
+            picker.dynamicTypeSize(...DynamicTypeSize.accessibility3)
+            picker.dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
     }
 }
@@ -106,5 +156,23 @@ struct FoldSplitView<Side: View, Main: View>: View {
         }
         #endif
         return nil
+    }
+}
+
+extension View {
+    /// Keeps the navigation bar in place while the content scrolls. From iOS 27 the system may
+    /// minimize it on scroll, and on iPhone Duo's folded display it does, taking a sheet's Cancel
+    /// and Save with it.
+    @ViewBuilder func keepsNavigationBar() -> some View {
+        // The API is in the iOS 27 SDK (Swift 6.4); Xcode 26 builds lack it and never minimize.
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) {
+            toolbarMinimizationBehavior(.never, for: .navigationBar)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 }

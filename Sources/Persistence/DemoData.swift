@@ -310,7 +310,7 @@ enum DemoData {
             (1008, .tummyTime, 175, { ["start": mins($0, -10), "end": iso($0), "tags": []] }),
             (1009, .feeding, 200, { ["start": mins($0, -18), "end": iso($0), "type": "formula",
                                      "method": "bottle", "amount": 60, "tags": []] }),
-            (1010, .change, 210, { ["time": iso($0), "wet": true, "solid": false, "color": "", "tags": []] }),
+            (1010, .change, 210, { ["time": iso($0), "wet": true, "solid": false, "color": "", "tags": ["travel"]] }),
         ]
 
         for item in historic {
@@ -347,7 +347,9 @@ enum DemoData {
             ("fortified breast milk", "bottle", true),
         ]
 
-        for daysAgo in 1...30 {
+        // Paging tests cover the same date range with fewer swipes.
+        let daySpacing = ProcessInfo.processInfo.environment["BB_DEMO_SPARSE_HISTORY"] == "1" ? 5 : 1
+        for daysAgo in stride(from: daySpacing, through: 30, by: daySpacing) {
             // Feedings: 5–7 spread across the waking day.
             let feedCount = 5 + (daysAgo % 3)
             for f in 0..<feedCount {

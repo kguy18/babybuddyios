@@ -50,6 +50,20 @@ final class SettingsTests: UITestCase {
         expect(app.buttons.labeled("App Icon, Center Peek"))
     }
 
+    func testAppIconPickerUsesOneColumnAtLargestText() {
+        launch(["BB_START_TAB": "settings"], largestText: true)
+        tap(app.buttons.labeled("App Icon, Center Peek"))
+        expect(app.navigationBars["App Icon"])
+
+        let current = expect(iconTile("Center Peek"))
+        let next = expect(iconTile("Happy Low Peek"))
+        XCTAssertTrue(current.isSelected)
+        XCTAssertGreaterThanOrEqual(next.frame.minY, current.frame.maxY - 1)
+        let last = iconTile("Side Peek Right")
+        reveal(last, in: app.scrollViews.firstMatch)
+        XCTAssertFalse(last.isSelected)
+    }
+
     /// What's New sits with the supporter row, above the fold, and opens the same card Settings
     /// always had — with Done, since nothing is being continued.
     func testWhatsNewRowUnderSupporter() {
@@ -61,8 +75,32 @@ final class SettingsTests: UITestCase {
 
         tap(whatsNew)
         expect(app.staticTexts["What's New"])
+        attachScreen("settings-whats-new-default")
         tap(app.buttons["Done"])
         expectGone(app.staticTexts["Version 1.1.0"])
+    }
+
+    func testWhatsNewMastheadScrollsAtTheLargestText() {
+        launch(["BB_START_TAB": "settings"], largestText: true)
+        allowNotificationsIfAsked()
+        let entry = expect(app.buttons.labeled("What's New"))
+        if !entry.isHittable {
+            let containingEntry = app.scrollViews.containing(NSPredicate(format: "label BEGINSWITH %@", "What's New"))
+            reveal(entry, in: containingEntry.firstMatch)
+        }
+        tap(entry)
+
+        let notes = expect(app.scrollViews["whats-new-releases"])
+        let heading = expect(notes.staticTexts["What's New"])
+        let firstItem = expect(notes.staticTexts.matching(NSPredicate(
+            format: "NOT (label BEGINSWITH %@ OR label BEGINSWITH %@)", "What's New", "Version ")).firstMatch)
+        let done = expect(app.buttons["Done"])
+        XCTAssertLessThanOrEqual(firstItem.frame.maxY, notes.frame.maxY)
+        let initialTop = heading.frame.minY
+        notes.swipeUp()
+        XCTAssertLessThan(heading.frame.minY, initialTop)
+        tap(done)
+        expectGone(done)
     }
 
     /// Settings ▸ Feedback: Send Feedback, the source code and the App Store review, in that order.
@@ -102,6 +140,7 @@ final class SettingsTests: UITestCase {
         let sheet = expect(app.navigationBars["Acknowledgements"])
         expect(app.staticTexts["Based on Baby Buddy"])
         expect(app.buttons.labeled("github.com/babybuddy/babybuddy"))
+        attachScreen("settings-acknowledgements-default")
         tap(sheet.buttons["Done"])
         expectGone(sheet)
     }
@@ -132,8 +171,7 @@ final class SettingsTests: UITestCase {
         let undo = app.switches["Undo after logging"]
         expect(undo)
         XCTAssertEqual(undo.value as? String, "1")
-        undo.tap()
-        XCTAssertEqual(undo.value as? String, "0")
+        toggle(undo, to: "0")
 
         tap(tab("Home"))
         openEditor("Diaper")
@@ -143,6 +181,27 @@ final class SettingsTests: UITestCase {
         XCTAssertFalse(app.otherElements["Logged Diaper Change"].waitForExistence(timeout: 3))
     }
 
+    /// At the largest text size a row's title grows with the text, and a value that doesn't fit
+    /// beside it goes under it rather than truncating. The child's name and age get the card's
+    /// width, under the photo.
+    func testRowsStackAtTheLargestText() {
+        launch(["BB_START_TAB": "settings", "BB_SEED_PENDING": "1"], largestText: true)
+        let photo = expect(app.buttons["Child photo"])
+        XCTAssertGreaterThan(expect(app.staticTexts["Maya"]).frame.minY, photo.frame.maxY - 1,
+                             "The name should sit under the photo")
+
+        let server = expect(app.staticTexts["Server"])
+        XCTAssertGreaterThan(server.frame.height, 40, "The row title should grow with the text")
+        XCTAssertGreaterThan(expect(app.staticTexts["demo.local"]).frame.minY, server.frame.maxY - 1,
+                             "The server's address should sit under its title")
+        let stale = expect(app.staticTexts["Stale after"])
+        XCTAssertGreaterThan(expect(app.buttons["30 min"]).frame.minY, stale.frame.maxY - 1,
+                             "The menu should sit under its title")
+        let unit = expect(app.staticTexts["Temperature unit"])
+        XCTAssertGreaterThan(expect(app.buttons["°F"]).frame.minY, unit.frame.maxY - 1,
+                             "The unit control should sit under its title")
+    }
+
     // MARK: Helpers
 
     /// A tile in the icon grid. Each one is a button inside a button, so the query has to pick the
@@ -150,5 +209,31 @@ final class SettingsTests: UITestCase {
     /// resolved and would answer `isSelected` from before the grid drew.
     private func iconTile(_ name: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label == %@", name)).element(boundBy: 0)
+    }
+
+    /// At the largest text the Settings sheets still open and close, with their headings and
+    /// licence text scaled along with the rest.
+    func testSheetsAtTheLargestText() {
+        launch(["BB_START_TAB": "settings"], largestText: true)
+
+        tap(app.buttons.labeled("What's New"))
+        let done = expect(app.buttons["Done"]) // the Settings row reads "What's New" as well
+        attachScreen("settings-whats-new")
+        tap(done)
+        expectGone(done)
+
+        tap(app.buttons["Acknowledgements"])
+        let sheet = expect(app.navigationBars["Acknowledgements"])
+        expect(app.staticTexts["Based on Baby Buddy"])
+        attachScreen("settings-acknowledgements")
+        tap(sheet.buttons["Done"])
+        expectGone(sheet)
+
+        tap(app.buttons.labeled("Baby Buddy App Supporter"))
+        expect(app.staticTexts["Support Baby Buddy Companion"])
+        attachScreen("settings-supporter-sheet")
+        reveal(app.buttons["Maybe later"], in: app.scrollViews.firstMatch)
+        tap(app.buttons["Maybe later"])
+        expectGone(app.staticTexts["Support Baby Buddy Companion"])
     }
 }

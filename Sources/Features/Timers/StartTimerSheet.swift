@@ -12,6 +12,8 @@ struct StartTimerSheet: View {
     @Environment(LiveActivityManager.self) private var liveActivity
     @Environment(\.dismiss) private var dismiss
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     let childID: Int
     @State private var name = ""
     @State private var selected: EntityKind?
@@ -25,27 +27,33 @@ struct StartTimerSheet: View {
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
+    private var actionsInSideColumn: Bool { wide && !typeSize.isAccessibilitySize }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 // On iPhone Duo's open display: the activities left, the details and Start right.
                 SheetColumns(wide: wide) {
                     SectionHeader(String(localized: "Activity"))
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(activities) { kind in
-                            ActivityPickTile(kind: kind, isSelected: selected == kind) {
-                                selected = (selected == kind) ? nil : kind
-                            }
-                        }
+                    // Keep all four choices in the accessibility tree while the form scrolls.
+                    if typeSize.isAccessibilitySize {
+                        VStack(spacing: 12) { activityTiles }
+                    } else {
+                        LazyVGrid(columns: columns, spacing: 12) { activityTiles }
                     }
                 } trailing: {
                     detailsCard
                     Text("The timer counts up from its start until you stop it.")
                         .font(.caption).foregroundStyle(.secondary)
-                    if wide { startButtons }
+                    if actionsInSideColumn {
+                        startButtons
+                    } else if typeSize.isAccessibilitySize {
+                        untypedStartButton
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
+                .padding(.bottom, typeSize.isAccessibilitySize ? 16 : 0)
             }
             .trackingWide($wide)
             .background(BBColor.surface)
@@ -55,14 +63,23 @@ struct StartTimerSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
-            .safeAreaInset(edge: .bottom) {
-                if !wide {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !actionsInSideColumn {
                     startButtons
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 16)
                         .padding(.top, 10)
                         .padding(.bottom, 6)
                         .background(BBColor.surface)
                 }
+            }
+        }
+    }
+
+    private var activityTiles: some View {
+        ForEach(activities) { kind in
+            ActivityPickTile(kind: kind, isSelected: selected == kind) {
+                selected = (selected == kind) ? nil : kind
             }
         }
     }
@@ -83,22 +100,66 @@ struct StartTimerSheet: View {
                 Rectangle().fill(BBColor.divider).frame(height: 1).padding(.leading, 15)
 
                 VStack(spacing: 10) {
-                    HStack {
-                        Text("Starts").font(.subheadline).foregroundStyle(.secondary)
-                        Spacer()
-                        DatePicker(String(localized: "Starts"), selection: Binding(
-                            get: { startDate() },
-                            set: { customStart = min($0, .now); minutesBack = nil }
-                        ), in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
-                            .labelsHidden()
-                            .datePickerStyle(.compact)
-                            .tint(BBColor.brandAccent)
-                    }
-                    BBSegmentedControl(selection: $minutesBack, options: [0, 5, 15, 30]) { minutes in
-                        minutes == 0 ? String(localized: "Now") : "−\(minutes ?? 0) min"
+                    startDateRow
+                    if typeSize.isAccessibilitySize {
+                        Picker("Starts", selection: $minutesBack) {
+                            if minutesBack == nil {
+                                Text("Custom").tag(nil as Int?)
+                            }
+                            ForEach([0, 5, 15, 30], id: \.self) { minutes in
+                                Text(minutes == 0 ? String(localized: "Now") : "−\(minutes) min")
+                                    .tag(Optional(minutes))
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(BBColor.brandAccent)
+                    } else {
+                        BBSegmentedControl(selection: $minutesBack, options: [0, 5, 15, 30]) { minutes in
+                            minutes == 0 ? String(localized: "Now") : "−\(minutes ?? 0) min"
+                        }
                     }
                 }
                 .padding(.horizontal, 15).padding(.vertical, 11)
+            }
+        }
+    }
+
+    private var startDateRow: some View {
+        let title = Text("Starts").font(.subheadline).foregroundStyle(.secondary).fixedSize()
+        let selection = Binding(
+            get: { startDate() },
+            set: { customStart = min($0, .now); minutesBack = nil }
+        )
+        let picker = DatePicker(String(localized: "Starts"), selection: selection,
+                                in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
+            .labelsHidden()
+            .datePickerStyle(.compact)
+            .tint(BBColor.brandAccent)
+        let stacked = VStack(alignment: .leading, spacing: 8) {
+            title
+            picker
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+        return Group {
+            if typeSize.isAccessibilitySize, wide {
+                // A 290 pt column on iPhone Duo's open display: the date and time each take a line.
+                VStack(alignment: .leading, spacing: 8) {
+                    title
+                    ColumnDatePickers(selection: selection, components: [.date, .hourAndMinute], range: ...Date.now)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else if typeSize.isAccessibilitySize {
+                stacked
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        title
+                        Spacer(minLength: 8)
+                        picker
+                    }
+                    stacked
+                }
             }
         }
     }
@@ -110,14 +171,18 @@ struct StartTimerSheet: View {
             Button { start(kind: selected) } label: { Text(startTitle) }
                 .buttonStyle(startStyle)
 
-            // Lower-emphasis escape hatch: once an activity is picked, still allow an
-            // uncategorized timer (with none picked, the primary button already does this).
-            if selected != nil {
-                Button("Start without a type") { start(kind: nil) }
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 4)
-            }
+            if !typeSize.isAccessibilitySize { untypedStartButton }
+        }
+    }
+
+    /// Once an activity is picked, this still lets the user start an uncategorized timer.
+    @ViewBuilder private var untypedStartButton: some View {
+        if selected != nil {
+            Button("Start without a type") { start(kind: nil) }
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity)
         }
     }
 

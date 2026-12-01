@@ -7,8 +7,8 @@ import SwiftUI
 
 // MARK: - A · Gentle ask
 
-/// The one-time centered card, over a scrim. On iPhone Duo's open display it sits at the bottom of
-/// the pane right of the fold.
+/// The one-time card, over a scrim. On iPhone Duo's open display it sits at the bottom right.
+/// At accessibility sizes the copy gets its own pane.
 ///
 /// A card rather than a sheet on purpose: this is the app pausing once to say something, and a
 /// sheet's drag indicator would invite a swipe that means neither yes nor no. Saying no is explicit
@@ -16,6 +16,7 @@ import SwiftUI
 struct SupportGentleAskCard: View {
     var onSupport: () -> Void
     var onDismiss: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// About half the card's width — big enough for the wave to read, small enough that he tops the
     /// card rather than competing with it.
@@ -27,31 +28,39 @@ struct SupportGentleAskCard: View {
     private let overlap: CGFloat = 12
 
     var body: some View {
-        ZStack {
-            // Matches the quick-add stack's dim, the app's other full-screen scrim.
-            Color.black.opacity(0.42)
-                .ignoresSafeArea()
-                .onTapGesture(perform: onDismiss)
-                .accessibilityHidden(true)
-                .transition(.opacity)
+        if typeSize.isAccessibilitySize {
+            SettingsDialogCard(label: wrappingTitle, onCancel: onDismiss, splitAtAccessibilitySizes: true) { _ in
+                VStack(spacing: 7) {
+                    copy
+                    reminder
+                }
+                .multilineTextAlignment(.center)
+            } actions: {
+                actions
+                    .multilineTextAlignment(.center)
+            }
+        } else {
+            ZStack {
+                // Matches the scrim behind the quick-add stack.
+                Color.black.opacity(0.42)
+                    .ignoresSafeArea()
+                    .onTapGesture(perform: onDismiss)
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
 
-            // On iPhone Duo's open display a centred card would span the fold, so it sits at the
-            // bottom of the pane right of the fold instead, over Home.
-            FoldSplitView { Color.clear } main: { split in
-                if split {
-                    scrolling(alignment: .bottom, horizontalPadding: 16)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                } else {
-                    scrolling(alignment: .center, horizontalPadding: 28)
-                        .transition(.scale(scale: 0.96).combined(with: .opacity))
+                FoldSplitView { Color.clear } main: { split in
+                    if split {
+                        scrolling(alignment: .bottom, horizontalPadding: 16)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    } else {
+                        scrolling(alignment: .center, horizontalPadding: 28)
+                            .transition(.scale(scale: 0.96).combined(with: .opacity))
+                    }
                 }
             }
         }
     }
 
-    /// At accessibility text sizes the card is taller than the screen. `minHeight` keeps it in
-    /// place while it fits and lets it scroll once it doesn't — without this the body copy is
-    /// silently truncated mid-sentence, which is the one thing a card of copy can't afford.
     private func scrolling(alignment: Alignment, horizontalPadding: CGFloat) -> some View {
         GeometryReader { proxy in
             ScrollView {
@@ -64,7 +73,8 @@ struct SupportGentleAskCard: View {
         }
     }
 
-    /// Baby Buddy leaning on the card, waving over its top edge.
+    /// Baby Buddy leaning on the card, waving over its top edge. Only at standard text sizes: at
+    /// accessibility sizes the card needs his room for its copy.
     ///
     /// A negative `VStack` spacing does the whole trick: it pulls the card up over his flat bottom
     /// edge, and because the card is laid out *after* him it also draws on top — so he is genuinely
@@ -85,27 +95,9 @@ struct SupportGentleAskCard: View {
 
     private var card: some View {
         VStack(spacing: 0) {
-            // Non-breaking spaces through the app's name: the title is two lines at default type on
-            // a narrow card, and the break belongs after "Enjoying" rather than inside the name (the
-            // mockup pins the same pair together for the same reason).
-            Text("Enjoying Baby\u{00a0}Buddy\u{00a0}Companion?")
-                .font(.system(size: 20, weight: .semibold))
-
-            Text("Every feature is free — no locks, no subscriptions. If the app has earned a place in your routine, you can chip in to keep it growing.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .padding(.top, 7)
-
-            Button("Become a Supporter", action: onSupport)
-                .buttonStyle(.bbPrimary)
-                .padding(.top, 20)
-
-            QuietNudgeButton(title: String(localized: "Maybe later"), action: onDismiss)
-
-            // The line that makes the whole thing fair: the ask is opt-out, and says so.
-            Text("Reminders can be turned off in Settings.")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
+            copy
+            actions
+            reminder
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 22)
@@ -113,8 +105,42 @@ struct SupportGentleAskCard: View {
         .padding(.bottom, 14)
         .background(BBColor.card, in: RoundedRectangle(cornerRadius: BBRadius.card, style: .continuous))
         .shadow(color: .black.opacity(0.30), radius: 24, y: 10)
-        // Trap VoiceOver inside the card, so the dimmed Dashboard behind it isn't still swipeable.
+        .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
+    }
+
+    private var actions: some View {
+        VStack(spacing: 0) {
+            Button("Become a Supporter", action: onSupport)
+                .buttonStyle(.bbPrimary)
+                .padding(.top, typeSize.isAccessibilitySize ? 10 : 20)
+
+            QuietNudgeButton(title: String(localized: "Maybe later"), action: onDismiss)
+        }
+    }
+
+    /// The line that makes the whole thing fair: the ask is opt-out, and says so.
+    private var reminder: some View {
+        Text("Reminders can be turned off in Settings.")
+            .font(.caption)
+            .foregroundStyle(.tertiary)
+    }
+
+    private var title: String { String(localized: "Enjoying Baby\u{00a0}Buddy\u{00a0}Companion?") }
+
+    private var wrappingTitle: String { title.replacingOccurrences(of: "\u{00a0}", with: " ") }
+
+    private var copy: some View {
+        VStack(spacing: 0) {
+            Text(typeSize.isAccessibilitySize ? wrappingTitle : title)
+                .font(.title3.weight(.semibold))
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+
+            Text("Every feature is free — no locks, no subscriptions. If the app has earned a place in your routine, you can chip in to keep it growing.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .padding(.top, 7)
+        }
     }
 }
 
@@ -129,52 +155,85 @@ struct SupportMilestoneSheet: View {
     let count: Int
     var onSupport: () -> Void
     var onDismiss: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var wide = false
 
     var body: some View {
+        // In one column the buttons are pinned under the copy, so a long read at large text sizes
+        // scrolls behind them. In two they sit in the right column, next to the copy.
         FittedSheet {
-            content
-                .padding(.horizontal, 22)
-                .padding(.top, 10)
-                .padding(.bottom, 24)
-                .overlay(alignment: .top) { Confetti() }
+            SheetColumns(wide: wide, spacing: 0) {
+                VStack(spacing: 0) { headline }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+            } trailing: {
+                VStack(spacing: 0) {
+                    perks
+                    if wide { buttons }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, typeSize.isAccessibilitySize ? 14 : 22)
+            .padding(.top, 10)
+            .padding(.bottom, wide ? 24 : 0)
+            .overlay(alignment: .top) {
+                if !typeSize.isAccessibilitySize { Confetti() }
+            }
+        } actions: {
+            if !wide {
+                buttons
+                    .padding(.horizontal, typeSize.isAccessibilitySize ? 14 : 22)
+                    .padding(.bottom, typeSize.isAccessibilitySize ? 8 : 24)
+                    .background(BBColor.card)
+            }
         }
+        .trackingWide($wide)
     }
 
-    private var content: some View {
-        VStack(spacing: 0) {
+    @ViewBuilder private var headline: some View {
+        if !typeSize.isAccessibilitySize {
             SupporterBadge(systemImage: "sparkles")
+        }
 
-            Text("Milestone")
-                .font(.caption2.weight(.semibold))
-                .kerning(0.6)
-                .textCase(.uppercase)
-                .foregroundStyle(.secondary)
-                .padding(.top, 14)
+        Text("Milestone")
+            .font(.caption2.weight(.semibold))
+            .kerning(0.6)
+            .textCase(.uppercase)
+            .foregroundStyle(.secondary)
+            .padding(.top, typeSize.isAccessibilitySize ? 0 : 14)
 
-            Text("\(count) activities logged")
-                .font(.system(size: 20, weight: .semibold))
-                .monospacedDigit()
-                .padding(.top, 4)
+        Text("\(count) activities logged")
+            .font(.title3.weight(.semibold))
+            .monospacedDigit()
+            .padding(.top, 4)
 
-            Text("Baby Buddy Companion has been there for every one of them. It's free for everyone — supporters are what keep it that way.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .padding(.top, 7)
+        Text("Baby Buddy Companion has been there for every one of them. It's free for everyone — supporters are what keep it that way.")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .padding(.top, 7)
+    }
 
-            perks
-
+    private var buttons: some View {
+        VStack(spacing: 0) {
             Button("Become a Supporter", action: onSupport)
                 .buttonStyle(.bbPrimary)
-                .padding(.top, 20)
+                .padding(.top, typeSize.isAccessibilitySize ? 10 : 20)
 
             QuietNudgeButton(title: String(localized: "Not now"), action: onDismiss)
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
     }
 
     /// What supporting will eventually get you. Nothing here is gated today, and the header says
     /// "planned" precisely so it can't read as a promise that has already been broken.
+    @ViewBuilder private var perkChips: some View {
+        PerkChip(title: String(localized: "Themes"), color: BBColor.tummy)
+        // `primary`, not `brand`: the latter is the one fixed token in the palette, and an
+        // undimmed dot beside the adaptive one would be the only thing on the sheet ignoring
+        // dark mode.
+        PerkChip(title: String(localized: "Alt app icons"), color: BBColor.primary)
+    }
+
     private var perks: some View {
         VStack(spacing: 0) {
             Text("Supporter thank-yous · planned")
@@ -184,12 +243,11 @@ struct SupportMilestoneSheet: View {
                 .foregroundStyle(.tertiary)
                 .padding(.top, 18)
 
-            HStack(spacing: 8) {
-                PerkChip(title: String(localized: "Themes"), color: BBColor.tummy)
-                // `primary`, not `brand`: the latter is the one fixed token in the palette, and an
-                // undimmed dot beside the adaptive one would be the only thing on the sheet ignoring
-                // dark mode.
-                PerkChip(title: String(localized: "Alt app icons"), color: BBColor.primary)
+            // Stacked when side by side doesn't fit, as in a sheet column on iPhone Duo's open
+            // display at accessibility sizes, where "Themes" broke mid-word.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { perkChips }
+                VStack(spacing: 8) { perkChips }
             }
             .padding(.top, 12)
         }

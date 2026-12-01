@@ -6,45 +6,62 @@ import SwiftUI
 /// dependency; see ``AppIconOption``.
 struct AppIconPickerView: View {
     @Environment(AppIconManager.self) private var icons
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .caption) private var minimumTileWidth: CGFloat = 96
 
-    private let columns = [GridItem(.adaptive(minimum: 96), spacing: 16)]
+    private var columns: [GridItem] {
+        let size: GridItem.Size = typeSize.isAccessibilitySize ? .flexible() : .adaptive(minimum: minimumTileWidth)
+        return [GridItem(size, spacing: 16, alignment: .top)]
+    }
 
     var body: some View {
+        FoldSplitView {
+            picker(Array(AppIconOption.allCases.prefix(AppIconOption.allCases.count / 2)), showNote: false)
+        } main: { split in
+            let options = AppIconOption.allCases
+            picker(split ? Array(options.dropFirst(options.count / 2)) : options, showNote: true)
+        }
+        .background(BBColor.surface)
+        .navigationTitle("App Icon")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func picker(_ options: [AppIconOption], showNote: Bool) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 LazyVGrid(columns: columns, spacing: 16) {
-                    ForEach(AppIconOption.allCases) { option in
+                    ForEach(options) { option in
                         AppIconTile(option: option, isSelected: icons.selected == option) {
                             Task { await icons.select(option) }
                         }
                     }
                 }
 
-                if let error = icons.errorMessage {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(BBColor.danger)
-                        .padding(.horizontal, 4)
-                } else {
-                    Text("Changing the icon shows a confirmation from iOS. It may take a moment to update on the Home Screen.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 4)
+                if showNote {
+                    if let error = icons.errorMessage {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(BBColor.danger)
+                            .padding(.horizontal, 4)
+                    } else {
+                        Text("Changing the icon shows a confirmation from iOS. It may take a moment to update on the Home Screen.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 4)
+                    }
                 }
             }
             .padding(.horizontal, 16)
             .padding(.top, 12)
             .padding(.bottom, 28)
         }
-        .background(BBColor.surface)
-        .navigationTitle("App Icon")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
 /// One icon in the grid: the artwork at the system's squircle rounding, its name, and a
 /// brand-blue ring plus check badge when it's the one on the Home Screen.
 private struct AppIconTile: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let option: AppIconOption
     let isSelected: Bool
     var action: () -> Void
@@ -56,15 +73,19 @@ private struct AppIconTile: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(HStackLayout(spacing: 16))
+                : AnyLayout(VStackLayout(spacing: 8))
+            layout {
                 artwork
                 Text(option.displayName)
                     .font(.caption.weight(isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? BBColor.brandAccent : .secondary)
-                    .multilineTextAlignment(.center)
+                    .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: typeSize.isAccessibilitySize ? .leading : .center)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .animation(.snappy(duration: 0.15), value: isSelected)
