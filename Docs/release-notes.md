@@ -34,6 +34,7 @@ The rest of the store listing (description, keywords, review information) lives 
 - The app uses more of the open iPhone Duo. Trends shows two columns of charts, Settings and its pages split across the fold, and sheets, dialogs, and menus keep their content on one side or the other instead of across it.
 - The running timer's Live Activity shows its name, elapsed time, and Stop at larger text sizes.
 - Cancel and Save stay at the top while you scroll through a new entry.
+- Timeline loads older activity as you scroll. When a search finds nothing, you can search further back through your history.
 
 #Fixed
 - The app no longer closes on its own when Home has a long history to show. It happened most on the iPhone Duo with estimates turned on.
@@ -41,16 +42,20 @@ The rest of the store listing (description, keywords, review information) lives 
 - The + button no longer sits on top of Home, sick mode, or a day's list.
 - Timer reminder settings now show the activity names in your language.
 - At the largest text size, a Timeline search that finds nothing can be cleared again.
+- Get Help fills the whole sheet on the open iPhone Duo, and typing in Get Help or Request a Feature no longer zooms the page in.
 ```
 
 ```whatsnew
 #New
 - new | Accessibility Improvements | Every screen reads in full at the biggest text sizes, and key buttons stay in view.
 - new | Updated iPhone Duo Layouts | Trends, Settings, sheets, and dialogs use both sides and stay clear of the fold.
+#Improved
+- speed | Older Activity As You Scroll | Timeline loads older days as you scroll, and search can reach further back.
 #Fixed
 - The app no longer closes on its own with a long history
 - The Undo toast no longer covers tiles or Stop
 - Timer reminders show activity names in your language
+- Typing in Get Help no longer zooms the page in
 ```
 
 ## 1.5.0
