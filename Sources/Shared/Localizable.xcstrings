@@ -5891,6 +5891,29 @@
         }
       }
     },
+    "Defaults for new feedings you log in the app on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defaults for new feedings you log in the app on this device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorgaben für neue Mahlzeiten, die du auf diesem Gerät in der App erfasst."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padrões para novas alimentações que você registra no app neste dispositivo."
+          }
+        }
+      }
+    },
     "Defaults for the one-tap Feeding tile in the Quick Log widget.": {
       "extractionState": "manual",
       "localizations": {
@@ -7439,29 +7462,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alimentação"
-          }
-        }
-      }
-    },
-    "Feeding defaults": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Feeding defaults"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mahlzeiten-Vorgaben"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Padrões de alimentação"
           }
         }
       }
@@ -16969,29 +16969,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Não há uma API do Baby Buddy nesse endereço. Verifique a URL do servidor."
-          }
-        }
-      }
-    },
-    "These choices apply on this device. Quick log widget settings are separate.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "These choices apply on this device. Quick log widget settings are separate."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Auswahl gilt auf diesem Gerät. Für das Schnellerfassungs-Widget gelten eigene Einstellungen."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estas opções se aplicam neste dispositivo. O widget de registro rápido tem configurações próprias."
           }
         }
       }

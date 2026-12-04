@@ -3,15 +3,21 @@ import XCTest
 final class SettingsTests: UITestCase {
     func testFeedingDefaultsAndRememberedChoices() {
         launch(["BB_START_TAB": "settings"])
-        tap(app.buttons["feeding-defaults-settings"])
-        expect(app.navigationBars["Feeding defaults"])
-        tap(app.buttons["feeding-defaults-mode"])
+        let mode = app.buttons["feeding-defaults-mode"]
+        let type = app.buttons["feeding-defaults-type"]
+        let method = app.buttons["feeding-defaults-method"]
+        let settings = app.scrollViews.firstMatch
+        reveal(mode, in: settings)
+        XCTAssertFalse(type.exists)
+        XCTAssertFalse(method.exists)
+        tap(mode)
         tap(app.buttons["My defaults"])
-        tap(app.buttons["feeding-defaults-type"])
+        reveal(type, in: settings)
+        tap(type)
         tap(app.buttons["Formula"])
-        tap(app.buttons["feeding-defaults-method"])
+        reveal(method, in: settings)
+        tap(method)
         tap(app.buttons["Bottle"])
-        back(from: "Feeding defaults")
         tap(tab("Home"))
         openEditor("Feeding")
         var bar = expect(app.navigationBars["New Feeding"])
@@ -21,10 +27,9 @@ final class SettingsTests: UITestCase {
         expectGone(bar)
 
         tap(tab("Settings"))
-        tap(app.buttons["feeding-defaults-settings"])
-        tap(app.buttons["feeding-defaults-mode"])
+        reveal(mode, in: settings)
+        tap(mode)
         tap(app.buttons["Last saved choices"])
-        back(from: "Feeding defaults")
         tap(tab("Home"))
         openEditor("Feeding")
         bar = expect(app.navigationBars["New Feeding"])
@@ -44,13 +49,19 @@ final class SettingsTests: UITestCase {
 
     func testGermanFeedingDefaults() {
         launch(["BB_START_TAB": "settings"], language: "de", locale: "de_DE")
-        tap(app.buttons["feeding-defaults-settings"])
-        expect(app.navigationBars["Mahlzeiten-Vorgaben"])
-        tap(app.buttons["feeding-defaults-mode"])
+        let mode = app.buttons["feeding-defaults-mode"]
+        let type = app.buttons["feeding-defaults-type"]
+        let method = app.buttons["feeding-defaults-method"]
+        reveal(mode, in: app.scrollViews.firstMatch)
+        tap(mode)
         expect(app.buttons["Zuletzt gespeicherte Auswahl"])
         tap(app.buttons["Meine Vorgaben"])
-        expect(app.buttons["feeding-defaults-type"])
-        expect(app.buttons["feeding-defaults-method"])
+        expect(type)
+        expect(method)
+        tap(mode)
+        tap(app.buttons["App-Vorgaben"])
+        expectGone(type)
+        expectGone(method)
     }
 
     /// Nothing is for sale without a purchase backend, and the sheet says so rather than offering

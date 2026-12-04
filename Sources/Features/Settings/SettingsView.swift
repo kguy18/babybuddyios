@@ -33,6 +33,9 @@ struct SettingsView: View {
     @AppStorage("liveActivitiesEnabled", store: SharedDefaults.suite) private var liveActivitiesEnabled = true
     @AppStorage(SharedDefaults.stalenessThresholdKey, store: SharedDefaults.suite)
     private var stalenessThresholdMinutes = SyncFreshness.defaultThresholdMinutes
+    @AppStorage(FeedingDefaults.modeKey) private var feedingDefaultsMode: FeedingDefaults.Mode = .app
+    @AppStorage(FeedingDefaults.typeKey) private var feedingDefaultsType: FeedingType = .breastMilk
+    @AppStorage(FeedingDefaults.methodKey) private var feedingDefaultsMethod: FeedingMethod = .leftBreast
     // Mirror SharedDefaults.quickFeedType/Method — the Quick Log widget's one-tap Feeding
     // defaults, read by the widget's intent. Keep the keys and defaults in sync.
     @AppStorage("quickFeedType", store: SharedDefaults.suite) private var quickFeedType: FeedingType = .breastMilk
@@ -177,13 +180,12 @@ struct SettingsView: View {
         sectioned(String(localized: "Appearance")) { appearanceCard }
 
         sectioned(String(localized: "Feedings")) {
-            card {
-                NavigationLink { FeedingDefaultsView() } label: {
-                    SettingsRow(symbol: "slider.horizontal.3", tint: BBColor.feeding,
-                                title: String(localized: "Feeding defaults")) { disclosure }
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("feeding-defaults-settings")
+            feedingDefaultsCard
+            footnote("Defaults for new feedings you log in the app on this device.")
+            if feedingDefaultsMode == .remember {
+                footnote("Saving a new feeding updates these choices. Amounts and times are not remembered.")
+            } else if feedingDefaultsMode == .fixed {
+                footnote("New feedings start with these choices. You can change them before saving.")
             }
         }
 
@@ -658,6 +660,42 @@ struct SettingsView: View {
                     }
                 }
                 .buttonStyle(.plain)
+            }
+        }
+    }
+
+    // MARK: Feedings
+
+    private var feedingDefaultsCard: some View {
+        card {
+            SettingsRow(symbol: "slider.horizontal.3", tint: BBColor.feeding,
+                        title: String(localized: "Prefill new feedings")) {
+                Menu {
+                    Picker("Prefill new feedings", selection: $feedingDefaultsMode) {
+                        ForEach(FeedingDefaults.Mode.allCases) { Text($0.label).tag($0) }
+                    }
+                } label: { menuValue(feedingDefaultsMode.label) }
+                .accessibilityIdentifier("feeding-defaults-mode")
+            }
+            if feedingDefaultsMode != .app {
+                rowDivider
+                SettingsRow(symbol: "drop.fill", tint: BBColor.feeding, title: String(localized: "Feeding type")) {
+                    Menu {
+                        Picker("Feeding type", selection: $feedingDefaultsType) {
+                            ForEach(FeedingType.allCases) { Text($0.label).tag($0) }
+                        }
+                    } label: { menuValue(feedingDefaultsType.label) }
+                    .accessibilityIdentifier("feeding-defaults-type")
+                }
+                rowDivider
+                SettingsRow(symbol: "fork.knife", tint: BBColor.feeding, title: String(localized: "Feeding method")) {
+                    Menu {
+                        Picker("Feeding method", selection: $feedingDefaultsMethod) {
+                            ForEach(FeedingMethod.allCases) { Text($0.label).tag($0) }
+                        }
+                    } label: { menuValue(feedingDefaultsMethod.label) }
+                    .accessibilityIdentifier("feeding-defaults-method")
+                }
             }
         }
     }
