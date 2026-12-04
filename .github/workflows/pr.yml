@@ -202,7 +202,7 @@ jobs:
           - shard: timers
             classes: TimerTests SmokeTests NotificationTests GermanLocalizationTests
           - shard: settings
-            classes: SettingsTests FeedbackAccountTests FoldTests
+            classes: SettingsTests FeedbackAccountTests FoldTests GrowthChartsTests
           - shard: forecast
             classes: ActivityForecastUITests LiveActivityTests PortugueseLocalizationTests DashboardTests
           - shard: feedback
@@ -400,7 +400,7 @@ jobs:
           - shard: logging
             classes: LoggingTests
           - shard: settings
-            classes: SettingsTests NotificationTests GermanLocalizationTests
+            classes: SettingsTests NotificationTests GermanLocalizationTests GrowthChartsTests
           - shard: dialogs
             classes: DialogTests SyncTests
           - shard: forecast
