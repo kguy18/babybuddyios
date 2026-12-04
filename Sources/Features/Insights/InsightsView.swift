@@ -505,19 +505,28 @@ private struct ChartCard<Content: View>: View {
                     // Beside the summary the title broke mid-word ("Slee / p"), so at these sizes
                     // the summary goes under it, and the tile goes, as it does on Home.
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(title).font(.headline)
+                        titleText
                         summaryText
                     }
                 } else {
                     HStack(spacing: 9) {
                         ActivityTile(kind: icon, size: 30, glyph: 17)
-                        Text(title).font(.headline)
+                        titleText
                         Spacer(minLength: 8)
                         summaryText
                     }
                 }
                 content()
             }
+        }
+    }
+
+    @ViewBuilder private var titleText: some View {
+        let heading = Text(title).font(.headline)
+        if icon == .sleep {
+            heading.accessibilityIdentifier("trends-sleep-title")
+        } else {
+            heading
         }
     }
 

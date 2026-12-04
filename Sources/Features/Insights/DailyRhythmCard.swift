@@ -6,6 +6,7 @@ struct DailyRhythmCard: View {
     let childID: Int
     let period: ChartPeriod
     @State private var selected: RhythmDay?
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption) private var rowHeight: CGFloat = 32
 
     private var rows: [RhythmDay] {
@@ -21,11 +22,18 @@ struct DailyRhythmCard: View {
                     ContentUnavailableView(DailyRhythmPreferences.text("No sleep or feedings logged"), systemImage: "chart.bar.xaxis")
                 } else {
                     chart(days)
-                    HStack(spacing: 16) {
-                        Label("Sleep", systemImage: "rectangle.fill").foregroundStyle(BBColor.sleep)
-                        Label("Feedings", systemImage: "circle.fill").foregroundStyle(BBColor.feeding)
+                    legendLayout {
+                        Label("Sleep", systemImage: "rectangle.fill")
+                            .foregroundStyle(BBColor.sleep)
+                            .accessibilityHidden(true)
+                        Label("Feedings", systemImage: "circle.fill")
+                            .foregroundStyle(BBColor.feeding)
+                            .accessibilityHidden(true)
                     }
                     .font(.caption)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel([String(localized: "Sleep"), String(localized: "Feedings")]
+                        .formatted(.list(type: .and)))
                     Text(DailyRhythmPreferences.text("Local clock time. Sleep is split at midnight and clock changes; feedings mark their start."))
                         .font(.caption).foregroundStyle(.secondary)
                     Menu(DailyRhythmPreferences.text("Show daily details"), systemImage: "list.bullet") {
@@ -46,18 +54,47 @@ struct DailyRhythmCard: View {
         .sheet(item: $selected) { day in details(day) }
     }
 
+    private var legendLayout: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 16))
+    }
+
+    private func dayLabel(_ day: RhythmDay) -> String {
+        day.day.formatted(.dateTime.day().month(.twoDigits))
+    }
+
     private func chart(_ days: [RhythmDay]) -> some View {
+        let dates = days.map(dayLabel)
+        let hours = [0, 6, 12, 18, 24]
+        let labelHours = typeSize.isAccessibilitySize ? [0, 12] : Array(hours.dropLast())
+        return VStack(spacing: 4) {
+            plot(days, dates: dates, hours: hours)
+            // Swift Charts draws custom tick text without exposing it to accessibility.
+            HStack(spacing: 0) {
+                ForEach(labelHours, id: \.self) { hour in
+                    Text(String(format: "%02d:00", hour))
+                        .monospacedDigit()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private func plot(_ days: [RhythmDay], dates: [String], hours: [Int]) -> some View {
         Chart {
             ForEach(days) { day in
+                let date = dayLabel(day)
                 ForEach(day.sleeps) { sleep in
                     RectangleMark(xStart: .value("Time", sleep.startHour), xEnd: .value("Time", sleep.endHour),
-                                  y: .value("Day", day.axisID), height: .ratio(0.55))
+                                  y: .value("Day", date), height: .ratio(0.55))
                         .foregroundStyle(BBColor.sleep)
                         .accessibilityLabel(String(localized: "Sleep"))
                         .accessibilityValue(interval(sleep))
                 }
                 ForEach(day.feedings) { feeding in
-                    PointMark(x: .value("Time", feeding.hour), y: .value("Day", day.axisID))
+                    PointMark(x: .value("Time", feeding.hour), y: .value("Day", date))
                         .foregroundStyle(BBColor.feeding)
                         .symbolSize(28)
                         .accessibilityLabel(String(localized: "Feeding"))
@@ -66,23 +103,16 @@ struct DailyRhythmCard: View {
             }
         }
         .chartXScale(domain: 0...24)
-        .chartYScale(domain: days.map(\.axisID).reversed())
+        .chartYScale(domain: dates.reversed())
         .chartXAxis {
-            AxisMarks(values: [0, 6, 12, 18, 24]) { value in
+            AxisMarks(values: hours) {
                 AxisGridLine()
-                AxisValueLabel {
-                    if let hour = value.as(Int.self) { Text(String(format: "%02d:00", hour)) }
-                }
             }
         }
         .chartYAxis {
-            AxisMarks(position: .leading, values: days.map(\.axisID)) { value in
+            AxisMarks(position: .leading, values: dates) {
                 AxisGridLine()
-                AxisValueLabel {
-                    if let id = value.as(String.self), let day = days.first(where: { $0.axisID == id }) {
-                        Text(day.day.formatted(.dateTime.day().month(.twoDigits)))
-                    }
-                }
+                AxisValueLabel()
             }
         }
         .chartOverlay { proxy in
@@ -92,13 +122,14 @@ struct DailyRhythmCard: View {
                         guard let anchor = proxy.plotFrame else { return }
                         let plot = geometry[anchor]
                         guard plot.contains(tap.location),
-                              let id: String = proxy.value(atY: tap.location.y - plot.minY) else { return }
-                        selected = days.first { $0.axisID == id }
+                              let date: String = proxy.value(atY: tap.location.y - plot.minY),
+                              let index = dates.firstIndex(of: date) else { return }
+                        selected = days[index]
                     })
                     .accessibilityHidden(true)
             }
         }
-        .frame(height: CGFloat(days.count) * rowHeight + 30)
+        .frame(height: CGFloat(days.count) * rowHeight)
         .accessibilityIdentifier("rhythm-chart")
     }
 
