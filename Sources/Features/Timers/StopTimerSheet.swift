@@ -12,6 +12,9 @@ struct StopTimerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.hasVerticalBar) private var hasVerticalBar
+
     let timer: LocalEntity
     let onLog: (EntityKind) -> Void
     let onResume: () -> Void
@@ -43,26 +46,27 @@ struct StopTimerSheet: View {
         NavigationStack {
             ScrollView {
                 // On iPhone Duo's open display: what happened left, what to do with it right.
-                HStack(alignment: .top, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 18) {
-                        summaryCard
-                        SectionHeader(String(localized: "Log as"))
-                        LazyVGrid(columns: columns, spacing: 12) {
-                            ForEach(activities) { kind in
-                                ActivityPickTile(kind: kind, isSelected: selected == kind) {
-                                    selected = (selected == kind) ? nil : kind
-                                }
-                                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: {
-                                    guard kind == activities.first else { return }
-                                    firstTileMid = $0
-                                }
-                            }
-                        }
+                SheetColumns(wide: wide) {
+                    summaryCard
+                    SectionHeader(String(localized: "Log as"))
+                    // Keep all four choices in the accessibility tree while the form scrolls.
+                    if typeSize.isAccessibilitySize {
+                        VStack(spacing: 12) { activityTiles }
+                    } else {
+                        LazyVGrid(columns: columns, spacing: 12) { activityTiles }
                     }
-                    if wide { actions.frame(maxWidth: .infinity) }
+                } trailing: {
+                    // The open display: the actions head the right column at every text size, so
+                    // nothing pinned under the sheet runs across the fold.
+                    if wide {
+                        actions
+                    } else if typeSize.isAccessibilitySize {
+                        secondaryActionGroup
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
+                .padding(.bottom, typeSize.isAccessibilitySize ? 16 : 0)
             }
             .trackingWide($wide)
             // The open display: the tiles fill the left column, and half height cuts them off.
@@ -70,13 +74,15 @@ struct StopTimerSheet: View {
             .task(id: actionsTop) { await openTallEnough() }
             .background(BBColor.surface)
             .navigationTitle("Stop Timer")
+            .accessibilityIdentifier("screen-stop-timer")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
             }
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 if !wide {
                     actions
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 16)
                         .padding(.top, 10)
                         .padding(.bottom, 6)
@@ -85,7 +91,10 @@ struct StopTimerSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large], selection: $detent)
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large], selection: $detent)
+        .onChange(of: typeSize, initial: true) {
+            if typeSize.isAccessibilitySize { detent = .large }
+        }
     }
 
     /// Opens the sheet full height when less than half of the first row of "Log as" tiles shows at
@@ -94,11 +103,23 @@ struct StopTimerSheet: View {
     /// presents, so this waits for its height to hold still, then decides once, which leaves the
     /// sheet free to be dragged back down.
     private func openTallEnough() async {
-        guard !checkedHeight, actionsTop > 0 else { return }
+        guard !typeSize.isAccessibilitySize, !checkedHeight, actionsTop > 0 else { return }
         try? await Task.sleep(for: .milliseconds(300))
         guard !Task.isCancelled, !checkedHeight else { return }
         checkedHeight = true
         if detent == .medium, firstTileMid > actionsTop { detent = .large }
+    }
+
+    private var activityTiles: some View {
+        ForEach(activities) { kind in
+            ActivityPickTile(kind: kind, isSelected: selected == kind) {
+                selected = (selected == kind) ? nil : kind
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: {
+                guard kind == activities.first else { return }
+                firstTileMid = $0
+            }
+        }
     }
 
     // MARK: Summary
@@ -144,8 +165,9 @@ struct StopTimerSheet: View {
     }
 
     private var startedRow: some View {
-        HStack(spacing: 6) {
-            // Fixed: beside the picker on the front display it wrapped a few letters per line.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 6))
+        return layout {
             Text("Started").font(.caption).foregroundStyle(.secondary).fixedSize()
             DatePicker("Started", selection: Binding(get: { timer.timestamp }, set: setStartTime),
                        displayedComponents: .hourAndMinute)
@@ -189,8 +211,6 @@ struct StopTimerSheet: View {
 
     // MARK: Actions
 
-    /// Log, then the quieter choices: in a row under it on a phone, and one above the other in the
-    /// right column of a wide sheet, with Discard last.
     private var actions: some View {
         VStack(spacing: wide ? 14 : 8) {
             Button { if let selected { onLog(selected) } } label: { Text(logTitle) }
@@ -198,22 +218,50 @@ struct StopTimerSheet: View {
                 .disabled(selected == nil)
                 .opacity(selected == nil ? 0.5 : 1)
 
-            let layout = wide ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout())
-            layout {
-                Button("Resume timer") { onResume() }
-                    .foregroundStyle(BBColor.brandAccent)
-                if !wide { Spacer() }
-                // Started by mistake: it runs on from now instead of the original start.
-                Button("Restart from now") { setStart(.now); onResume() }
-                    .foregroundStyle(BBColor.brandAccent)
-                if !wide { Spacer() }
-                Button("Discard timer", role: .destructive) { onDiscard() }
-                    .foregroundStyle(BBColor.danger)
-            }
-            .font(.subheadline.weight(.medium))
-            .lineLimit(1).minimumScaleFactor(0.8)
-            .padding(.vertical, 4)
+            if wide || !typeSize.isAccessibilitySize { secondaryActionGroup }
         }
+    }
+
+    private var secondaryActionGroup: some View {
+        Group {
+            if wide || hasVerticalBar || typeSize.isAccessibilitySize {
+                VStack(spacing: 14) { secondaryActions }
+            } else {
+                // One row only with clear gaps between the three; tighter than that, they stack.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 0) {
+                        resumeButton
+                        Spacer(minLength: 20)
+                        restartButton
+                        Spacer(minLength: 20)
+                        discardButton
+                    }
+                    VStack(spacing: 14) { secondaryActions }
+                }
+            }
+        }
+        .font(.subheadline.weight(.medium))
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private var secondaryActions: some View {
+        resumeButton
+        restartButton
+        discardButton
+    }
+
+    private var resumeButton: some View {
+        Button("Resume timer") { onResume() }.foregroundStyle(BBColor.brandAccent)
+    }
+
+    private var restartButton: some View {
+        Button("Restart from now") { setStart(.now); onResume() }.foregroundStyle(BBColor.brandAccent)
+    }
+
+    private var discardButton: some View {
+        Button("Discard timer", role: .destructive) { onDiscard() }.foregroundStyle(BBColor.danger)
     }
 
     private var logTitle: String {

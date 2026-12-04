@@ -27,6 +27,47 @@ final class FeedbackTests: UITestCase {
         expect(app.buttons.labeled("Feedback Account"))
     }
 
+    func testGetHelpSendCodeStaysAboveTheKeyboardAtLargestText() {
+        openGetHelpSignedOut(largestText: true)
+        let email = expect(app.textFields["Email"], timeout: widgetTimeout)
+        tap(email)
+        email.typeText("parent@example.com")
+        let keyboard = expect(app.keyboards.firstMatch)
+        let sendCode = expect(app.buttons["Send Code"])
+        expect(sendCode, matching: NSPredicate { _, _ in
+            sendCode.isHittable && sendCode.frame.maxY <= keyboard.frame.minY + 1
+        }, timeout: 10, describedAs: "to be visible above the keyboard")
+        attachScreen("feedback-get-help")
+        tap(sendCode)
+        expect(app.staticTexts["Check your email"])
+    }
+
+    func testOfflineGetHelpWrapsAndOffersEmailAtLargestText() {
+        launch(["BB_START_TAB": "settings"], largestText: true)
+        openSendFeedback()
+        tap(app.buttons.labeled("Get Help"))
+        let title = expect(app.staticTexts["Can't reach the feedback server"], timeout: 30)
+        let details = expect(app.staticTexts["Check your connection, or email us and we'll reply there."])
+        let email = expect(app.buttons["Email Support"])
+        let scroll = expect(app.scrollViews.containing(.button, identifier: "Email Support").firstMatch)
+        XCTAssertGreaterThan(title.frame.height, 70, "The title should wrap")
+        XCTAssertGreaterThan(details.frame.height, 70, "The instructions should wrap")
+        attachScreen("feedback-get-help-offline")
+        reveal(email, in: scroll)
+        tap(email)
+        expectGone(app.navigationBars["Get Help"])
+        let alert = expect(app.alerts["Contact Support"])
+        let cancel = alert.buttons["Cancel"]
+        // At the largest text, iOS scrolls the alert's buttons. Tapping Cancel offscreen
+        // makes XCTest treat the alert as an interruption and try the same tap again.
+        if !cancel.isHittable {
+            let actions = expect(alert.scrollViews.containing(.button, identifier: "Cancel").firstMatch)
+            reveal(cancel, in: actions)
+        }
+        tap(cancel)
+        expectGone(alert)
+    }
+
     /// Signed in, Get Help opens straight to the chat: no sign-in, no Sign In. A device showed a
     /// signed-in user the sign-in when an anonymous identify made Quackback report a stale null user.
     func testGetHelpSignedInOpensTheChat() {
@@ -39,6 +80,22 @@ final class FeedbackTests: UITestCase {
         XCTAssertFalse(sheet.buttons["Sign In"].exists)
         tap(sheet.buttons["Close"])
         expectGone(sheet)
+    }
+
+    /// Typing in the chat leaves the page at its size. WebKit zoomed in on the composer's small
+    /// text when it took focus, and the zoomed page ran past the sheet's edge, Send included.
+    func testGetHelpDoesNotZoomWhenTyping() {
+        launch(["BB_START_TAB": "settings", "BB_FEEDBACK_STUB": "signed-in"])
+        openSendFeedback()
+        tap(app.buttons.labeled("Get Help"))
+        let label = expect(app.webViews.staticTexts["Stub widget: chat"], timeout: 30)
+        let before = label.frame
+        tap(app.webViews.textViews["Message"])
+        app.typeText("The layout needs fixing")
+        expect(app.keyboards.firstMatch)
+        // WebKit animates the zoom; give it time to land before measuring.
+        _ = app.webViews.staticTexts["never"].waitForExistence(timeout: 2)
+        XCTAssertEqual(label.frame.width, before.width, accuracy: 1, "The page zoomed in on the message box")
     }
 
     /// Request a Feature's Sign In pushes the sign-in with the board's reason, and a code lands
@@ -98,6 +155,9 @@ final class FeedbackTests: UITestCase {
         openSendFeedback()
         tap(app.buttons.labeled("Request a Feature"))
         let board = expect(app.navigationBars["Request a Feature"])
+        // The stub page can take a while to render on CI's iPhone Duo: once it failed twice in a row
+        // with the sheet's spinner still up after the default 10 s.
+        expect(app.webViews.staticTexts["Stub widget: new-post"], timeout: 30)
         tap(app.webViews.links["Sign in to post"])
         tap(app.buttons["Use a password instead"])
         tap(app.textFields["Email"])
@@ -154,6 +214,51 @@ final class FeedbackTests: UITestCase {
     }
 
 
+    func testFeedbackActionsPrecedeTheNoteAtLargestText() {
+        launch(["BB_START_TAB": "settings", "BB_FEEDBACK_STUB": "signed-out"], largestText: true)
+        openSendFeedback()
+        let request = expect(app.buttons.labeled("Request a Feature"))
+        let note = element(labeled: "Hi, I'm Kurtis.")
+        let requestFrame = request.frame
+        let noteFrame = note.frame
+        let requestIsVisible = request.isHittable && app.windows.firstMatch.frame.contains(requestFrame)
+        captureFeedbackInventory()
+        XCTAssertTrue(requestIsVisible, "Request a Feature should be visible before scrolling")
+        XCTAssertLessThan(requestFrame.maxY, noteFrame.minY, "Feedback actions should precede the long note")
+
+        tap(app.buttons.labeled("Get Help"))
+        let help = expect(app.navigationBars["Get Help"])
+        expect(app.buttons["Send Code"])
+        revealSheetBar("Get Help")
+        tap(help.buttons["Close"])
+        expectGone(help)
+        tap(app.buttons.labeled("Roadmap and Updates"))
+        let roadmap = expect(app.navigationBars["Roadmap and Updates"])
+        expect(app.webViews.staticTexts["Stub widget: home"], timeout: 30)
+        revealSheetBar("Roadmap and Updates")
+        tap(roadmap.buttons["Close"])
+        expectGone(roadmap)
+    }
+
+    func testCustomHeadersCanAddAndRemoveAtLargestText() {
+        launch(["BB_START_TAB": "settings"], largestText: true)
+        tap(app.buttons.labeled("Custom headers"))
+        expect(app.navigationBars["Custom headers"])
+        attachScreen("settings-custom-headers")
+        let add = expect(app.buttons["Add header"])
+        XCTAssertTrue(add.isHittable)
+        tap(add)
+        expect(app.textFields["Header name"])
+        let value = expect(app.secureTextFields["Header value"])
+        let paste = expect(app.buttons.labeled("Paste"))
+        XCTAssertGreaterThanOrEqual(paste.frame.minY, value.frame.maxY, "Paste should leave the value the full line")
+        XCTAssertGreaterThan(paste.frame.height, 32, "Paste should grow with the text")
+        attachScreen("settings-custom-headers-add")
+        tap(app.buttons["Remove header"])
+        expectGone(app.textFields["Header name"])
+        XCTAssertTrue(add.isHittable, "The empty state should return after removal")
+    }
+
     /// With the feedback server unreachable, Request a Feature offers email, and that leads to the
     /// mail flow (`DialogTests.testContactSupportAlertHasCancel` covers it from Get Help).
     func testFeatureRequestFallsBackToMail() {
@@ -161,7 +266,9 @@ final class FeedbackTests: UITestCase {
         openSendFeedback()
         tap(app.buttons.labeled("Request a Feature"))
         let sheet = expect(app.navigationBars["Request a Feature"])
-        expect(app.staticTexts["Can't reach the feedback server"], timeout: 6)
+        // The sheet gives up on the server after FeedbackWebView.readyTimeout, 8 seconds, when
+        // WebKit hasn't reported the failed load sooner, as on a cold iPhone Duo simulator.
+        expect(app.staticTexts["Can't reach the feedback server"], timeout: 30)
         tap(app.buttons["Email Support"])
         expectGone(sheet)
         tap(app.alerts["Contact Support"].buttons["Don't Include"])
@@ -171,8 +278,17 @@ final class FeedbackTests: UITestCase {
 
 /// Ways into the feedback sheets that FeedbackTests and FeedbackAccountTests share.
 extension UITestCase {
-    func openGetHelpSignedOut() {
-        launch(["BB_START_TAB": "settings", "BB_FEEDBACK_STUB": "signed-out"])
+    func captureFeedbackInventory() {
+        attachScreen("settings-send-feedback")
+        // Scroll the note pane on the open display and the single column on a folded phone.
+        let scroll = app.scrollViews.containing(.staticText, identifier: "I do read everything and try to reply to everyone.").firstMatch
+        expect(scroll).swipeUp()
+        attachScreen("settings-send-feedback-scrolled")
+        scroll.swipeDown()
+    }
+
+    func openGetHelpSignedOut(largestText: Bool = false) {
+        launch(["BB_START_TAB": "settings", "BB_FEEDBACK_STUB": "signed-out"], largestText: largestText)
         openSendFeedback()
         tap(app.buttons.labeled("Get Help"))
         expect(app.navigationBars["Get Help"])
