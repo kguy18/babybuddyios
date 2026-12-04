@@ -56,6 +56,7 @@ enum LocalStore {
         // A server-assigned child id points at nothing once the records are gone.
         QuickLogFeedback.clear()
         SharedDefaults.selectedChildID = nil
+        FeedingDefaults.clear()
     }
 
     // MARK: Upsert (pull side)
