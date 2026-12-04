@@ -1,1 +1,1 @@
-{"phase": "live", "next": "Ship 1.5.1 to TestFlight and App Store review once the version is bumped", "goal": "1.5.1"}
+{"phase": "live", "next": "Land the 1.6.0 feature PRs, starting with Trends chart values (#263) and the daily rhythm chart (#264)", "goal": "1.6.0"}
