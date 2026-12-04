@@ -157,6 +157,23 @@ final class LoggingTests: UITestCase {
         expect(app.navigationBars["New Feeding"])
     }
 
+    /// At the largest text size the quick-add rows all show, and the Add Activity sheet opens full
+    /// height with one tile to a row: at half height it showed one row, its labels cut to "Fee…".
+    func testAddActivityFitsTheLargestText() {
+        launch(largestText: true)
+        tap(app.buttons["Add"])
+        let window = app.windows.firstMatch.frame
+        for row in ["Start timer", "Tummy time"] {
+            XCTAssertTrue(window.contains(expect(app.buttons[row]).frame), "\(row) should be on screen")
+        }
+        tap(app.buttons.labeled("More…"))
+        expect(app.navigationBars["Add Activity"])
+        expectValue(expect(app.buttons["Sheet Grabber"]), "Expanded")
+        let feeding = expect(app.buttons["Feeding"]), diaper = expect(app.buttons["Diaper"])
+        XCTAssertEqual(diaper.frame.midX, feeding.frame.midX, accuracy: 1, "Diaper should sit under Feeding")
+        XCTAssertGreaterThan(diaper.frame.minY, feeding.frame.maxY - 1, "Diaper should sit under Feeding")
+    }
+
     /// A dose with a next-dose interval waits on Home and on its timeline row, and a second dose of
     /// the same medication warns without blocking (#118).
     func testMedicationNextDose() {
@@ -237,6 +254,23 @@ final class LoggingTests: UITestCase {
         expectGone(undo)
     }
 
+    /// Home's last rows scroll clear of the toast instead of sitting under it: at the largest text
+    /// it covered the Today tiles on iPhone Duo's front display. The open display is in FoldTests.
+    func testUndoToastLeavesHomeRowsUncoveredAtLargestText() {
+        launch(["BB_TOAST_SECONDS": "90"], largestText: true)
+        openEditor("Diaper")
+        let sheet = expect(app.navigationBars["New Diaper Change"])
+        tap(sheet.buttons["Save"])
+        expectGone(sheet)
+        let toast = expect(element(labeled: "Logged Diaper Change"))
+        let home = app.scrollViews["screen-home"]
+        home.swipeUp()
+        attachScreen("undo-home")
+        XCTAssertLessThanOrEqual(home.frame.maxY, toast.frame.minY + 1, "Home should end above the toast")
+        tap(app.buttons["Undo"])
+        expectGone(toast)
+    }
+
     /// Baby Buddy refuses a feeding that overlaps another, so the editor names the cached one it
     /// would overlap. Only a warning: Save stays enabled. The seeded feeding ran 90 to 70 minutes
     /// before launch; a new one started 80 minutes ago and ending now overlaps it.
@@ -262,12 +296,55 @@ final class LoggingTests: UITestCase {
         XCTAssertFalse(element(labeled: "Warning. Overlaps").exists)
     }
 
+    func testFeedingTypeMenuAtTheLargestText() {
+        launch(largestText: true)
+        openEditor("Feeding")
+        expect(app.navigationBars["New Feeding"])
+        let picker = app.buttons["Breast Milk"]
+        reveal(picker, in: app.scrollViews["screen-editor"])
+        tap(picker)
+        tap(app.buttons["Fortified Breast Milk"])
+        XCTAssertTrue(app.buttons["Fortified Breast Milk"].exists)
+        let save = app.buttons["Save Feeding"]
+        reveal(save, in: app.scrollViews["screen-editor"])
+        tap(save)
+        expectGone(app.navigationBars["New Feeding"])
+        expect(elements("label BEGINSWITH 'Feeding, Fortified Breast Milk'").firstMatch)
+    }
+
+    func testMedicationDosageStacksAtTheLargestText() {
+        launch(largestText: true)
+        openEditor("Medication")
+        expect(app.navigationBars["New Medication"])
+        let scroll = app.scrollViews["screen-editor"]
+        let name = app.textFields["Name"]
+        reveal(name, in: scroll)
+        tap(name)
+        name.typeText("Test medicine\n")
+        let dosage = app.textFields["0"]
+        reveal(dosage, in: scroll)
+        let unit = app.textFields["Unit"]
+        reveal(unit, in: scroll)
+        XCTAssertGreaterThan(unit.frame.minY, dosage.frame.maxY, "The dosage unit should sit below its value")
+        XCTAssertGreaterThan(unit.frame.width, scroll.frame.width * 0.6, "The unit should use the card width")
+        replaceText(unit, with: "mL\n")
+        let save = app.buttons["Save Medication"]
+        reveal(save, in: scroll)
+        if hasRail, app.windows.firstMatch.frame.width < 900 {
+            XCTAssertGreaterThan(save.frame.height, 100, "Save Medication should have room for two lines")
+        }
+        tap(save)
+        expectGone(app.navigationBars["New Medication"])
+        expect(elements("label BEGINSWITH 'Medication, Test medicine'").firstMatch)
+    }
+
     /// At the largest text size a label sits above its date pills, where beside them it squeezed to
     /// a letter per line, and the warning above Save grows with the text, where it stayed at 14 pt.
     func testEditorFitsTheLargestText() {
         launch(largestText: true)
         openEditor("Pumping")
         expect(app.navigationBars["New Pumping"])
+        XCTAssertTrue(expect(app.scrollViews["screen-editor"].staticTexts["Pump"]).isHittable, "The row should start at the selected kind")
         let start = expect(app.staticTexts["Start"])
         let end = expect(app.staticTexts["End"])
         XCTAssertGreaterThan(start.frame.width, start.frame.height, "\"Start\" should fit on one line")
@@ -276,5 +353,72 @@ final class LoggingTests: UITestCase {
                              "The date pills should sit below their label")
         XCTAssertGreaterThan(expect(element(labeled: "Can\u{2019}t save yet.")).frame.height, 100,
                              "The warning should grow with the text")
+    }
+
+    /// Cancel and Save stay put while the form scrolls under them. On iPhone Duo's folded display
+    /// the bar used to scroll away with the form (#278).
+    func testEditorBarStaysWhileScrolling() {
+        launch()
+        var hidden: [String] = []
+        for (kind, title) in [("Feeding", "New Feeding"), ("Medication", "New Medication"),
+                              ("Diaper", "New Diaper Change"), ("Sleep", "New Sleep")] {
+            openEditor(kind)
+            let bar = expect(app.navigationBars[title])
+            let scroll = app.scrollViews["screen-editor"]
+            scroll.swipeUp()
+            scroll.swipeUp()
+            attachScreen("editor-\(kind.lowercased())-scrolled")
+            let cancel = bar.buttons["Cancel"]
+            if !cancel.isHittable || !bar.buttons["Save"].isHittable {
+                hidden.append(title)
+                // Scrolling back brings a minimized bar back, so the sheet can still close.
+                scroll.swipeDown()
+                scroll.swipeDown()
+            }
+            tap(cancel)
+            expectGone(bar)
+        }
+        XCTAssertEqual(hidden, [], "Cancel and Save should stay in reach while the form scrolls")
+    }
+
+    /// The kind pills start at the selected kind. On iPhone Duo's front display Pump and Note sat
+    /// off the end of the row, so the selection didn't show.
+    func testEditorPillsShowTheSelectedKind() {
+        launch()
+        for (kind, pill) in [("Pumping", "Pump"), ("Note", "Note")] {
+            openEditor(kind)
+            let bar = expect(app.navigationBars["New \(kind)"])
+            XCTAssertTrue(expect(app.scrollViews["screen-editor"].staticTexts[pill]).isHittable, "\(pill) should be in view")
+            tap(bar.buttons["Cancel"])
+            expectGone(bar)
+        }
+    }
+
+    /// Long titles wrap between Cancel and Save. On iPhone Duo's front display, where the rail
+    /// takes a column of the bar, "New Head Circumference" truncated.
+    func testEditorTitlesFit() {
+        launch()
+        checkEditorTitles()
+    }
+
+    func testEditorTitlesFitTheLargestText() {
+        launch(largestText: true)
+        checkEditorTitles()
+    }
+
+    private func checkEditorTitles() {
+        for (kind, title) in [("Head", "New Head Circumference"), ("Temperature", "New Temperature"),
+                              ("Diaper", "New Diaper Change")] {
+            openEditor(kind)
+            let bar = expect(app.navigationBars[title])
+            // The bar wraps the title view in a text element of its own, so two elements match.
+            let heading = expect(bar.staticTexts[title].firstMatch)
+            let cancel = expect(bar.buttons["Cancel"])
+            let save = expect(bar.buttons["Save"])
+            XCTAssertFalse(heading.frame.intersects(cancel.frame), "\(title) should clear Cancel")
+            XCTAssertFalse(heading.frame.intersects(save.frame), "\(title) should clear Save")
+            tap(cancel)
+            expectGone(bar)
+        }
     }
 }

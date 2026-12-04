@@ -7,8 +7,9 @@ An offline-first iOS client for a self-hosted [Baby Buddy](https://github.com/ba
 ## Versioning and releases
 
 - **Never bump `MARKETING_VERSION` unprompted.** It is the App Store version, and a new one sends the next TestFlight build through App Store review instead of straight to testers. It changes only when the owner asks for a release — ask first, every time.
-- **Build numbers aren't committed.** `/babybuddy-release testflight` archives `main` with one more
-  than App Store Connect's highest build of the version and passes it to `xcodebuild`.
+- **Build numbers aren't committed.** The Release workflow (`.github/workflows/release.yml`, run by
+  hand from `main`) archives `main` with one more than App Store Connect's highest build of the
+  version and passes it to `xcodebuild`.
   `CURRENT_PROJECT_VERSION` in `project.yml` only numbers local builds, so there is nothing to bump.
   Each upload pushes a `build/<version>/<build>` tag on the commit it built, and that tag is the only
   record of which commit a build came from.
@@ -18,16 +19,18 @@ An offline-first iOS client for a self-hosted [Baby Buddy](https://github.com/ba
   in progress: a `MARKETING_VERSION` on `main` that is newer than the live one.
 - **Prepare Release** (`.github/workflows/prepare-release.yml`, run by hand from `main` after the
   release-preparation PR merges) sends the version's `appstore` notes to App Store Connect's
-  What's New and drafts a GitHub Release. It never builds, changes a version number, tags, or
-  submits; rerun it whenever the notes change.
+  What's New, attaches a build and the App Review sign-in QR (`APP_REVIEW_QR_PNG_BASE64` in the
+  1Password Environment), and drafts a GitHub Release. It submits the version for review
+  only when run with `submit`. It never builds, changes a version number or tags; rerun it
+  whenever the notes change.
 - **Publish Release** (`.github/workflows/publish-release.yml`, run by hand from `main`) publishes
   a version's draft GitHub Release on the commit of the build Apple shipped (its build tag),
   creating the `v<version>` tag there, rebuilds babybuddy.app, posts the notes to the feedback
   site's changelog, sets the requests on the milestone to Shipped (AGENTS.md, "Feedback
   requests"), and closes the milestone. It runs only once App Store
   Connect reports the version `READY_FOR_DISTRIBUTION`. GitHub Releases carry notes and an App
-  Store link, never a build. `node scripts/release.mjs status <version>` asks App Store Connect the
-  same question locally, with `ASC_KEY_ID` and `ASC_ISSUER_ID` set.
+  Store link, never a build. `scripts/asc status <version>` asks App Store Connect the same
+  question locally.
 
 ## Merging
 
@@ -68,36 +71,40 @@ release notes can be written from the milestone:
 - CI runs `xcodegen generate` then `xcodebuild ... test CODE_SIGNING_ALLOWED=NO` against the
   newest available iPhone simulator. The scheme builds the widget as a dependency, so an
   app-only import added to `Sources/Shared` or `Sources/Persistence` fails there.
-- Then, if the unit tests pass, the UI tests (`scripts/ui-test.sh`, below) with one retry per
-  test. A failed run uploads `UITests.xcresult`, with a screenshot of each failure.
+- Beside the unit tests, the UI tests (`scripts/ui-test.sh`, below) with one retry per test, in
+  six `ui` shards of whole classes balanced by measured time, each about 25 minutes against a
+  40-minute cap. A failed shard uploads `UITests.xcresult`, with a screenshot of each failure.
+- The `server` lane runs one PR at a time: its job sits in a `demo-server` concurrency group with
+  `queue: max`, because every run signs into the same demo server.
 - Both run unsigned on purpose: without the App Group the store and the keychain fall back to
   app-only locations, which is all the app itself needs. Only Home Screen widgets need signing.
 - Docs-only PRs (`*.md`, `Docs/`) skip the macOS job. Any other path builds.
 - The `duo` jobs run the unit tests and the UI tests on an iPhone Duo simulator (iOS 27.1) on
   GitHub's preview `xcode-27` image, and print the Xcode and Swift versions they used.
   `duo (build)` builds the UI tests once and eight shards of whole classes run that build
-  (`UI_TEST_XCTESTRUN` in `scripts/ui-test.sh`), each under the 30-minute cap. They aren't required
+  (`UI_TEST_XCTESTRUN` in `scripts/ui-test.sh`), each under a 40-minute cap. They aren't required
   and `build-and-test` doesn't wait for them, because a preview image can queue for a long time;
   they start once `build-and-test` is done, so they never hold a runner a required lane needs. A
   new UI test class goes in a shard of both `ui` and `duo`; the `changes` job fails until it does.
 - The eight Duo UI shards run only on a PR that touches `Sources/`, `Widgets/`, `UITests/`,
   `scripts/ui-test.sh` or `pr.yml` (the `changes` job's `duo-ui` output). Any other code PR, such
-  as a version bump or a tooling change, still gets `duo (unit)` and `duo (open)`.
+  as a version bump or a tooling change, still gets `duo (unit)` and the `duo (open …)` jobs.
 - macOS jobs share one pool of five runners across both images, so a Duo job that started early
   would hold a slot a required lane is waiting for. That is why the Duo jobs wait.
-- `release-notes` runs on every PR, docs-only ones included: `node scripts/release.mjs validate`
-  checks that each version in `Docs/release-notes.md` has a non-empty `appstore` and `whatsnew`
-  block and that the store text fits App Store Connect's 4,000 characters. It reports through
+- `release-notes` runs on every PR, docs-only ones included: `node scripts/asc.mjs validate`
+  checks that each version in `Docs/release-notes.md` has a non-empty `appstore` block, that the
+  newest has a `whatsnew` block, and that the store text fits App Store Connect's 4,000 characters. It reports through
   `build-and-test`, the one check the ruleset requires. `node --test scripts/*.test.mjs`
-  runs the tests for `release.mjs` and `quackback.mjs`; both need nothing installed.
+  runs the tests for `asc.mjs` and `quackback.mjs`; both need nothing installed.
 
 ## UI tests
 
 - **Every user-visible change adds or updates a UI test** in `UITests/`, or its PR says why not
   (a widget, a purchase, the camera, nothing visible). Home Screen widgets aren't UI-tested — driving
   SpringBoard is too brittle — so their logic lives in unit tests.
-- Run them with `scripts/ui-test.sh` — the same command CI runs, on its own simulator ("BabyBuddy
-  UI Tests"), erased first. Extra `xcodebuild` arguments pass through, e.g.
+- Run them with `scripts/ui-test.sh`, the same command CI runs. Locally it leases a fresh slim
+  simulator from simlock (AGENTS.md, "Simulators"); on CI, or without simlock, it uses its own
+  named simulator ("BabyBuddy UI Tests"), erased first. Extra `xcodebuild` arguments pass through, e.g.
   `-only-testing:BabyBuddyUITests/DialogTests`. They have their own scheme, `BabyBuddyUITests`, so
   `xcodebuild test` on `BabyBuddy` stays unit-only.
 - Tests subclass `UITestCase` and `launch()` a clean install: `BB_UITEST=1` wipes the store, both
@@ -120,7 +127,12 @@ release notes can be written from the milestone:
   Home button.
 - XCUITest can't unfold a Duo. `scripts/ui-test.sh --duo-open` unfolds one with duoctl
   (`scripts/duoctl`, pinned to one upstream commit), fails unless the inner screen took over, and
-  runs `FoldTests` and `SmokeTests` there; CI runs it as `duo (open)`. `FoldTests` skip on any other
+  runs `FoldTests` and `SmokeTests` there. CI splits `FoldTests` by measured time across
+  `duo (open fold-1)` and `duo (open fold-2)`. Add each new `FoldTests` method to one of those
+  shards in `pr.yml`. The `changes` job checks every method is assigned once. A test that needs
+  the open display turned on its side, fold across it, goes in `duo (open turned)`, which runs
+  with `UI_TEST_DUO_ROTATE=portrait` (duoctl's name for it; the open display starts `landscape`).
+  `duo (open smoke)` runs all of `SmokeTests`. `FoldTests` skip on any other
   display unless the runner sets `TEST_RUNNER_BB_FOLD=1`, which forces the open layouts on any
   simulator through `BB_FOLD`. duoctl drives private simulator interfaces: it is a stopgap until
   Apple ships a supported way to fold the simulator, and a new Xcode can break it. The Duo

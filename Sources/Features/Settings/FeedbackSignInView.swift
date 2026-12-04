@@ -9,6 +9,7 @@ struct FeedbackSignInView: View {
     let onSignedIn: (FeedbackAuth.Session) -> Void
     /// No connection: the sheet shows its Mail fallback.
     let onUnreachable: () -> Void
+    var wide = false
 
     private enum Step { case email, code, password }
     private enum Field { case email, code, password }
@@ -26,6 +27,7 @@ struct FeedbackSignInView: View {
     @State private var blockedUntil = Date.distantPast
     @FocusState private var focus: Field?
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Each send starts a 30-second wait before Resend.
     static let resendDelay: TimeInterval = 30
@@ -39,31 +41,56 @@ struct FeedbackSignInView: View {
     var body: some View {
         // Ticks each second for Resend's countdown and the end of a rate limit.
         SwiftUI.TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            ScrollView { content(now: timeline.date).padding(16) }
+            GeometryReader { geometry in
+                SheetColumns(wide: wide, spacing: 0) {
+                    if wide {
+                        ScrollView { introduction.padding(.vertical, 16) }
+                    }
+                } trailing: {
+                    ScrollViewReader { scroll in
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 14) {
+                                if !wide { introduction }
+                                form(now: timeline.date)
+                            }
+                            .padding(.vertical, 16)
+                        }
+                        .scrollDismissesKeyboard(.interactively)
+                        .onChange(of: geometry.size.height) { oldHeight, height in
+                            // Wait until the keyboard has reduced the scroll view's height.
+                            if height < oldHeight, typeSize.isAccessibilitySize, step == .email, focus == .email {
+                                scroll.scrollTo("send-code", anchor: .bottom)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
         }
         .background(BBColor.surface)
-        .scrollDismissesKeyboard(.interactively)
         .onAppear { Analytics.feedbackSignInStarted(from: widget.analyticsView) }
     }
 
-    private func content(now: Date) -> some View {
+    private var introduction: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(step == .code ? String(localized: "Check your email") : String(localized: "Sign in"))
+                .font(.title2.weight(.bold))
+                .accessibilityAddTraits(.isHeader)
+            Text(step == .code ? String(localized: "Enter the 6-digit code we sent to \(trimmedEmail).") : context)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 4)
+    }
+
+    @ViewBuilder private func form(now: Date) -> some View {
         let blocked = now < blockedUntil
-        return VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(step == .code ? String(localized: "Check your email") : String(localized: "Sign in"))
-                    .font(.title2.weight(.bold))
-                    .accessibilityAddTraits(.isHeader)
-                Text(step == .code ? String(localized: "Enter the 6-digit code we sent to \(trimmedEmail).") : context)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.bottom, 4)
-            switch step {
-            case .email: emailStep(blocked: blocked)
-            case .code: codeStep(now: now, blocked: blocked)
-            case .password: passwordStep(blocked: blocked)
-            }
+        switch step {
+        case .email: emailStep(blocked: blocked)
+        case .code: codeStep(now: now, blocked: blocked)
+        case .password: passwordStep(blocked: blocked)
         }
     }
 
@@ -80,6 +107,7 @@ struct FeedbackSignInView: View {
             Button("Send Code", action: sendCode)
                 .buttonStyle(.bbPrimary)
                 .disabled(!emailLooksValid || working || blocked)
+                .id("send-code")
             hint(String(localized: "No password needed. You'll get a 6-digit code by email."))
             quietLink(String(localized: "Use a password instead")) { show(.password) }
         }
@@ -92,7 +120,7 @@ struct FeedbackSignInView: View {
                 TextField("Code", text: $code, prompt: Text("6-digit code").foregroundStyle(.secondary))
                     .textContentType(.oneTimeCode)
                     .keyboardType(.numberPad)
-                    .font(.system(size: 20, weight: .semibold).monospacedDigit())
+                    .font(.title3.weight(.semibold).monospacedDigit())
                     .focused($focus, equals: .code)
                     .accessibilityLabel("Code")
                     .disabled(working || blocked)
@@ -161,7 +189,7 @@ struct FeedbackSignInView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
-                    input.font(.system(size: 15))
+                    input.font(.body)
                 }
                 .padding(.horizontal, 15)
                 .padding(.vertical, 12)

@@ -12,6 +12,8 @@ struct DashboardView: View {
     @Environment(PurchaseManager.self) private var purchases
     @Environment(AppLockManager.self) private var lock
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.hasVerticalBar) private var hasVerticalBar
     @Binding var selectedChildID: Int
     @AppStorage(SharedDefaults.stalenessThresholdKey, store: SharedDefaults.suite)
     private var stalenessThresholdMinutes = SyncFreshness.defaultThresholdMinutes
@@ -20,6 +22,10 @@ struct DashboardView: View {
     /// events, every child record (for the header/switcher), and every timer (deep links can
     /// target a timer belonging to any child). Rebuilt on child switch via `init`.
     @Query private var allEntities: [LocalEntity]
+    /// Every child record, and every timer, queried on their own so the header and the timer cards
+    /// don't each scan the selected child's whole history on every redraw.
+    @Query private var children: [LocalEntity]
+    @Query private var timers: [LocalEntity]
     /// Navigation path for the day-timeline pushes (in-app "Today" tiles + the status widget).
     @State private var navPath: [EntityKind] = []
     @State private var addKind: EntityKind?
@@ -111,6 +117,10 @@ struct DashboardView: View {
             entity.childID == child || entity.kindRaw == childKind || entity.kindRaw == timerKind
         }
         _allEntities = Query(filter: predicate, sort: \LocalEntity.timestamp, order: .reverse)
+        _children = Query(filter: #Predicate<LocalEntity> { $0.kindRaw == childKind },
+                          sort: \LocalEntity.timestamp, order: .reverse)
+        _timers = Query(filter: #Predicate<LocalEntity> { $0.kindRaw == timerKind },
+                        sort: \LocalEntity.timestamp, order: .reverse)
     }
 
     var body: some View {
@@ -146,6 +156,7 @@ struct DashboardView: View {
             }) {
                 AllActivitiesSheet(
                     showsSickMode: sickModeStart == nil,
+                    opensLarge: typeSize.isAccessibilitySize,
                     onPick: { kind in pendingAddKind = kind; showAllActivities = false },
                     onStartSickMode: {
                         sickMode.turnOn(selectedChildID, at: .now, source: .addSheet)
@@ -239,7 +250,8 @@ struct DashboardView: View {
     /// Home as a phone draws it. On iPhone Duo's open display it is the pane right of the fold,
     /// and in sick mode its running timers move to the side pane.
     private func mainPane(split: Bool) -> some View {
-        ScrollView {
+        let usesToolbarAdd = split || hasVerticalBar
+        return ScrollView {
             VStack(spacing: 18) {
                 header
 
@@ -279,22 +291,32 @@ struct DashboardView: View {
                     }
 
                     todayAndNext
-                    if !latestEvents.isEmpty { latestSection }
+                    let latest = latestEvents
+                    if !latest.isEmpty { latestSection(latest) }
                 }
             }
             .padding(.horizontal)
             .padding(.top, 8)
             // Leave room so the last row can scroll clear of the floating add button.
-            .padding(.bottom, 88)
+            .padding(.bottom, usesToolbarAdd ? 24 : 88)
         }
-        // On this pane rather than the whole screen, so on the open display they stay off the fold.
-        .overlay(alignment: .bottom) {
-            UndoToastView().padding(.bottom, 84) // clear of the floating add button
+        .toolbar {
+            if usesToolbarAdd, !children.isEmpty {
+                AddToolbarItem(title: quickAddOpen ? String(localized: "Close") : String(localized: "Add"),
+                               isOpen: quickAddOpen) {
+                    withAnimation(QuickAddMenu.spring) { quickAddOpen.toggle() }
+                }
+            }
         }
+        // Below the scroll view, not over it, so it never covers a row. On the open display it goes
+        // under the timeline left of the fold, clear of the timers; in sick mode the timers move
+        // left, so it stays here.
+        .undoToastFooter(when: !split || sickModeStart != nil, bottomPadding: usesToolbarAdd ? 12 : 84)
         .overlay {
             if !children.isEmpty {
                 QuickAddMenu(
                     isOpen: $quickAddOpen,
+                    showsButton: !usesToolbarAdd,
                     onStartTimer: { startingTimer = true },
                     onLog: { addKind = $0 },
                     onMore: { showAllActivities = true })
@@ -315,6 +337,7 @@ struct DashboardView: View {
             }
         } else {
             DayTimelineView(kind: nil, childID: selectedChildID, onEdit: { editing = $0 })
+                .undoToastFooter()
         }
     }
 
@@ -517,7 +540,11 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 8) {
-                        if timer.stoppedAt == nil { RunningDot().accessibilityHidden(true) }
+                        // At the largest sizes the dot took a column of its own and squeezed the
+                        // title; the title says "running" anyway.
+                        if timer.stoppedAt == nil, !typeSize.isAccessibilitySize {
+                            RunningDot().accessibilityHidden(true)
+                        }
                         Text(timerTitle(timer))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(timer.stoppedAt == nil ? BBColor.success : .secondary)
@@ -564,7 +591,8 @@ struct DashboardView: View {
         Button { startingTimer = true } label: {
             BBCard {
                 HStack(spacing: 12) {
-                    ActivityTile(kind: .timer, size: 40, glyph: 21)
+                    // Beside the tile, the largest sizes left the title a word per line.
+                    if !typeSize.isAccessibilitySize { ActivityTile(kind: .timer, size: 40, glyph: 21) }
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Start a timer").font(.headline)
                         Text("Feeding, sleep, tummy time…")
@@ -627,8 +655,14 @@ struct DashboardView: View {
     }
 
     private func todayGrid(_ kinds: [EntityKind], now: Date, forecast: ForecastSnapshot?) -> some View {
-        let today = childEntities.filter { Calendar.current.isDateInToday($0.timestamp) }
-        return LazyVGrid(columns: columns, spacing: 9) {
+        // `allEntities` is newest first, so today's rows are a prefix: no need to read the rest.
+        let startOfToday = Calendar.current.startOfDay(for: .now)
+        let today = allEntities.prefix { $0.timestamp >= startOfToday }.filter {
+            Calendar.current.isDateInToday($0.timestamp) && $0.childID == selectedChildID
+                && $0.syncState != .pendingDelete
+        }
+        // Two columns at the largest sizes broke the labels a syllable per line.
+        return LazyVGrid(columns: typeSize.isAccessibilitySize ? [GridItem(.flexible())] : columns, spacing: 9) {
             ForEach(kinds) { kind in
                 metricLink(kind) {
                     MetricTile(kind: kind, label: TodayTiles.label(kind),
@@ -703,7 +737,7 @@ struct DashboardView: View {
 
     // MARK: Latest
 
-    private var latestSection: some View {
+    private func latestSection(_ latestEvents: [LocalEntity]) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             SectionHeader(String(localized: "Latest"))
             VStack(spacing: 9) {
@@ -720,7 +754,7 @@ struct DashboardView: View {
     private func showTimer(_ id: UUID?) {
         guard let id else { return }
         router.openTimerLocalID = nil
-        if let child = allEntities.first(where: { $0.localID == id && $0.kind == .timer })?.childID {
+        if let child = timers.first(where: { $0.localID == id })?.childID {
             selectedChildID = child
         }
     }
@@ -728,7 +762,7 @@ struct DashboardView: View {
     /// Stop on a widget or Live Activity for an untyped timer: stop it and ask what to log.
     private func openStop(_ id: UUID?) {
         guard let id,
-              let timer = allEntities.first(where: { $0.localID == id && $0.kind == .timer })
+              let timer = timers.first(where: { $0.localID == id })
         else { return }
         router.stopTimerLocalID = nil
         beginStop(timer)
@@ -748,7 +782,7 @@ struct DashboardView: View {
     /// button for activities that need extra fields (feeding/pumping).
     private func openConvert(_ target: DeepLinkRouter.ConvertTarget?) {
         guard let target,
-              let timer = allEntities.first(where: { $0.localID == target.localID && $0.kind == .timer })
+              let timer = timers.first(where: { $0.localID == target.localID })
         else { return }
         // ponytail: the link's arrival stands in for the tap, a second or two later on a cold launch.
         // An intent that stops before opening the app would pin it exactly.
@@ -812,8 +846,6 @@ struct DashboardView: View {
 
     // MARK: Derived data
 
-    private var children: [LocalEntity] { allEntities.filter { $0.kind == .child } }
-
     private var childEntities: [LocalEntity] {
         allEntities.filter { $0.childID == selectedChildID && $0.syncState != .pendingDelete }
     }
@@ -833,19 +865,16 @@ struct DashboardView: View {
         return name.isEmpty ? String(localized: "Child") : name
     }
 
-    private func lastEvent(of kind: EntityKind) -> LocalEntity? {
-        if kind == .feeding || kind == .sleep {
-            let now = Date.now
-            return childEntities.filter { $0.kind == kind }
-                .map { ($0, $0.activityRecency(now: now).date) }
-                .max { $0.1 < $1.1 }?.0
-        }
-        return childEntities.first { $0.kind == kind }
-    }
-
+    /// The newest record of each of `recentKinds`, newest first, from one pass over the history.
+    /// Feedings and sleeps go by when they ended, so the newest start isn't always the one.
     private var latestEvents: [LocalEntity] {
         let now = Date.now
-        return recentKinds.compactMap { lastEvent(of: $0) }
+        let byKind = Dictionary(grouping: childEntities, by: \.kind)
+        return recentKinds.compactMap { kind -> LocalEntity? in
+            guard let rows = byKind[kind] else { return nil }
+            guard kind == .feeding || kind == .sleep else { return rows.first }
+            return rows.map { ($0, $0.activityRecency(now: now).date) }.max { $0.1 < $1.1 }?.0
+        }
             .map { ($0, $0.activityRecency(now: now).date) }
             .sorted { $0.1 > $1.1 }
             .map(\.0)
@@ -861,8 +890,8 @@ struct DashboardView: View {
 
     /// Running timers, and stopped ones not yet logged or discarded (whose DELETE may be queued).
     private var activeTimers: [LocalEntity] {
-        allEntities.filter {
-            $0.childID == selectedChildID && ($0.isRunningTimer || ($0.kind == .timer && $0.stoppedAt != nil))
+        timers.filter {
+            $0.childID == selectedChildID && ($0.isRunningTimer || $0.stoppedAt != nil)
         }
     }
 }
@@ -885,13 +914,15 @@ private func quickAddLabel(_ kind: EntityKind) -> String {
 /// over a "More…" row that opens the full activity list. The "+" morphs into an "×" while open.
 private struct QuickAddMenu: View {
     @Binding var isOpen: Bool
+    /// False when the + is in the rail and the stack opens on its own.
+    var showsButton = true
     var onStartTimer: () -> Void
     var onLog: (EntityKind) -> Void
     var onMore: () -> Void
 
     /// The everyday record types surfaced directly in the stack; the rest live behind "More…".
     private let quickKinds: [EntityKind] = [.feeding, .change, .sleep, .tummyTime]
-    private let spring = Animation.spring(response: 0.32, dampingFraction: 0.82)
+    static let spring = Animation.spring(response: 0.32, dampingFraction: 0.82)
     private let tileSize: CGFloat = 46
     private var tileShape: RoundedRectangle { RoundedRectangle(cornerRadius: 46 * 0.29, style: .continuous) }
 
@@ -911,7 +942,7 @@ private struct QuickAddMenu: View {
                     }
                     moreRow
                 }
-                fab
+                if showsButton { fab }
             }
             .padding(.trailing, 20)
             .padding(.bottom, 16)
@@ -922,7 +953,7 @@ private struct QuickAddMenu: View {
     private var fab: some View {
         FloatingAddButton(rotated: isOpen,
                           accessibilityLabelText: isOpen ? String(localized: "Close") : String(localized: "Add")) {
-            withAnimation(spring) { isOpen.toggle() }
+            withAnimation(Self.spring) { isOpen.toggle() }
         }
     }
 
@@ -972,6 +1003,9 @@ private struct QuickAddMenu: View {
     private func pill(_ text: String) -> some View {
         Text(text)
             .font(.subheadline.weight(.semibold))
+            .lineLimit(2)
+            .multilineTextAlignment(.trailing)
+            .fixedSize(horizontal: false, vertical: true) // wrap at the largest sizes, don't truncate
             .foregroundStyle(.primary)
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
@@ -979,7 +1013,7 @@ private struct QuickAddMenu: View {
             .shadow(color: .black.opacity(0.12), radius: 5, y: 2)
     }
 
-    private func close() { withAnimation(spring) { isOpen = false } }
+    private func close() { withAnimation(Self.spring) { isOpen = false } }
 }
 
 // MARK: - All activities sheet
@@ -992,15 +1026,34 @@ private struct AllActivitiesSheet: View {
     var showsSickMode: Bool
     var onPick: (EntityKind) -> Void
     var onStartSickMode: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private let logKinds: [EntityKind] = [.feeding, .change, .sleep, .tummyTime, .pumping, .note]
     private let measureKinds: [EntityKind] = [.weight, .height, .headCircumference, .temperature, .bmi, .medication]
     /// A wide sheet, on iPhone Duo's open display, fits each group on one row of six.
     @State private var wide = false
     /// Half height on a phone. The open display is short for its width, and a wide sheet opens
-    /// full height there so the sick mode row isn't cut off.
-    @State private var detent: PresentationDetent = .medium
-    private var columns: [GridItem] { Array(repeating: GridItem(.flexible()), count: wide ? 6 : 3) }
+    /// full height there so the sick mode row isn't cut off. So do the largest text sizes, and the
+    /// front display of iPhone Duo (see ``openTallEnough()``).
+    @State private var detent: PresentationDetent
+    /// The middle of the first Measure tile and the bottom of the visible sheet, in global
+    /// coordinates, for ``openTallEnough()``. Zero until measured.
+    @State private var measureMid: CGFloat = 0
+    @State private var visibleBottom: CGFloat = 0
+    @State private var checkedHeight = false
+    /// Fewer columns at the largest sizes, so the labels fit.
+    private var columns: [GridItem] {
+        let count = typeSize.isAccessibilitySize ? (wide ? 2 : 1) : (wide ? 6 : 3)
+        return Array(repeating: GridItem(.flexible()), count: count)
+    }
+
+    init(showsSickMode: Bool, opensLarge: Bool, onPick: @escaping (EntityKind) -> Void,
+         onStartSickMode: @escaping () -> Void) {
+        self.showsSickMode = showsSickMode
+        self.onPick = onPick
+        self.onStartSickMode = onStartSickMode
+        _detent = State(initialValue: opensLarge ? .large : .medium)
+    }
 
     var body: some View {
         NavigationStack {
@@ -1012,8 +1065,11 @@ private struct AllActivitiesSheet: View {
                 }
                 .padding()
             }
+            .accessibilityIdentifier("screen-add-activity")
             .trackingWide($wide)
             .onChange(of: wide) { if wide { detent = .large } }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { visibleBottom = $0 }
+            .task(id: visibleBottom) { await openTallEnough() }
             .background(BBColor.surface)
             .navigationTitle("Add Activity")
             .navigationBarTitleDisplayMode(.inline)
@@ -1022,6 +1078,17 @@ private struct AllActivitiesSheet: View {
             }
         }
         .presentationDetents([.medium, .large], selection: $detent)
+    }
+
+    /// Opens the sheet full height when less than half of the first Measure row shows at half
+    /// height, as on iPhone Duo's front display, which is short for its width. Waits for the
+    /// presenting sheet to hold still, then decides once, as ``StopTimerSheet`` does.
+    private func openTallEnough() async {
+        guard !checkedHeight, visibleBottom > 0, measureMid > 0 else { return }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled, !checkedHeight else { return }
+        checkedHeight = true
+        if detent == .medium, measureMid > visibleBottom { detent = .large }
     }
 
     /// Board j2: starting sick mode by hand, for when there's no fever reading to offer it.
@@ -1053,11 +1120,15 @@ private struct AllActivitiesSheet: View {
                             ActivityTile(kind: kind, size: 56, glyph: 27)
                             Text(quickAddLabel(kind))
                                 .font(.caption).foregroundStyle(.secondary)
-                                .lineLimit(1)
+                                // Shrinks a little rather than wrap: two lines hyphenated "Tempera- / ture".
+                                .lineLimit(1).minimumScaleFactor(0.8)
                         }
                         .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.plain)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: {
+                        if kind == measureKinds.first { measureMid = $0 }
+                    }
                 }
             }
         }
