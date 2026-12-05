@@ -33,13 +33,6 @@ struct SettingsView: View {
     @AppStorage("liveActivitiesEnabled", store: SharedDefaults.suite) private var liveActivitiesEnabled = true
     @AppStorage(SharedDefaults.stalenessThresholdKey, store: SharedDefaults.suite)
     private var stalenessThresholdMinutes = SyncFreshness.defaultThresholdMinutes
-    @AppStorage(FeedingDefaults.modeKey) private var feedingDefaultsMode: FeedingDefaults.Mode = .app
-    @AppStorage(FeedingDefaults.typeKey) private var feedingDefaultsType: FeedingType = .breastMilk
-    @AppStorage(FeedingDefaults.methodKey) private var feedingDefaultsMethod: FeedingMethod = .leftBreast
-    // Mirror SharedDefaults.quickFeedType/Method — the Quick Log widget's one-tap Feeding
-    // defaults, read by the widget's intent. Keep the keys and defaults in sync.
-    @AppStorage("quickFeedType", store: SharedDefaults.suite) private var quickFeedType: FeedingType = .breastMilk
-    @AppStorage("quickFeedMethod", store: SharedDefaults.suite) private var quickFeedMethod: FeedingMethod = .bothBreasts
     // The support-nudge switch. App-only defaults, not the App Group — nudges are an app-process
     // concern; the key comes from ``SupportNudgeStore`` so the two can't drift apart.
     @AppStorage(SupportNudgeStore.remindersEnabledKey) private var supportRemindersEnabled = true
@@ -78,10 +71,10 @@ struct SettingsView: View {
             // On iPhone Duo's open display the account and sync sections go left of the fold and
             // the app's own settings right of it. Everywhere else it is one list.
             FoldSplitView {
-                ScrollView { pane { accountSections(split: true) } }
+                ScrollView { settingsPane { accountSections(split: true) } }
             } main: { split in
                 ScrollView {
-                    pane {
+                    settingsPane {
                         if !split { accountSections(split: false) }
                         appSections
                     }
@@ -142,75 +135,62 @@ struct SettingsView: View {
         }
     }
 
-    private func pane<V: View>(@ViewBuilder _ content: () -> V) -> some View {
-        VStack(alignment: .leading, spacing: 18, content: content)
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 28)
-    }
-
     /// The child, supporting the app, and this phone's link to the server.
     @ViewBuilder private func accountSections(split: Bool) -> some View {
         masthead
 
-        sectioned(String(localized: "Support the app")) {
+        settingsSection(String(localized: "Support the app")) {
             supporterCard
-            footnote("Everything in the app is free. Supporting is optional and helps fund development.")
+            settingsFootnote("Everything in the app is free. Supporting is optional and helps fund development.")
         }
 
-        sectioned(String(localized: "Server")) { serverCard(split: split) }
+        settingsSection(String(localized: "Server")) { serverCard(split: split) }
 
-        sectioned(String(localized: "Security")) {
+        settingsSection(String(localized: "Security")) {
             securityCard
             if !lock.biometryAvailable {
-                footnote("Set up Face ID, Touch ID, or a device passcode to enable app lock.")
+                settingsFootnote("Set up Face ID, Touch ID, or a device passcode to enable app lock.")
             }
         }
 
-        sectioned(String(localized: "Sick mode")) { sickModeCard }
+        settingsSection(String(localized: "Sick mode")) { sickModeCard }
     }
 
     /// How the app behaves on this phone, feedback, and signing out.
     @ViewBuilder private var appSections: some View {
-        sectioned(String(localized: "Notifications")) {
+        settingsSection(String(localized: "Notifications")) {
             notificationsCard
-            footnote("Each phone schedules its own medication reminders from synced doses, so pull to refresh before giving a dose in case someone else just logged one.")
+            settingsFootnote("Each phone schedules its own medication reminders from synced doses, so pull to refresh before giving a dose in case someone else just logged one.")
         }
 
-        sectioned(String(localized: "Appearance")) { appearanceCard }
+        settingsSection(String(localized: "Appearance")) { appearanceCard }
 
-        sectioned(String(localized: "Feedings")) {
-            feedingDefaultsCard
-            footnote("Defaults for new feedings you log in the app on this device.")
-            if feedingDefaultsMode == .remember {
-                footnote("Saving a new feeding updates these choices. Amounts and times are not remembered.")
-            } else if feedingDefaultsMode == .fixed {
-                footnote("New feedings start with these choices. You can change them before saving.")
+        settingsSection(String(localized: "Feedings")) {
+            settingsCard {
+                NavigationLink { FeedingPreferencesView() } label: {
+                    SettingsRow(symbol: "slider.horizontal.3", tint: BBColor.feeding,
+                                title: String(localized: "Feeding preferences"), trailingBeside: true) { disclosure }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("feeding-preferences-settings")
             }
+            settingsFootnote("What new feedings start with, in the app and on the Quick Log widget.")
         }
 
-        sectioned(String(localized: "Quick Log")) {
-            quickFeedCard
-            footnote("Defaults for the one-tap Feeding tile in the Quick Log widget.")
+        settingsSection(String(localized: "Quick Log")) {
+            quickLogCard
+            settingsFootnote("How the Quick Log widget behaves when you tap a tile.")
         }
 
-        sectioned(String(localized: "Feedback")) { feedbackCard }
+        settingsSection(String(localized: "Feedback")) { feedbackCard }
 
         #if DEBUG
-        sectioned(String(localized: "Developer")) { developerCard }
+        settingsSection(String(localized: "Developer")) { developerCard }
         #endif
 
         signOutCard.padding(.top, 4)
 
         acknowledgementsFooter
-    }
-
-    private func footnote(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 4)
-            .padding(.top, 2)
     }
 
     // MARK: Masthead
@@ -278,12 +258,12 @@ struct SettingsView: View {
     /// The server connection plus the offline-first sync truth (last sync, queued writes, conflicts)
     /// — combined into one "Server" card.
     private func serverCard(split: Bool) -> some View {
-        card {
+        settingsCard {
             if case .authenticated(let config) = session.state {
                 serverRow(config)
-                rowDivider
+                settingsRowDivider
                 headersRow(config)
-                rowDivider
+                settingsRowDivider
             }
 
             Button { Task { await sync.sync() } } label: {
@@ -293,14 +273,14 @@ struct SettingsView: View {
             .buttonStyle(.plain)
             .disabled(sync.status == .syncing)
 
-            rowDivider
+            settingsRowDivider
 
             pendingRow
 
-            rowDivider
+            settingsRowDivider
 
             conflictRow
-            rowDivider
+            settingsRowDivider
             stalenessRow(split: split)
         }
     }
@@ -334,7 +314,7 @@ struct SettingsView: View {
                             Text(SyncFreshness.thresholdLabel($0)).tag($0)
                         }
                     }
-                } label: { menuValue(SyncFreshness.thresholdLabel(stalenessThresholdMinutes)) }
+                } label: { settingsMenuValue(SyncFreshness.thresholdLabel(stalenessThresholdMinutes)) }
             }
         }
     }
@@ -443,7 +423,7 @@ struct SettingsView: View {
     // MARK: Security
 
     private var securityCard: some View {
-        card {
+        settingsCard {
             SettingsRow(symbol: "faceid", tint: BBColor.sleep, title: String(localized: "Require Face ID")) {
                 Toggle("Require Face ID", isOn: Binding(
                     get: { lock.isEnabled },
@@ -464,9 +444,9 @@ struct SettingsView: View {
     /// rest are this phone's settings for it.
     private var sickModeCard: some View {
         let unit = storedUnit ?? .region
-        return card {
+        return settingsCard {
             sickModeRow
-            rowDivider
+            settingsRowDivider
             SettingsRow(symbol: "thermometer.medium", tint: BBColor.brand, title: String(localized: "Temperature unit"),
                         subtitle: storedUnit == nil ? String(localized: "Set from your region") : nil) {
                 // Only a real change is stored, so tapping the region's own unit keeps "from your region".
@@ -474,7 +454,7 @@ struct SettingsView: View {
                                    options: TemperatureUnit.allCases) { $0.symbol }
                     .frame(width: typeSize.isAccessibilitySize ? 200 : 96)
             }
-            rowDivider
+            settingsRowDivider
             NavigationLink { FeverLineView() } label: {
                 SettingsRow(symbol: "thermometer.medium", tint: BBColor.brand, title: String(localized: "Fever line")) {
                     HStack(spacing: 4) {
@@ -485,14 +465,14 @@ struct SettingsView: View {
                 }
             }
             .buttonStyle(.plain)
-            rowDivider
+            settingsRowDivider
             SettingsRow(symbol: "scope", tint: BBColor.brand, title: String(localized: "Suggest after a fever"),
                         subtitle: String(localized: "Shows the banner on Home")) {
                 Toggle("Suggest after a fever", isOn: $suggestsSickMode)
                     .labelsHidden()
                     .tint(BBColor.primary)
             }
-            rowDivider
+            settingsRowDivider
             NavigationLink { TemperatureChecksView() } label: {
                 SettingsRow(symbol: "stopwatch", tint: BBColor.brand, title: String(localized: "Temperature checks")) {
                     HStack(spacing: 4) {
@@ -503,7 +483,7 @@ struct SettingsView: View {
                 }
             }
             .buttonStyle(.plain)
-            rowDivider
+            settingsRowDivider
             NavigationLink { MedicineColorsView() } label: {
                 SettingsRow(symbol: "pills.fill", tint: MedicineColor.purple.color, title: String(localized: "Medicine colors"),
                             trailingBeside: true) {
@@ -560,7 +540,7 @@ struct SettingsView: View {
     /// immediately, so turning it off ends any live banner and turning it on starts one for a
     /// currently-running timer.
     private var notificationsCard: some View {
-        card {
+        settingsCard {
             SettingsRow(symbol: "clock.badge", tint: BBColor.info, title: String(localized: "Live Activity")) {
                 Toggle("Live Activity", isOn: Binding(
                     get: { liveActivitiesEnabled },
@@ -573,7 +553,7 @@ struct SettingsView: View {
                     .tint(BBColor.primary)
             }
 
-            rowDivider
+            settingsRowDivider
 
             // The switch and its five per-activity thresholds live on their own screen
             // (`TimerAlertsView`); unfolding them here pushed the rest of Settings off the page.
@@ -590,7 +570,7 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
 
-            rowDivider
+            settingsRowDivider
 
             SettingsRow(symbol: "pills.fill", tint: BBColor.activity(.medication), title: String(localized: "Medication reminders")) {
                 Self.alertToggle(String(localized: "Medication reminders"), $doseRemindersEnabled, setting: "medicationReminders")
@@ -621,11 +601,11 @@ struct SettingsView: View {
     /// Icons are free for everyone — the row carries no lock, badge, or price, and never consults
     /// ``PurchaseManager``. Devices that can't switch icons get no icon row.
     private var appearanceCard: some View {
-        card {
+        settingsCard {
             SettingsRow(symbol: "clock", tint: BBColor.sleep, title: DailyRhythmPreferences.text("Daily rhythm in Trends")) {
                 Toggle(DailyRhythmPreferences.text("Daily rhythm in Trends"), isOn: $showDailyRhythm).labelsHidden().tint(BBColor.primary)
             }
-            rowDivider
+            settingsRowDivider
             NavigationLink {
                 TodayTilesView()
             } label: {
@@ -638,14 +618,14 @@ struct SettingsView: View {
                 }
             }
             .buttonStyle(.plain)
-            rowDivider
+            settingsRowDivider
             NavigationLink { ForecastSettingsView() } label: {
                 SettingsRow(symbol: "clock.arrow.circlepath", tint: BBColor.brand,
                             title: forecastText("Activity estimates"), trailingBeside: true) { disclosure }
             }
             .buttonStyle(.plain)
             if icons.isSupported {
-                rowDivider
+                settingsRowDivider
                 NavigationLink {
                     AppIconPickerView()
                 } label: {
@@ -664,50 +644,10 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: Feedings
-
-    private var feedingDefaultsCard: some View {
-        card {
-            SettingsRow(symbol: "slider.horizontal.3", tint: BBColor.feeding,
-                        title: String(localized: "Prefill new feedings")) {
-                Menu {
-                    Picker("Prefill new feedings", selection: $feedingDefaultsMode) {
-                        ForEach(FeedingDefaults.Mode.allCases) { Text($0.label).tag($0) }
-                    }
-                } label: { menuValue(feedingDefaultsMode.label) }
-                .accessibilityIdentifier("feeding-defaults-mode")
-            }
-            if feedingDefaultsMode != .app {
-                rowDivider
-                SettingsRow(symbol: "drop.fill", tint: BBColor.feeding, title: String(localized: "Feeding type")) {
-                    Menu {
-                        Picker("Feeding type", selection: $feedingDefaultsType) {
-                            ForEach(FeedingType.allCases) { Text($0.label).tag($0) }
-                        }
-                    } label: { menuValue(feedingDefaultsType.label) }
-                    .accessibilityIdentifier("feeding-defaults-type")
-                }
-                rowDivider
-                SettingsRow(symbol: "fork.knife", tint: BBColor.feeding, title: String(localized: "Feeding method")) {
-                    Menu {
-                        Picker("Feeding method", selection: $feedingDefaultsMethod) {
-                            ForEach(FeedingMethod.allCases) { Text($0.label).tag($0) }
-                        }
-                    } label: { menuValue(feedingDefaultsMethod.label) }
-                    .accessibilityIdentifier("feeding-defaults-method")
-                }
-            }
-        }
-    }
-
     // MARK: Quick Log
 
-    /// The type + method the Quick Log widget's one-tap Feeding tile records. Stored in the App
-    /// Group so the widget's App Intent reads the same values across the process boundary; changing
-    /// them here changes what a future tap logs. Any FeedingType/Method combination is valid to the
-    /// Baby Buddy API, so all choices are offered.
-    private var quickFeedCard: some View {
-        card {
+    private var quickLogCard: some View {
+        settingsCard {
             SettingsRow(symbol: "checkmark.circle", tint: BBColor.feeding,
                         title: String(localized: "Quick log confirmation", table: "QuickLogFeedback")) {
                 Toggle(String(localized: "Quick log confirmation", table: "QuickLogFeedback"), isOn: $quickLogConfirmation).labelsHidden().tint(BBColor.primary)
@@ -715,23 +655,7 @@ struct SettingsView: View {
                         WidgetCenter.shared.reloadTimelines(ofKind: "BabyBuddyQuickLog")
                     }
             }
-            rowDivider
-            SettingsRow(symbol: "drop.fill", tint: BBColor.feeding, title: String(localized: "Feeding type")) {
-                Menu {
-                    Picker("Feeding type", selection: $quickFeedType) {
-                        ForEach(FeedingType.allCases) { Text($0.label).tag($0) }
-                    }
-                } label: { menuValue(quickFeedType.label) }
-            }
-            rowDivider
-            SettingsRow(symbol: "fork.knife", tint: BBColor.feeding, title: String(localized: "Feeding method")) {
-                Menu {
-                    Picker("Feeding method", selection: $quickFeedMethod) {
-                        ForEach(FeedingMethod.allCases) { Text($0.label).tag($0) }
-                    }
-                } label: { menuValue(quickFeedMethod.label) }
-            }
-            rowDivider
+            settingsRowDivider
             SettingsRow(symbol: "arrow.uturn.backward", tint: BBColor.brand, title: String(localized: "Undo after logging")) {
                 Toggle("Undo after logging", isOn: Binding(
                     get: { undoToastEnabled },
@@ -745,26 +669,13 @@ struct SettingsView: View {
         }
     }
 
-    /// Trailing label for a menu-backed settings row: the current value plus an up/down chevron,
-    /// styled like the masthead's "Switch" affordance.
-    private func menuValue(_ text: String) -> some View {
-        HStack(spacing: 4) {
-            Text(text)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(BBColor.brandAccent)
-            Image(systemName: "chevron.up.chevron.down")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.tertiary)
-        }
-    }
-
     // MARK: Support the app
 
     /// A single row carrying supporter status, opening the ``SupporterSheet``. Nothing in the app
     /// is gated on supporting it, so the row is an invitation ("Join") rather than an upsell — and
     /// once someone has tipped it settles into a quiet green "Active".
     private var supporterCard: some View {
-        card {
+        settingsCard {
             Button {
                 // No separate CTA signal: opening the sheet emits `Supporter.sheetViewed` with
                 // `source: .settings` on this same tap, which is the same event counted once.
@@ -780,7 +691,7 @@ struct SettingsView: View {
             // Only appears when this release shipped card copy — see Docs/release-notes.md. A row
             // that opens an empty screen is worse than no row.
             if let note = whatsNewNote {
-                rowDivider
+                settingsRowDivider
 
                 Button { showingWhatsNew = true } label: {
                     SettingsRow(symbol: "sparkles", tint: BBColor.brand, title: String(localized: "What's New")) {
@@ -808,7 +719,7 @@ struct SettingsView: View {
     /// governing nothing.
     @ViewBuilder private var supportRemindersRow: some View {
         if !purchases.isSupporter, hasSeenNudge {
-            rowDivider
+            settingsRowDivider
             SettingsRow(symbol: "sparkles", tint: BBColor.pumping, title: String(localized: "Support reminders")) {
                 Toggle("Support reminders", isOn: Binding(
                     get: { supportRemindersEnabled },
@@ -853,7 +764,7 @@ struct SettingsView: View {
     /// counters past every gate so the real policy fires on the next Dashboard visit, and "Reset"
     /// puts them back to a fresh install.
     private var developerCard: some View {
-        card {
+        settingsCard {
             SettingsRow(symbol: "wand.and.stars", tint: BBColor.warning, title: String(localized: "Supporter mode")) {
                 Menu {
                     Picker("Supporter mode", selection: Binding(
@@ -863,10 +774,10 @@ struct SettingsView: View {
                             Text($0.label).tag($0)
                         }
                     }
-                } label: { menuValue(purchases.debugSupporterOverride.label) }
+                } label: { settingsMenuValue(purchases.debugSupporterOverride.label) }
             }
 
-            rowDivider
+            settingsRowDivider
 
             Button { SupportNudgeStore.shared.debugArm() } label: {
                 SettingsRow(symbol: "bell.badge", tint: BBColor.pumping, title: String(localized: "Arm support nudge")) {
@@ -875,7 +786,7 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
 
-            rowDivider
+            settingsRowDivider
 
             Button { SupportNudgeStore.shared.debugReset() } label: {
                 SettingsRow(symbol: "arrow.counterclockwise", tint: BBColor.restart,
@@ -892,7 +803,7 @@ struct SettingsView: View {
 
     /// Send Feedback pushes ``SendFeedbackView``, which holds the ways into the feedback widget.
     private var feedbackCard: some View {
-        card {
+        settingsCard {
             NavigationLink { SendFeedbackView() } label: {
                 SettingsRow(symbol: "bubble.left", tint: BBColor.brand, title: String(localized: "Send Feedback"),
                             trailingBeside: true) {
@@ -901,7 +812,7 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
 
-            rowDivider
+            settingsRowDivider
 
             Link(destination: Self.sourceCodeURL) {
                 SettingsRow(symbol: "GitHubMark", symbolIsAsset: true, tint: BBColor.note,
@@ -914,7 +825,7 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
 
-            rowDivider
+            settingsRowDivider
 
             Link(destination: Self.reviewURL) {
                 SettingsRow(symbol: "star", tint: BBColor.warning, title: String(localized: "Rate on the App Store"),
@@ -1004,27 +915,6 @@ struct SettingsView: View {
         .padding(.top, 10)
     }
 
-    // MARK: Layout helpers
-
-    private func sectioned<V: View>(_ title: String, @ViewBuilder content: () -> V) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title)
-            content()
-        }
-    }
-
-    /// A grouped card of settings rows: zero outer padding, rows inset to the mockup's 15pt.
-    private func card<V: View>(@ViewBuilder _ content: @escaping () -> V) -> some View {
-        BBCard(cornerRadius: BBRadius.tile, padding: 0) {
-            VStack(spacing: 0) { content() }
-                .padding(.horizontal, 15)
-        }
-    }
-
-    private var rowDivider: some View {
-        Rectangle().fill(BBColor.divider).frame(height: 0.5)
-    }
-
     // MARK: Child derivation
 
     private var currentChild: LocalEntity? {
@@ -1089,6 +979,52 @@ struct SettingsView: View {
         let weeks = days / 7
         if weeks >= 1 { return String(localized: "\(weeks) weeks") }
         return days <= 1 ? String(localized: "Newborn") : String(localized: "\(days) days")
+    }
+}
+
+// MARK: - Settings layout
+
+func settingsPane<V: View>(@ViewBuilder _ content: () -> V) -> some View {
+    VStack(alignment: .leading, spacing: 18, content: content)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 28)
+}
+
+func settingsSection<V: View>(_ title: String, @ViewBuilder content: () -> V) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+        SectionHeader(title)
+        content()
+    }
+}
+
+func settingsFootnote(_ text: LocalizedStringKey) -> some View {
+    Text(text)
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 4)
+        .padding(.top, 2)
+}
+
+func settingsCard<V: View>(@ViewBuilder _ content: @escaping () -> V) -> some View {
+    BBCard(cornerRadius: BBRadius.tile, padding: 0) {
+        VStack(spacing: 0) { content() }
+            .padding(.horizontal, 15)
+    }
+}
+
+var settingsRowDivider: some View {
+    Rectangle().fill(BBColor.divider).frame(height: 0.5)
+}
+
+func settingsMenuValue(_ text: String) -> some View {
+    HStack(spacing: 4) {
+        Text(text)
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(BBColor.brandAccent)
+        Image(systemName: "chevron.up.chevron.down")
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(.tertiary)
     }
 }
 
