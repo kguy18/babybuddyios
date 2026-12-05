@@ -188,6 +188,8 @@ final class LoggingTests: UITestCase {
         let amount = app.textFields["0"]
         tap(amount)
         amount.typeText("2.5")
+        tap(app.buttons["Dosage unit"])
+        tap(app.buttons["mg"])
         tap(app.buttons.labeled("None")) // "Next dose after"
         tap(app.buttons["4h"])
         tap(bar.buttons["Save"])
@@ -205,7 +207,7 @@ final class LoggingTests: UITestCase {
         tap(app.buttons["Tylenol"])
         expectValue(app.textFields["Name"], "Tylenol")
         expectValue(app.textFields["0"], "2.5")
-        expectValue(app.textFields["Unit"], "mg")
+        expectValue(app.buttons["Dosage unit"], "mg")
         expect(app.buttons.labeled("4h"))
         expect(element(labeled: "Warning. Tylenol was last given at"))
         XCTAssertTrue(bar.buttons["Save"].isEnabled, "The warning mustn't block the dose")
@@ -232,7 +234,7 @@ final class LoggingTests: UITestCase {
         tap(app.buttons["Ibuprofen"])
         expectValue(app.textFields["Name"], "Ibuprofen")
         expectValue(app.textFields["0"], "5")
-        expectValue(app.textFields["Einheit"], "mL")
+        expectValue(app.buttons["Dosiseinheit"], "mL")
         expect(app.buttons.labeled("6 Std."))
         revealSheetBar("Medikament hinzufügen")
         tap(editor.buttons["Speichern"])
@@ -372,11 +374,13 @@ final class LoggingTests: UITestCase {
         name.typeText("Test medicine\n")
         let dosage = app.textFields["0"]
         reveal(dosage, in: scroll)
-        let unit = app.textFields["Unit"]
+        let unit = app.buttons["Dosage unit"]
         reveal(unit, in: scroll)
         XCTAssertGreaterThan(unit.frame.minY, dosage.frame.maxY, "The dosage unit should sit below its value")
         XCTAssertGreaterThan(unit.frame.width, scroll.frame.width * 0.6, "The unit should use the card width")
-        replaceText(unit, with: "mL\n")
+        tap(unit)
+        tap(app.buttons["mL"])
+        expectValue(unit, "mL")
         let save = app.buttons["Save Medication"]
         reveal(save, in: scroll)
         if hasRail, app.windows.firstMatch.frame.width < 900 {
