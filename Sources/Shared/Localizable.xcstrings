@@ -5891,29 +5891,6 @@
         }
       }
     },
-    "Defaults for the one-tap Feeding tile in the Quick Log widget.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Defaults for the one-tap Feeding tile in the Quick Log widget."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorgaben für die Kachel „Füttern“ im Widget „Schnellerfassung“."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Padrões do bloco de Alimentação de um toque no widget Registro Rápido."
-          }
-        }
-      }
-    },
     "Delete": {
       "extractionState": "manual",
       "localizations": {
@@ -7443,29 +7420,6 @@
         }
       }
     },
-    "Feeding defaults": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Feeding defaults"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mahlzeiten-Vorgaben"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Padrões de alimentação"
-          }
-        }
-      }
-    },
     "Feeding finished %@": {
       "extractionState": "manual",
       "localizations": {
@@ -7502,6 +7456,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Método de alimentação"
+          }
+        }
+      }
+    },
+    "Feeding preferences": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feeding preferences"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fütterungseinstellungen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preferências de alimentação"
           }
         }
       }
@@ -8718,6 +8695,29 @@
         }
       }
     },
+    "How the Quick Log widget behaves when you tap a tile.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How the Quick Log widget behaves when you tap a tile."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was passiert, wenn du im Widget „Schnellerfassung“ auf eine Kachel tippst."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que acontece quando você toca em um bloco no widget Registro Rápido."
+          }
+        }
+      }
+    },
     "I do read everything and try to reply to everyone.": {
       "extractionState": "manual",
       "localizations": {
@@ -8875,6 +8875,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Na aplicação do Access para **%@**, adicione uma política com a ação **Service Auth** para esse token."
+          }
+        }
+      }
+    },
+    "In the app": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the app"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der App"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No app"
           }
         }
       }
@@ -9724,6 +9747,29 @@
         }
       }
     },
+    "Logged straight away when you tap Feeding on the widget.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged straight away when you tap Feeding on the widget."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du im Widget auf „Mahlzeit“ tippst, wird sie sofort erfasst."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A alimentação é registrada na hora quando você toca em Alimentação no widget."
+          }
+        }
+      }
+    },
     "Logs a complete diaper change in one tap.": {
       "extractionState": "manual",
       "localizations": {
@@ -10341,29 +10387,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adicionar %@"
-          }
-        }
-      }
-    },
-    "New feedings start with these choices. You can change them before saving.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New feedings start with these choices. You can change them before saving."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neue Mahlzeiten werden mit dieser Auswahl vorbelegt. Du kannst sie vor dem Speichern ändern."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Novas alimentações começam com estas opções. Você pode alterá-las antes de salvar."
           }
         }
       }
@@ -12503,6 +12526,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registro Rápido"
+          }
+        }
+      }
+    },
+    "Quick Log widget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Log widget"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget „Schnellerfassung“"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget Registro Rápido"
           }
         }
       }
@@ -16973,29 +17019,6 @@
         }
       }
     },
-    "These choices apply on this device. Quick log widget settings are separate.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "These choices apply on this device. Quick log widget settings are separate."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Auswahl gilt auf diesem Gerät. Für das Schnellerfassungs-Widget gelten eigene Einstellungen."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estas opções se aplicam neste dispositivo. O widget de registro rápido tem configurações próprias."
-          }
-        }
-      }
-    },
     "This %@ never reached the server, so discarding it deletes it from this device too.": {
       "extractionState": "manual",
       "localizations": {
@@ -18094,6 +18117,29 @@
         }
       }
     },
+    "Used when you add a feeding with + ▸ Feeding. You can change them before saving.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used when you add a feeding with + ▸ Feeding. You can change them before saving."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Vorgaben gelten, wenn du über + ▸ Mahlzeit eine Mahlzeit hinzufügst. Du kannst sie vor dem Speichern ändern."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esses padrões são usados quando você adiciona uma alimentação em + ▸ Alimentação. Você pode alterá-los antes de salvar."
+          }
+        }
+      }
+    },
     "Uses the server's version. Your local changes here will be replaced.": {
       "extractionState": "manual",
       "localizations": {
@@ -18343,6 +18389,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fraldas com xixi"
+          }
+        }
+      }
+    },
+    "What new feedings start with, in the app and on the Quick Log widget.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What new feedings start with, in the app and on the Quick Log widget."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorgaben für neue Mahlzeiten in der App und im Widget „Schnellerfassung“."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padrões para novas alimentações no app e no widget Registro Rápido."
           }
         }
       }

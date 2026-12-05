@@ -3,15 +3,19 @@ import XCTest
 final class SettingsTests: UITestCase {
     func testFeedingDefaultsAndRememberedChoices() {
         launch(["BB_START_TAB": "settings"])
-        tap(app.buttons["feeding-defaults-settings"])
-        expect(app.navigationBars["Feeding defaults"])
-        tap(app.buttons["feeding-defaults-mode"])
+        openFeedingPreferences()
+        let mode = app.buttons["feeding-defaults-mode"]
+        let type = app.buttons["feeding-defaults-type"]
+        let method = app.buttons["feeding-defaults-method"]
+        XCTAssertFalse(type.exists)
+        XCTAssertFalse(method.exists)
+        tap(mode)
         tap(app.buttons["My defaults"])
-        tap(app.buttons["feeding-defaults-type"])
+        tap(type)
         tap(app.buttons["Formula"])
-        tap(app.buttons["feeding-defaults-method"])
+        tap(method)
         tap(app.buttons["Bottle"])
-        back(from: "Feeding defaults")
+        back(from: "Feeding preferences")
         tap(tab("Home"))
         openEditor("Feeding")
         var bar = expect(app.navigationBars["New Feeding"])
@@ -21,10 +25,10 @@ final class SettingsTests: UITestCase {
         expectGone(bar)
 
         tap(tab("Settings"))
-        tap(app.buttons["feeding-defaults-settings"])
-        tap(app.buttons["feeding-defaults-mode"])
+        openFeedingPreferences()
+        tap(mode)
         tap(app.buttons["Last saved choices"])
-        back(from: "Feeding defaults")
+        back(from: "Feeding preferences")
         tap(tab("Home"))
         openEditor("Feeding")
         bar = expect(app.navigationBars["New Feeding"])
@@ -44,13 +48,37 @@ final class SettingsTests: UITestCase {
 
     func testGermanFeedingDefaults() {
         launch(["BB_START_TAB": "settings"], language: "de", locale: "de_DE")
-        tap(app.buttons["feeding-defaults-settings"])
-        expect(app.navigationBars["Mahlzeiten-Vorgaben"])
-        tap(app.buttons["feeding-defaults-mode"])
+        openFeedingPreferences(title: "Fütterungseinstellungen")
+        let mode = app.buttons["feeding-defaults-mode"]
+        let type = app.buttons["feeding-defaults-type"]
+        let method = app.buttons["feeding-defaults-method"]
+        tap(mode)
         expect(app.buttons["Zuletzt gespeicherte Auswahl"])
         tap(app.buttons["Meine Vorgaben"])
-        expect(app.buttons["feeding-defaults-type"])
-        expect(app.buttons["feeding-defaults-method"])
+        expect(type)
+        expect(method)
+        tap(mode)
+        tap(app.buttons["App-Vorgaben"])
+        expectGone(type)
+        expectGone(method)
+        back(from: "Fütterungseinstellungen")
+    }
+
+    func testQuickLogFeedingChoicesPersist() {
+        launch(["BB_START_TAB": "settings"])
+        openFeedingPreferences()
+        let type = app.buttons["quick-feed-type"]
+        let method = app.buttons["quick-feed-method"]
+        tap(type)
+        tap(app.buttons["Formula"])
+        tap(method)
+        tap(app.buttons["Bottle"])
+        back(from: "Feeding preferences")
+
+        openFeedingPreferences()
+        XCTAssertEqual(expect(type).label, "Formula")
+        XCTAssertEqual(expect(method).label, "Bottle")
+        back(from: "Feeding preferences")
     }
 
     /// Nothing is for sale without a purchase backend, and the sheet says so rather than offering
@@ -265,6 +293,14 @@ final class SettingsTests: UITestCase {
     }
 
     // MARK: Helpers
+
+    private func openFeedingPreferences(title: String = "Feeding preferences") {
+        let identifier = "feeding-preferences-settings"
+        let link = app.buttons[identifier]
+        reveal(link, in: app.scrollViews.containing(.button, identifier: identifier).firstMatch)
+        tap(link)
+        expect(app.navigationBars[title])
+    }
 
     /// A tile in the icon grid. Each one is a button inside a button, so the query has to pick the
     /// outer one — and by index rather than with `firstMatch`, which caches the snapshot it
