@@ -1,1 +1,1 @@
-{"phase": "live", "next": "Land the remaining 1.6.0 PRs: growth charts (#207), medication details (#258) and the medication unit picker (#252)", "goal": "1.6.0"}
+{"phase": "live", "next": "1.6.0 features are merged. The medication unit picker (#252) waits on upstream babybuddy/babybuddy#1190; growth charts (#207) are on hold", "goal": "1.6.0"}
