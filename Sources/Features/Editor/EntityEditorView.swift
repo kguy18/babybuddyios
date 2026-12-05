@@ -629,9 +629,8 @@ struct EntityEditorView: View {
                     layout {
                         numericField(text: $dosage, unit: nil)
                         menuField(options: MedicationDoseUnit.options(including: dosageUnit, custom: customMedicationUnits),
-                                  selection: $dosageUnit, label: MedicationDoseUnit.label(for:))
-                            .accessibilityLabel("Dosage unit")
-                            .accessibilityValue(MedicationDoseUnit.label(for: dosageUnit))
+                                  selection: $dosageUnit, accessibilityName: "Dosage unit",
+                                  label: MedicationDoseUnit.label(for:))
                     }
                     if customMedicationUnitLimit != nil {
                         Button("Add custom unit", systemImage: "plus") {
@@ -750,8 +749,10 @@ struct EntityEditorView: View {
     private var inlineChoices: Bool { typeSize.isAccessibilitySize && (onClose != nil || wide) }
 
     private func menuField<T: Hashable>(options: [T], selection: Binding<T>,
+                                        accessibilityName: LocalizedStringKey? = nil,
                                         label: @escaping (T) -> String) -> some View {
-        EditorChoice(inline: inlineChoices, options: options, selection: selection, label: label) {
+        EditorChoice(inline: inlineChoices, options: options, selection: selection, label: label,
+                     accessibilityName: accessibilityName) {
             HStack {
                 Text(label(selection.wrappedValue)).font(.body)
                 Spacer()
@@ -1256,14 +1257,17 @@ private struct EditorChoice<Value: Hashable, Trigger: View>: View {
     let options: [Value]
     @Binding var selection: Value
     let label: (Value) -> String
+    var accessibilityName: LocalizedStringKey? = nil
     @ViewBuilder let trigger: () -> Trigger
     @State private var expanded = false
 
     var body: some View {
         if inline {
             VStack(alignment: .leading, spacing: 4) {
-                Button { expanded.toggle() } label: { trigger() }
-                    .buttonStyle(.plain)
+                accessibleTrigger(
+                    Button { expanded.toggle() } label: { trigger() }
+                        .buttonStyle(.plain)
+                )
                 if expanded {
                     BBChoiceRows(options: options, selection: selection, label: label) { option in
                         selection = option
@@ -1272,13 +1276,23 @@ private struct EditorChoice<Value: Hashable, Trigger: View>: View {
                 }
             }
         } else {
-            Menu {
+            accessibleTrigger(Menu {
                 ForEach(options, id: \.self) { option in
                     Button { selection = option } label: {
                         if option == selection { Label(label(option), systemImage: "checkmark") } else { Text(label(option)) }
                     }
                 }
-            } label: { trigger() }
+            } label: { trigger() })
+        }
+    }
+
+    @ViewBuilder private func accessibleTrigger(_ control: some View) -> some View {
+        if let accessibilityName {
+            control
+                .accessibilityLabel(accessibilityName)
+                .accessibilityValue(Text(verbatim: label(selection)))
+        } else {
+            control
         }
     }
 }

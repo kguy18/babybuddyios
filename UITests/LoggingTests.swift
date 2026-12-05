@@ -372,11 +372,13 @@ final class LoggingTests: UITestCase {
         name.typeText("Test medicine\n")
         let dosage = app.textFields["0"]
         reveal(dosage, in: scroll)
-        let unit = app.textFields["Unit"]
+        let unit = app.buttons["Dosage unit"]
         reveal(unit, in: scroll)
         XCTAssertGreaterThan(unit.frame.minY, dosage.frame.maxY, "The dosage unit should sit below its value")
         XCTAssertGreaterThan(unit.frame.width, scroll.frame.width * 0.6, "The unit should use the card width")
-        replaceText(unit, with: "mL\n")
+        tap(unit)
+        tap(app.buttons["mL"])
+        expectValue(unit, "mL")
         let save = app.buttons["Save Medication"]
         reveal(save, in: scroll)
         if hasRail, app.windows.firstMatch.frame.width < 900 {

@@ -117,7 +117,9 @@ final class GermanLocalizationTests: UITestCase {
         tap(app.buttons.labeled("Mehr …"))
         expect(app.navigationBars["Aktivität hinzufügen"])
         let medication = app.buttons["Medikament"]
-        if !medication.waitForExistence(timeout: 2) { app.buttons["Mahlzeit"].swipeUp() }
+        if !medication.waitForExistence(timeout: 2) || !medication.isHittable {
+            reveal(medication, in: app.scrollViews["screen-add-activity"])
+        }
         tap(medication)
     }
 }

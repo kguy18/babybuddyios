@@ -6078,6 +6078,29 @@
         }
       }
     },
+    "Defaults for the one-tap Feeding tile in the Quick Log widget.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defaults for the one-tap Feeding tile in the Quick Log widget."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorgaben für die Kachel „Füttern“ im Widget „Schnellerfassung“."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padrões do bloco de Alimentação de um toque no widget Registro Rápido."
+          }
+        }
+      }
+    },
     "Delete": {
       "extractionState": "manual",
       "localizations": {
