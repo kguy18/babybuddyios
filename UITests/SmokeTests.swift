@@ -162,8 +162,8 @@ final class SmokeTests: UITestCase {
         expect(rhythm.otherElements["Sleep and Feedings"])
         let heading = rhythm.staticTexts["Daily rhythm"]
         let details = app.buttons["rhythm-details"]
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.50))
+        let start = app.scrollViews["screen-trends"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+        let end = app.scrollViews["screen-trends"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.50))
         for _ in 0..<3 where !details.isHittable {
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
         }
@@ -208,8 +208,8 @@ final class SmokeTests: UITestCase {
         let rhythm = expect(app.otherElements["daily-rhythm"])
         let midnight = expect(rhythm.staticTexts["00:00"])
         let noon = expect(rhythm.staticTexts["12:00"])
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.64))
+        let start = app.scrollViews["screen-trends"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+        let end = app.scrollViews["screen-trends"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.64))
         for _ in 0..<8 where !midnight.isHittable {
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
         }
