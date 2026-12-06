@@ -119,15 +119,16 @@ final class SmokeTests: UITestCase {
         let chart = expect(app.descendants(matching: .any)["sleep-chart"])
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         expect(app.descendants(matching: .any)["sleep-selected-value"])
+        attachScreen("sleep-selection")
         tap(values)
-        expect(app.navigationBars["Chart values"])
+        expect(app.navigationBars["Sleep"])
         XCTAssertEqual(app.cells.count, 7)
         let firstWeekValue = expect(app.cells.firstMatch.staticTexts.firstMatch).label
         tap(app.buttons["Done"])
-        expectGone(app.navigationBars["Chart values"])
+        expectGone(app.navigationBars["Sleep"])
         tap(app.buttons.labeled("14 days"))
         tap(app.buttons["sleep-values"])
-        expect(app.navigationBars["Chart values"])
+        expect(app.navigationBars["Sleep"])
         XCTAssertNotEqual(expect(app.cells.firstMatch.staticTexts.firstMatch).label, firstWeekValue,
                           "The list follows the selected window")
     }
@@ -137,7 +138,7 @@ final class SmokeTests: UITestCase {
         let values = expect(app.buttons["sleep-values"])
         XCTAssertEqual(values.label, "Werte anzeigen")
         tap(values)
-        expect(app.navigationBars["Diagrammwerte"])
+        expect(app.navigationBars["Schlaf"])
         expect(app.buttons["Fertig"])
         XCTAssertEqual(app.cells.count, 7)
     }
@@ -159,9 +160,25 @@ final class SmokeTests: UITestCase {
         launch(["BB_START_TAB": "trends"])
         let rhythm = app.otherElements["daily-rhythm"]
         expect(rhythm.otherElements["Sleep and Feedings"])
+        let heading = rhythm.staticTexts["Daily rhythm"]
+        let details = app.buttons["rhythm-details"]
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.50))
+        for _ in 0..<3 where !details.isHittable {
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
+        }
+        XCTAssertTrue(heading.isHittable)
+        XCTAssertTrue(details.isHittable)
+        attachScreen("daily-rhythm")
         expect(rhythm.staticTexts["06:00"])
-        tap(app.buttons["rhythm-details"])
-        tap(app.buttons["rhythm-today"])
+        tap(details)
+        let today = expect(app.buttons["rhythm-today"])
+        let olderDays = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "rhythm-day-"))
+        XCTAssertEqual(olderDays.count, 6)
+        for day in olderDays.allElementsBoundByIndex {
+            XCTAssertLessThan(today.frame.minY, day.frame.minY, "Today's row should come first")
+        }
+        tap(today)
         expect(app.buttons["Done"])
         expect(app.staticTexts["Sleep"])
         expect(app.staticTexts["Feedings"])
@@ -201,6 +218,29 @@ final class SmokeTests: UITestCase {
         try audit()
     }
 
+    func testTrendsWithOneTemperatureReading() {
+        launch()
+        openEditor("Temperature")
+        let editor = expect(app.navigationBars["New Temperature"])
+        let temperature = app.textFields["0"]
+        tap(temperature)
+        temperature.typeText("99.4")
+        tap(editor.buttons["Save"])
+        expectGone(editor)
+
+        tap(tab("Trends"))
+        let chart = expect(app.descendants(matching: .any)["temperature-chart"])
+        let values = app.buttons["temperature-values"]
+        for _ in 0..<8 where !values.isHittable { app.swipeUp() }
+        XCTAssertTrue(chart.isHittable)
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        expect(app.descendants(matching: .any)["temperature-selected-value"])
+        attachScreen("single-temperature-selection")
+        tap(values)
+        expect(app.navigationBars["Temperature"])
+        XCTAssertEqual(app.cells.count, 1)
+    }
+
     /// Trends at the largest text, in the states the iPhone Duo inventory found broken: the three
     /// period segments truncated ("7 da…"), so the period is a menu there, and each card's summary
     /// sits under its title, which broke mid-word ("Slee / p") beside it. Each state is attached
@@ -212,6 +252,10 @@ final class SmokeTests: UITestCase {
         XCTAssertEqual(sleep.label, "Sleep")
         let average = expect(elements("label BEGINSWITH 'Avg ' AND label ENDSWITH 'h / day'").firstMatch)
         XCTAssertGreaterThanOrEqual(average.frame.minY, sleep.frame.maxY - 1, "The summary should sit under the title")
+        let rhythm = app.otherElements["daily-rhythm"]
+        expect(rhythm.staticTexts["00:00"])
+        expect(rhythm.staticTexts["12:00"])
+        XCTAssertFalse(rhythm.staticTexts["06:00"].exists)
         attachScreen("trends-tab")
         app.swipeUp()
         attachScreen("trends-tab-scrolled")

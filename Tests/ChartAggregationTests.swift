@@ -157,6 +157,16 @@ final class ChartAggregationTests: XCTestCase {
 
     // MARK: Temperature (#79)
 
+    func testSingleInstantTemperatureDomain() {
+        let earlier = now.addingTimeInterval(-3600)
+        let later = now.addingTimeInterval(3600)
+
+        XCTAssertNil(ChartAggregator.temperatureDomainForSingleInstant([]))
+        XCTAssertEqual(ChartAggregator.temperatureDomainForSingleInstant([now]), earlier...later)
+        XCTAssertEqual(ChartAggregator.temperatureDomainForSingleInstant([now, now]), earlier...later)
+        XCTAssertNil(ChartAggregator.temperatureDomainForSingleInstant([now, later]))
+    }
+
     /// Readings come back oldest first, only for this child, and only from the window.
     func testTemperaturesInWindowOldestFirst() {
         add(.temperature, ["time": "2026-06-14T09:00:00Z", "temperature": 101.2])
