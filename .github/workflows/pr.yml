@@ -198,7 +198,7 @@ jobs:
       matrix:
         include:
           - shard: logging
-            classes: LoggingTests TodayTilesTests ReassignChildTests
+            classes: LoggingTests
           - shard: timers
             classes: TimerTests SmokeTests NotificationTests GermanLocalizationTests
           - shard: settings
@@ -206,9 +206,9 @@ jobs:
           - shard: forecast
             classes: ActivityForecastUITests LiveActivityTests PortugueseLocalizationTests DashboardTests
           - shard: feedback
-            classes: FeedbackTests SickModeTests
+            classes: FeedbackTests SickModeTests TodayTilesTests
           - shard: timeline
-            classes: DialogTests TimelineTests SyncTests
+            classes: DialogTests TimelineTests SyncTests ReassignChildTests
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/ios-setup

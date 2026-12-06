@@ -269,16 +269,7 @@ final class SickModeTests: UITestCase {
 }
 
 extension UITestCase {
-    /// On an open Duo, the app screenshot can read the dark front display.
     func attachSickSettingsScreen(_ name: String) {
-        guard app.windows.firstMatch.frame.width >= 900, XCUIScreen.screens.count > 1,
-              let innerScreen = XCUIScreen.screens.last else {
-            attachScreen(name)
-            return
-        }
-        let shot = XCTAttachment(screenshot: innerScreen.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
+        attachScreen(name, preferInnerDisplay: true)
     }
 }

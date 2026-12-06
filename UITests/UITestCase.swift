@@ -38,7 +38,8 @@ class UITestCase: XCTestCase {
     /// on a small CI runner that write blocks the main thread: in a spindump of a test that hit the
     /// time allowance, 81% of the main thread's samples were in it.
     func launch(_ environment: [String: String] = [:], demo: Bool = true,
-                language: String? = "en", locale: String = "en_US", largestText: Bool = false) {
+                language: String? = "en", locale: String = "en_US", largestText: Bool = false,
+                arguments: [String] = []) {
         var env = ["BB_UITEST": "1", "BB_FEEDBACK": "https://127.0.0.1:2", "OS_ACTIVITY_DT_MODE": "NO"]
         if demo { env["BB_DEMO"] = "1" }
         app.launchEnvironment = env.merging(environment) { $1 }
@@ -47,6 +48,7 @@ class UITestCase: XCTestCase {
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
+        app.launchArguments += arguments
         app.launch()
         // `launch()` returns while the generated launch screen — which has no text on it — is still
         // up, and the first launch of a run creates the store, wipes it and reseeds before the
@@ -196,8 +198,11 @@ class UITestCase: XCTestCase {
     }
 
     /// Keeps a screenshot of the app in the result bundle, passing or not, named `name`.
-    func attachScreen(_ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
+    func attachScreen(_ name: String, preferInnerDisplay: Bool = false) {
+        // On an open Duo, the app screenshot can read the dark front display.
+        let innerScreen = preferInnerDisplay && app.windows.firstMatch.frame.width >= 900
+            ? XCUIScreen.screens.dropFirst().last : nil
+        let shot = XCTAttachment(screenshot: innerScreen?.screenshot() ?? app.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)

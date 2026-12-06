@@ -67,6 +67,24 @@ struct DailyRhythmCard: View {
 
     private func chart(_ days: [RhythmDay]) -> some View {
         let dates = days.map(dayLabel)
+
+        return HStack(alignment: .top, spacing: 8) {
+            // Match the plot's equal-height rows without relying on Charts' axis label placement.
+            VStack(alignment: .trailing, spacing: 0) {
+                ForEach(dates.reversed(), id: \.self) { date in
+                    Text(date)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                        .frame(height: rowHeight)
+                }
+            }
+            .accessibilityHidden(true)
+            plot(days, dates: dates)
+        }
+    }
+
+    private func plot(_ days: [RhythmDay], dates: [String]) -> some View {
         let hours = [0, 6, 12, 18, 24]
         let labelHours = typeSize.isAccessibilitySize ? [0, 12] : Array(hours.dropLast())
 
@@ -99,7 +117,6 @@ struct DailyRhythmCard: View {
         .chartYAxis {
             AxisMarks(preset: .aligned, position: .leading, values: dates) {
                 AxisGridLine()
-                AxisValueLabel(centered: true, anchor: .trailing, offsetsMarks: false, horizontalSpacing: 8)
             }
         }
         .chartOverlay { proxy in

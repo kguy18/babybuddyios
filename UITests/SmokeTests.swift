@@ -169,7 +169,7 @@ final class SmokeTests: UITestCase {
         }
         XCTAssertTrue(heading.isHittable)
         XCTAssertTrue(details.isHittable)
-        attachScreen("daily-rhythm")
+        attachScreen("daily-rhythm", preferInnerDisplay: true)
         expect(rhythm.staticTexts["06:00"])
         tap(details)
         let today = expect(app.buttons["rhythm-today"])
@@ -178,11 +178,20 @@ final class SmokeTests: UITestCase {
         for day in olderDays.allElementsBoundByIndex {
             XCTAssertLessThan(today.frame.minY, day.frame.minY, "Today's row should come first")
         }
+        let todayTitle = today.label
         tap(today)
         expect(app.buttons["Done"])
         expect(app.staticTexts["Sleep"])
         expect(app.staticTexts["Feedings"])
         tap(app.buttons["Done"])
+        expectGone(app.navigationBars[todayTitle])
+
+        let chart = expect(rhythm.otherElements["rhythm-chart"].firstMatch)
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5 / 7)).tap()
+        expect(app.navigationBars[todayTitle])
+        tap(app.buttons["Done"])
+        expectGone(app.navigationBars[todayTitle])
+
         tap(app.buttons["14 days"])
         expect(rhythm)
         tap(tab("Settings"))
@@ -190,6 +199,24 @@ final class SmokeTests: UITestCase {
         toggle(visible, to: "0")
         tap(tab("Trends"))
         XCTAssertFalse(app.buttons["rhythm-details"].exists)
+    }
+
+    func testDailyRhythmAtAccessibilityTextSize() {
+        launch(["BB_START_TAB": "trends"], arguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"
+        ])
+        let rhythm = expect(app.otherElements["daily-rhythm"])
+        let midnight = expect(rhythm.staticTexts["00:00"])
+        let noon = expect(rhythm.staticTexts["12:00"])
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.64))
+        for _ in 0..<8 where !midnight.isHittable {
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
+        }
+        XCTAssertTrue(midnight.isHittable)
+        XCTAssertTrue(noon.isHittable)
+        XCTAssertFalse(rhythm.staticTexts["06:00"].exists)
+        attachScreen("daily-rhythm-accessibility-text", preferInnerDisplay: true)
     }
 
     func testGermanDailyRhythm() {
