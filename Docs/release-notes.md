@@ -26,6 +26,29 @@ trimming is the whole parser.
 The rest of the store listing (description, keywords, review information) lives in
 `app_store_listing.md`, which is gitignored because it stages the reviewer's demo credentials.
 
+## 1.6.0
+
+```appstore
+#New
+- Daily rhythm in Trends. Each of the last 7, 14, or 30 days gets its own row on a 24-hour clock, with sleep as bars and feedings as dots, so you can see when a schedule starts to form. Tap a day to see its sleeps and feedings. You can hide the card in Settings ▸ Appearance.
+- Tap any Trends chart to see the exact value and date. Show values under each chart lists every value for the period, days with zero included.
+- Feeding preferences. In Settings ▸ Feedings ▸ Feeding preferences, pick the type and method a new feeding starts with, or have it reuse the ones from the last feeding you saved. The Quick Log widget's feeding choices are on the same screen.
+- Use previous medication. New Medication can fill in the name, amount, unit, and next-dose interval from an earlier dose, so you only check the time and save.
+
+#Improved
+- The Quick Log widget has bigger buttons in a 2×2 grid. After you log, the button shows a checkmark and "Saved on device" for two minutes. You can turn that off in Settings.
+```
+
+```whatsnew
+#New
+- new | Daily Rhythm | See when sleep and feedings happen across each day in Trends.
+- new | Exact Values in Trends | Tap a chart to see the exact number for that day.
+- new | Feeding Preferences | New feedings start with your usual type and method, or your last ones.
+- new | Use Previous Medication | Fill in a new dose from the last time you logged that medication.
+#Improved
+- widget | Bigger Quick Log Buttons | Larger buttons, and a checkmark once your entry is saved.
+```
+
 ## 1.5.1
 
 ```appstore

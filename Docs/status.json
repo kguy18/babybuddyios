@@ -1,1 +1,1 @@
-{"phase": "live", "next": "1.6.0 features are merged. The medication unit picker (#252) waits on upstream babybuddy/babybuddy#1190; growth charts (#207) are on hold", "goal": "1.6.0"}
+{"phase": "live", "next": "1.6.0 release is set up: TestFlight builds, then submit for review. The medication unit picker (#252) waits on upstream babybuddy/babybuddy#1190 and the feeding method fix (#309) ships after 1.6.0; growth charts (#207) are on hold", "goal": "1.6.0"}
