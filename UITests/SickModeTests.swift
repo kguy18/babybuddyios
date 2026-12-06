@@ -270,6 +270,6 @@ final class SickModeTests: UITestCase {
 
 extension UITestCase {
     func attachSickSettingsScreen(_ name: String) {
-        attachScreen(name, preferInnerDisplay: true)
+        attachScreen(name)
     }
 }
