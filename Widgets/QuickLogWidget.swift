@@ -105,7 +105,8 @@ struct QuickLogView: View {
             .frame(maxWidth: .infinity, minHeight: 44, maxHeight: .infinity)
             .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
             .foregroundStyle(tint)
-            .invalidatableContent()
+            // No `.invalidatableContent()` here: with it the Home Screen stops treating the tile
+            // as a button, so a tap opens the app and logs nothing (1.6.0 build 1).
         }
         .accessibilityLabel(saved ? String(localized: "\(action.title), saved on device", table: "QuickLogFeedback") : action.title)
         .buttonStyle(.plain)
