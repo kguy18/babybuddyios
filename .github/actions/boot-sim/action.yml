@@ -1,0 +1,78 @@
+name: Boot simulator
+description: >
+  Find or create a named iOS simulator and start booting it so boot overlaps with artifact download.
+  Skips erasing brand-new devices; optionally erases an existing device on persistent runners.
+
+inputs:
+  name:
+    description: Simulator name to find or create
+    required: true
+  device-prefix:
+    description: Device name prefix to clone when creating (e.g. "iPhone 17 Pro", "iPhone Duo")
+    required: true
+  runtime-filter:
+    description: Substring required in the runtime identifier (e.g. "iOS", "iOS-27")
+    required: false
+    default: "iOS"
+  erase-existing:
+    description: Erase the simulator if it already existed before booting
+    required: false
+    default: "false"
+
+outputs:
+  udid:
+    description: UDID of the booted simulator
+    value: ${{ steps.sim.outputs.udid }}
+
+runs:
+  using: composite
+  steps:
+    - name: Pick and boot simulator
+      id: sim
+      shell: bash
+      env:
+        SIM_NAME: ${{ inputs.name }}
+        SIM_PREFIX: ${{ inputs.device-prefix }}
+        SIM_RUNTIME_FILTER: ${{ inputs.runtime-filter }}
+        SIM_ERASE_EXISTING: ${{ inputs.erase-existing }}
+      run: |
+        RESULT=$(python3 - <<'PY'
+        import json, os, re, subprocess, sys
+
+        name = os.environ["SIM_NAME"]
+        prefix = os.environ["SIM_PREFIX"]
+        rt_filter = os.environ["SIM_RUNTIME_FILTER"]
+
+        def rt_key(rt):
+            return [int(n) for n in re.findall(r"\d+", rt)]
+
+        devs = json.loads(subprocess.check_output(
+            ["xcrun", "simctl", "list", "devices", "available", "--json"]))["devices"]
+        runtimes = sorted((rt for rt in devs if rt_filter in rt), key=rt_key, reverse=True)
+
+        for rt in runtimes:
+            for d in devs[rt]:
+                if d["name"] == name:
+                    print(d["udid"], "false")
+                    sys.exit(0)
+
+        for rt in runtimes:
+            for d in devs[rt]:
+                if d["name"].startswith(prefix):
+                    udid = subprocess.check_output(
+                        ["xcrun", "simctl", "create", name, d["deviceTypeIdentifier"], rt],
+                        text=True).strip()
+                    print(udid, "true")
+                    sys.exit(0)
+
+        sys.exit(f"no {prefix} simulator available for runtime matching {rt_filter!r}")
+        PY
+        )
+        read -r UDID CREATED <<< "$RESULT"
+        echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+        xcrun simctl list devices | grep "$UDID"
+        if [ "$CREATED" = "false" ] && [ "$SIM_ERASE_EXISTING" = "true" ]; then
+          xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
+          xcrun simctl erase "$UDID"
+        fi
+        xcrun simctl boot "$UDID" || true

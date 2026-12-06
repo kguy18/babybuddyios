@@ -50,6 +50,9 @@ jobs:
         with:
           fetch-depth: 0   # the tags and merged PRs, for What to Test
       - name: Generate project
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate
@@ -61,6 +64,8 @@ jobs:
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           GH_TOKEN: ${{ github.token }}
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
           NOTES_OVERRIDE: ${{ inputs.notes }}
           DRY_RUN: ${{ inputs.dry_run }}
           TESTFLIGHT_GROUPS: ${{ inputs.groups }}
