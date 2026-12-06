@@ -258,7 +258,8 @@ final class SmokeTests: UITestCase {
         tap(tab("Trends"))
         let chart = expect(app.descendants(matching: .any)["temperature-chart"])
         let values = app.buttons["temperature-values"]
-        for _ in 0..<8 where !values.isHittable { swipeUpClearOfTheFold() }
+        // Swipe the scroll view: on the open iPhone Duo a swipe on the app itself scrolls nothing.
+        reveal(values, in: app.scrollViews["screen-trends"])
         XCTAssertTrue(chart.isHittable)
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         expect(app.descendants(matching: .any)["temperature-selected-value"])
@@ -283,17 +284,19 @@ final class SmokeTests: UITestCase {
         expect(rhythm.staticTexts["00:00"])
         expect(rhythm.staticTexts["12:00"])
         XCTAssertFalse(rhythm.staticTexts["06:00"].exists)
+        // Swipe the scroll view: on the open iPhone Duo a swipe on the app itself scrolls nothing.
+        let trends = app.scrollViews["screen-trends"]
         attachScreen("trends-tab")
-        app.swipeUp()
+        trends.swipeUp()
         attachScreen("trends-tab-scrolled")
-        app.swipeUp()
+        trends.swipeUp()
         attachScreen("trends-tab-scrolled-2")
         let feverLine = app.staticTexts["Fever line at 100.4°F"]
-        for _ in 0..<6 where !feverLine.isHittable { swipeUpClearOfTheFold() }
+        for _ in 0..<6 where !feverLine.isHittable { trends.swipeUp() }
         expect(app.staticTexts["Peak 102.8°F"])
         attachScreen("trends-temperature")
 
-        for _ in 0..<8 { app.swipeDown() }
+        for _ in 0..<8 { trends.swipeDown() }
         tap(app.buttons.labeled("Time period, 7 days"))
         tap(app.buttons["30 days"])
         expect(app.buttons.labeled("Time period, 30 days"))

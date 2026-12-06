@@ -266,14 +266,6 @@ class UITestCase: XCTestCase {
         XCTAssertTrue(clear(), "The control should be reachable by scrolling", file: file, line: line)
     }
 
-    /// Swipes the main screen up from its trailing half. The window's centre is the fold on the open
-    /// iPhone Duo, and a swipe there scrolls nothing.
-    func swipeUpClearOfTheFold() {
-        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.7))
-        let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.3))
-        low.press(forDuration: 0.05, thenDragTo: high)
-    }
-
     /// The accessibility label can still contain the full text when SwiftUI clips its drawing.
     /// Check the rendered height and scroll until the last line is above the pinned action.
     func expectReadableText(_ label: String, above action: XCUIElement, minimumHeight: CGFloat,
