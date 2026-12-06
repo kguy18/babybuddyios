@@ -99,7 +99,7 @@ struct DailyRhythmCard: View {
         .chartYAxis {
             AxisMarks(preset: .aligned, position: .leading, values: dates) {
                 AxisGridLine()
-                AxisValueLabel(centered: false, anchor: .trailing, offsetsMarks: true, horizontalSpacing: 8)
+                AxisValueLabel(centered: true, anchor: .trailing, offsetsMarks: false, horizontalSpacing: 8)
             }
         }
         .chartOverlay { proxy in
