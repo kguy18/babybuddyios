@@ -149,10 +149,10 @@ struct ListQuery {
         var items: [URLQueryItem] = []
         if let child { items.append(.init(name: "child", value: String(child))) }
         if let timeMin {
-            items.append(.init(name: "\(timeParam)_min", value: APIDate.isoDateTime.string(from: timeMin)))
+            items.append(.init(name: "\(timeParam)_min", value: timeMin.formatted(.iso8601)))
         }
         if let timeMax {
-            items.append(.init(name: "\(timeParam)_max", value: APIDate.isoDateTime.string(from: timeMax)))
+            items.append(.init(name: "\(timeParam)_max", value: timeMax.formatted(.iso8601)))
         }
         if let ordering { items.append(.init(name: "ordering", value: ordering)) }
         if let limit { items.append(.init(name: "limit", value: String(limit))) }
@@ -347,7 +347,7 @@ final class APIClient {
         guard let rows = results as? [[String: Any]] else {
             throw APIError.decoding(Analytics.ListShape.unexpectedJSONType.rawValue)
         }
-        let objects = try rows.map { try JSONSerialization.data(withJSONObject: $0) }
+        let objects = try rows.map { try JSONSerialization.data(withJSONObject: $0, options: [.sortedKeys]) }
         return (objects, hasNext)
     }
 

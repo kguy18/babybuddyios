@@ -158,7 +158,7 @@ struct EntityEditorView: View {
             if let entity {
                 Button("Repeat", systemImage: "arrow.clockwise") {
                     LocalRepository(context: context).repeatEvent(entity)
-                    Task { await sync.sync() }
+                    Task { await sync.push() }
                     close()
                 }
             }
@@ -1068,7 +1068,7 @@ struct EntityEditorView: View {
         if target != nil, kind == .feeding, entity == nil {
             FeedingDefaults.remember(type: feedingType, method: feedingMethod)
         }
-        Task { await sync.sync() }
+        Task { await sync.push() }
         // Converting a source timer ends the Live Activity for that timer; a plain log is a no-op.
         Task { await liveActivity.reconcile() }
         close()
@@ -1085,7 +1085,7 @@ struct EntityEditorView: View {
         ]
         LocalRepository(context: context).create(kind: .timer, payload: payload)
         Analytics.timerStarted(activity: activity.rawValue, source: .app)
-        Task { await sync.sync() }
+        Task { await sync.push() }
         Task { await liveActivity.reconcile() } // start the Live Activity for the new timer
         close()
     }
@@ -1097,7 +1097,7 @@ struct EntityEditorView: View {
     private func delete() {
         guard let entity else { return }
         LocalRepository(context: context).delete(entity)
-        Task { await sync.sync() }
+        Task { await sync.push() }
         // Deleting a running timer ends its Live Activity; harmless for other kinds.
         Task { await liveActivity.reconcile() }
         close()

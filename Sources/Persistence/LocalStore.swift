@@ -56,6 +56,7 @@ enum LocalStore {
         // A server-assigned child id points at nothing once the records are gone.
         QuickLogFeedback.clear()
         SharedDefaults.selectedChildID = nil
+        SharedDefaults.lastSyncDate = nil
         FeedingDefaults.clear()
     }
 
@@ -68,8 +69,30 @@ enum LocalStore {
     static func upsertFromServer(_ payload: Data, kind: EntityKind, in context: ModelContext) -> LocalEntity? {
         guard let obj = try? JSONSerialization.jsonObject(with: payload) as? [String: Any],
               let serverID = obj["id"] as? Int else { return nil }
-
         let existing = fetch(kind: kind, serverID: serverID, in: context)
+        return applyUpsert(payload: payload, object: obj, serverID: serverID,
+                           kind: kind, existing: existing, in: context)
+    }
+
+    /// Batch variant of ``upsertFromServer(_:kind:in:)`` backed by a pre-fetched
+    /// `[serverID: LocalEntity]` map so bulk pulls do O(1) in-memory lookups instead of
+    /// one SQLite query per record.
+    @discardableResult
+    static func upsertFromServer(_ payload: Data, kind: EntityKind,
+                                 existingByServerID: inout [Int: LocalEntity],
+                                 in context: ModelContext) -> LocalEntity? {
+        guard let obj = try? JSONSerialization.jsonObject(with: payload) as? [String: Any],
+              let serverID = obj["id"] as? Int else { return nil }
+        let existing = existingByServerID[serverID]
+        let entity = applyUpsert(payload: payload, object: obj, serverID: serverID,
+                                 kind: kind, existing: existing, in: context)
+        if existing == nil { existingByServerID[serverID] = entity }
+        return entity
+    }
+
+    private static func applyUpsert(payload: Data, object obj: [String: Any], serverID: Int,
+                                    kind: EntityKind, existing: LocalEntity?,
+                                    in context: ModelContext) -> LocalEntity {
         if let existing {
             guard existing.syncState == .synced else { return existing } // don't clobber local edits
             // Skip writes when the server record is unchanged, so an unchanged pull doesn't dirty
@@ -122,13 +145,30 @@ enum LocalStore {
         let name = dto.name
         var descriptor = FetchDescriptor<CachedTag>(predicate: #Predicate { $0.name == name })
         descriptor.fetchLimit = 1
-        if let existing = try? context.fetch(descriptor).first {
-            existing.colorHex = dto.color
-            existing.slug = dto.slug
-            existing.lastUsed = dto.last_used
+        let existing = try? context.fetch(descriptor).first
+        return applyTagUpsert(dto, existing: existing, in: context)
+    }
+
+    /// Batch variant of ``upsertTag(_:in:)`` backed by a pre-fetched `[name: CachedTag]` map.
+    @discardableResult
+    static func upsertTag(_ dto: TagDTO, existingByName: inout [String: CachedTag],
+                          in context: ModelContext) -> CachedTag {
+        let existing = existingByName[dto.name]
+        let tag = applyTagUpsert(dto, existing: existing, in: context)
+        if existing == nil { existingByName[dto.name] = tag }
+        return tag
+    }
+
+    private static func applyTagUpsert(_ dto: TagDTO, existing: CachedTag?,
+                                       in context: ModelContext) -> CachedTag {
+        if let existing {
+            // Only mutate when a value actually changed so unchanged pulls don't dirty the context.
+            if existing.colorHex != dto.color { existing.colorHex = dto.color }
+            if existing.slug != dto.slug { existing.slug = dto.slug }
+            if existing.lastUsed != dto.last_used { existing.lastUsed = dto.last_used }
             return existing
         }
-        let tag = CachedTag(name: name, colorHex: dto.color, slug: dto.slug, lastUsed: dto.last_used)
+        let tag = CachedTag(name: dto.name, colorHex: dto.color, slug: dto.slug, lastUsed: dto.last_used)
         context.insert(tag)
         return tag
     }
@@ -143,6 +183,7 @@ enum LocalStore {
     /// Order-independent JSON equality of two payloads, ignoring volatile server-computed fields
     /// and comparing dates by instant. Shared with `SyncEngine.unchangedSinceBase`.
     static func payloadsEquivalent(_ a: Data, _ b: Data) -> Bool {
+        if a == b { return true }
         guard let oa = comparable(a), let ob = comparable(b) else { return false }
         return NSDictionary(dictionary: oa).isEqual(to: ob)
     }

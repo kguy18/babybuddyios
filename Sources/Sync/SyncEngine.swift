@@ -50,9 +50,17 @@ final class SyncEngine {
     /// Guards against overlapping syncs (foreground + reconnect + manual could collide).
     private var isSyncing = false
 
-    /// A sync was asked for while one was running. The running sync makes one more pass before it
-    /// finishes, so a change queued mid-sync (stopping a timer during a long pull) is still pushed.
-    private(set) var pendingSync = false
+    /// A sync or push was asked for while one was running. The running sync makes one more pass
+    /// before it finishes, so a change queued mid-sync (stopping a timer during a long pull) is
+    /// still pushed.
+    var pendingSync: Bool { pendingPush || pendingPull }
+    private var pendingPush = false
+    private var pendingPull = false
+    /// Whether the currently executing sync pass includes a pull.
+    private var currentPassPulls = false
+    /// Server base URL of the last completed pull in this process, so a cold launch or server
+    /// switch never skips its first pull due to a recent `SharedDefaults.lastSyncDate`.
+    private var lastPullServerURL: URL?
 
     /// Stands in for ``AppSession/client`` so the push/upload loops can be driven against a stub
     /// transport. `nil` in the app, where the session owns the client and its lifetime.
@@ -81,25 +89,86 @@ final class SyncEngine {
         }
     }
 
-    /// Push queued local changes, then pull fresh server state. Reentrancy-guarded: a call made
-    /// while a sync is running returns at once and the running sync makes one more pass, so
-    /// nothing queued in the meantime waits for some later, unrelated sync.
-    func sync() async {
-        guard !isSyncing else { pendingSync = true; return }
+    /// Push queued local changes, and optionally pull fresh server state. Reentrancy-guarded: a
+    /// call made while a sync is running returns at once and the running sync makes one more pass,
+    /// so nothing queued in the meantime waits for some later, unrelated sync.
+    func sync(pull: Bool = true) async {
+        guard !isSyncing else {
+            pendingPush = true
+            if pull { pendingPull = true }
+            return
+        }
         isSyncing = true
-        defer { isSyncing = false }
+        defer {
+            isSyncing = false
+            currentPassPulls = false
+        }
+        var shouldPull = pull
         repeat {
-            pendingSync = false
+            pendingPush = false
+            pendingPull = false
+            currentPassPulls = shouldPull
             let push = await pushPending()
             // Image uploads drain after the mutation queue so a just-created record already has its
             // serverID (a multipart PATCH needs it).
             let uploads = await drainImageUploads()
-            let pulledChanges = await pullAll()
+            let pulledChanges = shouldPull ? await pullAll() : false
             // A dose or timer logged elsewhere reschedules its local notification, background syncs too.
             if pulledChanges { await LocalAlerts.shared.reconcile() }
             let changed = push.delivered > 0 || uploads.delivered > 0 || pulledChanges
             reportOutcome(push, uploads, changed: changed)
-        } while pendingSync
+            shouldPull = pendingPull
+        } while pendingPush || pendingPull
+    }
+
+    /// Push queued local writes and image uploads without running a full 15-endpoint pull.
+    /// Used after local edits/creates/deletes since the server response is already reconciled
+    /// into the local entity.
+    func push() async {
+        await sync(pull: false)
+    }
+
+    /// Automatic sync for lifecycle triggers (launch, foreground resume). Avoids queueing a
+    /// duplicate full pull when a pull is already in flight, and pushes without re-pulling when a
+    /// pull for the same server just completed within `minInterval`. If only a push-only pass is
+    /// currently in flight and a pull is needed, queues a pull follow-up.
+    func syncIfStale(minInterval: TimeInterval = 15) async {
+        let needsPull: Bool
+        #if DEBUG
+        if session.isDemo {
+            needsPull = true
+        } else {
+            needsPull = Self.shouldPullOnLifecycle(
+                currentServerURL: session.config?.baseURL,
+                lastPullServerURL: lastPullServerURL,
+                lastSyncDate: SharedDefaults.lastSyncDate,
+                minInterval: minInterval)
+        }
+        #else
+        needsPull = Self.shouldPullOnLifecycle(
+            currentServerURL: session.config?.baseURL,
+            lastPullServerURL: lastPullServerURL,
+            lastSyncDate: SharedDefaults.lastSyncDate,
+            minInterval: minInterval)
+        #endif
+
+        if isSyncing {
+            if needsPull && !currentPassPulls { pendingPull = true }
+            return
+        }
+        await sync(pull: needsPull)
+    }
+
+    /// Pure decision for whether a lifecycle trigger (launch / foreground) should run a full pull.
+    /// Reads persisted `SharedDefaults.lastSyncDate` so a `LocalStore.wipe` always forces a pull
+    /// even when signing back into the same server within `minInterval`.
+    nonisolated static func shouldPullOnLifecycle(
+        currentServerURL: URL?, lastPullServerURL: URL?, lastSyncDate: Date?,
+        now: Date = .now, minInterval: TimeInterval
+    ) -> Bool {
+        guard let currentServerURL else { return false }
+        guard lastPullServerURL == currentServerURL, let lastSyncDate else { return true }
+        return now.timeIntervalSince(lastSyncDate) >= minInterval
     }
 
     /// What one pass over a queue did: the facts that separate a drained sync from a partial one.
@@ -403,7 +472,7 @@ final class SyncEngine {
     func retry(_ item: some QueueItem) {
         item.retryOnce()
         try? context.save()
-        Task { await sync() }
+        Task { await push() }
     }
 
     /// Record a conflict for user resolution and stop retrying this mutation.
@@ -452,7 +521,7 @@ final class SyncEngine {
         context.delete(conflict)
         try? context.save()
         Analytics.syncConflictResolved(choice: .mine, kind: conflict.kind.rawValue)
-        Task { await sync() }
+        Task { await push() }
     }
 
     /// Discard the local change and adopt the server version (no server write needed).
@@ -481,7 +550,7 @@ final class SyncEngine {
         context.delete(conflict)
         try? context.save()
         Analytics.syncConflictResolved(choice: .merge, kind: conflict.kind.rawValue)
-        Task { await sync() }
+        Task { await push() }
     }
 
     private func applyLocal(_ payload: Data, to entity: LocalEntity?, base: Data?, state: SyncState) {
@@ -540,12 +609,17 @@ final class SyncEngine {
         status = .syncing
         let outcome = await syncActor.pullAll(config: config, windowDays: pullWindowDays)
         if let error = outcome.error {
-            if error == SyncActor.unauthorized { session.signOut(clearLocalData: false); return false }
+            if error == SyncActor.unauthorized {
+                lastPullServerURL = nil
+                session.signOut(clearLocalData: false)
+                return false
+            }
             // Already reported inside ``SyncActor`` with its category and the kind that failed;
             // here the message is only for the user.
             status = .failed(error)
             return false
         }
+        lastPullServerURL = config.baseURL
         lastSyncDate = .now
         status = .idle
         reloadWidgets()

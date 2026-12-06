@@ -218,7 +218,7 @@ struct StartTimerSheet: View {
         LocalRepository(context: context).create(kind: .timer, payload: payload, timerActivity: kind)
         let activity = kind.flatMap { TimerActivity(convertKind: $0) }?.rawValue ?? "other"
         Analytics.timerStarted(activity: activity, source: .app)
-        Task { await sync.sync() }
+        Task { await sync.push() }
         Task { await liveActivity.reconcile() } // start the Live Activity for the new timer
         dismiss()
     }
