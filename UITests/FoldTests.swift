@@ -842,13 +842,14 @@ final class FoldTests: UITestCase {
     func testTrendsCardsSitEitherSideOfTheFold() throws {
         try launchOpen(["BB_START_TAB": "trends"])
         let middle = app.windows.firstMatch.frame.midX
-        let sleep = expect(app.staticTexts["Sleep"])
-        let feedings = expect(app.staticTexts["Feedings"])
+        // The Daily rhythm legend repeats "Sleep" and "Feedings", so go by identifier.
+        let sleep = expect(app.staticTexts["trends-sleep-title"])
+        let rhythm = expect(app.otherElements["daily-rhythm"])
         XCTAssertGreaterThan(sleep.frame.minX, middle, "Sleep should sit right of the fold")
-        XCTAssertLessThan(feedings.frame.maxX, middle, "Feedings should sit left of the fold")
+        XCTAssertLessThan(rhythm.frame.maxX, middle, "Daily rhythm should sit left of the fold")
         tap(app.buttons["30 days"])
         XCTAssertTrue(app.buttons["30 days"].isSelected, "30 days should read as selected")
-        XCTAssertGreaterThan(app.staticTexts["Sleep"].frame.minX, middle, "Sleep should stay right of the fold")
+        XCTAssertGreaterThan(app.staticTexts["trends-sleep-title"].frame.minX, middle, "Sleep should stay right of the fold")
     }
 
     /// Settings puts the account and sync sections left of the fold and the app's own settings
