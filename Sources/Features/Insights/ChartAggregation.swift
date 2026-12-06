@@ -140,6 +140,12 @@ struct ChartAggregator {
 
     // MARK: Temperature
 
+    /// A single instant needs room for clock ticks. A spread of times defines its own scale.
+    static func temperatureDomainForSingleInstant(_ times: [Date]) -> ClosedRange<Date>? {
+        guard let time = times.first, times.allSatisfy({ $0 == time }) else { return nil }
+        return time.addingTimeInterval(-3600)...time.addingTimeInterval(3600)
+    }
+
     /// The child's temperature readings in the window, oldest first, read in `unit`.
     func temperatures(_ entities: [LocalEntity], childID: Int, period: ChartPeriod,
                       unit: TemperatureUnit, now: Date = .now) -> [SickMode.Reading] {

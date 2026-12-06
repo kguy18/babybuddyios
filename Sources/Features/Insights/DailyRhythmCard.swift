@@ -8,6 +8,7 @@ struct DailyRhythmCard: View {
     @State private var selected: RhythmDay?
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption) private var rowHeight: CGFloat = 32
+    @ScaledMetric(relativeTo: .caption2) private var hourLabelHeight: CGFloat = 14
 
     private var rows: [RhythmDay] {
         DailyRhythmAggregator().days(entities, childID: childID, period: period)
@@ -37,11 +38,12 @@ struct DailyRhythmCard: View {
                     Text(DailyRhythmPreferences.text("Local clock time. Sleep is split at midnight and clock changes; feedings mark their start."))
                         .font(.caption).foregroundStyle(.secondary)
                     Menu(DailyRhythmPreferences.text("Show daily details"), systemImage: "list.bullet") {
-                        ForEach(days) { day in
+                        ForEach(days.reversed()) { day in
                             Button(day.day.formatted(date: .abbreviated, time: .omitted)) { selected = day }
                                 .accessibilityIdentifier(day.id == days.last?.id ? "rhythm-today" : "rhythm-day-\(day.axisID)")
                         }
                     }
+                    .menuOrder(.fixed)
                     .font(.subheadline)
                     .accessibilityIdentifier("rhythm-details")
                 }
@@ -67,23 +69,8 @@ struct DailyRhythmCard: View {
         let dates = days.map(dayLabel)
         let hours = [0, 6, 12, 18, 24]
         let labelHours = typeSize.isAccessibilitySize ? [0, 12] : Array(hours.dropLast())
-        return VStack(spacing: 4) {
-            plot(days, dates: dates, hours: hours)
-            // Swift Charts draws custom tick text without exposing it to accessibility.
-            HStack(spacing: 0) {
-                ForEach(labelHours, id: \.self) { hour in
-                    Text(String(format: "%02d:00", hour))
-                        .monospacedDigit()
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-        }
-    }
 
-    private func plot(_ days: [RhythmDay], dates: [String], hours: [Int]) -> some View {
-        Chart {
+        return Chart {
             ForEach(days) { day in
                 let date = dayLabel(day)
                 ForEach(day.sleeps) { sleep in
@@ -110,27 +97,43 @@ struct DailyRhythmCard: View {
             }
         }
         .chartYAxis {
-            AxisMarks(position: .leading, values: dates) {
+            AxisMarks(preset: .aligned, position: .leading, values: dates) {
                 AxisGridLine()
-                AxisValueLabel()
+                AxisValueLabel(centered: true, anchor: .trailing, offsetsMarks: false, horizontalSpacing: 8)
             }
         }
         .chartOverlay { proxy in
             GeometryReader { geometry in
-                Color.clear.contentShape(Rectangle())
-                    .gesture(SpatialTapGesture().onEnded { tap in
-                        guard let anchor = proxy.plotFrame else { return }
-                        let plot = geometry[anchor]
-                        guard plot.contains(tap.location),
-                              let date: String = proxy.value(atY: tap.location.y - plot.minY),
-                              let index = dates.firstIndex(of: date) else { return }
-                        selected = days[index]
-                    })
-                    .accessibilityHidden(true)
+                if let anchor = proxy.plotFrame {
+                    let plot = geometry[anchor]
+                    ZStack(alignment: .topLeading) {
+                        Color.clear.contentShape(Rectangle())
+                            .gesture(SpatialTapGesture().onEnded { tap in
+                                guard plot.contains(tap.location),
+                                      let date: String = proxy.value(atY: tap.location.y - plot.minY),
+                                      let index = dates.firstIndex(of: date) else { return }
+                                selected = days[index]
+                            })
+                            .accessibilityHidden(true)
+                        // Charts' custom tick text is hidden from VoiceOver. Place readable
+                        // SwiftUI text at the corresponding grid lines below the plot.
+                        ForEach(labelHours, id: \.self) { hour in
+                            if let x = proxy.position(forX: Double(hour)) {
+                                Text(String(format: "%02d:00", hour))
+                                    .font(.caption2)
+                                    .monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize()
+                                    .offset(x: plot.minX + x, y: plot.maxY + 4)
+                            }
+                        }
+                    }
+                }
             }
         }
         .frame(height: CGFloat(days.count) * rowHeight)
         .accessibilityIdentifier("rhythm-chart")
+        .padding(.bottom, hourLabelHeight + 4)
     }
 
     private func details(_ day: RhythmDay) -> some View {

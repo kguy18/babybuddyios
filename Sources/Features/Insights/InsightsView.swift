@@ -141,7 +141,8 @@ struct InsightsView: View {
         let series = aggregator.sleepHoursByDay(chartEntities, childID: selectedChildID, period: period)
         let total = series.reduce(0) { $0 + $1.hours }
         let hasData = total > 0
-        return ChartCard(title: String(localized: "Sleep"), icon: .sleep,
+        let title = String(localized: "Sleep")
+        return ChartCard(title: title, icon: .sleep,
                          summary: hasData ? String(localized: "Avg \(oneDecimal(total / Double(series.count)))h / day") : nil) {
             if hasData {
                 Chart(series) { day in
@@ -157,7 +158,7 @@ struct InsightsView: View {
                 .modifier(DayAxis(period: period))
                 .frame(height: chartHeight)
                 .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: EntityFormatting.spokenDuration($0.hours * 3600)) },
-                                            identifier: "sleep"))
+                                            title: title, identifier: "sleep"))
             } else {
                 emptyChart(String(localized: "No sleep logged"))
             }
@@ -188,7 +189,7 @@ struct InsightsView: View {
                     .modifier(DayAxis(period: period))
                     .frame(height: chartHeight)
                     .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: String(localized: "\($0.count) feedings")) },
-                                                identifier: "feeding-count"))
+                                                title: String(localized: "Feeding count"), identifier: "feeding-count"))
 
                     if hasAmounts {
                         Divider().overlay(BBColor.divider)
@@ -206,7 +207,7 @@ struct InsightsView: View {
                         .modifier(DayAxis(period: period))
                         .frame(height: chartHeight * 0.8)
                         .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: "\(TrendValue.amount($0.totalAmount)) mL") },
-                                                    identifier: "feeding-amount"))
+                                                    title: String(localized: "Feeding amount"), identifier: "feeding-amount"))
                     }
                 }
             } else {
@@ -234,7 +235,8 @@ struct InsightsView: View {
             [DiaperPoint(day: $0.day, kind: String(localized: "Wet"), count: $0.wet),
              DiaperPoint(day: $0.day, kind: String(localized: "Solid"), count: $0.solid)]
         }
-        return ChartCard(title: String(localized: "Diapers"), icon: .change,
+        let title = String(localized: "Diapers")
+        return ChartCard(title: title, icon: .change,
                          summary: hasData ? String(localized: "\(totalWet) wet · \(totalSolid) solid") : nil) {
             if hasData {
                 Chart(points) { point in
@@ -254,7 +256,7 @@ struct InsightsView: View {
                 .chartLegend(position: .bottom, spacing: 8)
                 .frame(height: chartHeight)
                 .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: String(localized: "\($0.wet) wet · \($0.solid) solid")) },
-                                            identifier: "diapers"))
+                                            title: title, identifier: "diapers"))
             } else {
                 emptyChart(String(localized: "No diaper changes logged"))
             }
@@ -267,7 +269,8 @@ struct InsightsView: View {
         let series = aggregator.tummyTimeMinutesByDay(chartEntities, childID: selectedChildID, period: period)
         let total = series.reduce(0) { $0 + $1.minutes }
         let hasData = total > 0
-        return ChartCard(title: String(localized: "Tummy Time"), icon: .tummyTime,
+        let title = String(localized: "Tummy Time")
+        return ChartCard(title: title, icon: .tummyTime,
                          summary: hasData ? String(localized: "Avg \(Int(total / Double(series.count))) min / day") : nil) {
             if hasData {
                 Chart(series) { day in
@@ -283,7 +286,7 @@ struct InsightsView: View {
                 .modifier(DayAxis(period: period))
                 .frame(height: chartHeight)
                 .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: EntityFormatting.spokenDuration($0.minutes * 60)) },
-                                            identifier: "tummy"))
+                                            title: title, identifier: "tummy"))
             } else {
                 emptyChart(String(localized: "No tummy time logged"))
             }
@@ -314,7 +317,7 @@ struct InsightsView: View {
                     .modifier(DayAxis(period: period))
                     .frame(height: chartHeight)
                     .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: "\(TrendValue.amount($0.totalAmount)) mL") },
-                                                identifier: "pumping-amount"))
+                                                title: String(localized: "Pumping amount"), identifier: "pumping-amount"))
 
                     Divider().overlay(BBColor.divider)
                     Text("Sessions")
@@ -332,7 +335,7 @@ struct InsightsView: View {
                     .modifier(DayAxis(period: period))
                     .frame(height: chartHeight * 0.8)
                     .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: String(localized: "\($0.count) sessions")) },
-                                                identifier: "pumping-count"))
+                                                title: String(localized: "Pumping sessions"), identifier: "pumping-count"))
                 }
             } else {
                 emptyChart(String(localized: "No pumping logged"))
@@ -351,14 +354,18 @@ struct InsightsView: View {
         let readings = aggregator.temperatures(chartEntities, childID: selectedChildID,
                                                period: period, unit: unit, now: now)
         let doses = aggregator.doses(chartEntities, childID: selectedChildID, period: period, now: now)
+        let times = readings.map(\.time) + doses.map(\.timestamp)
+        let singleInstantDomain = ChartAggregator.temperatureDomainForSingleInstant(times)
+        let showsDates = spansDays(times)
         let peak = readings.max { $0.value < $1.value }
-        return ChartCard(title: String(localized: "Temperature"), icon: .temperature,
+        let title = String(localized: "Temperature")
+        return ChartCard(title: title, icon: .temperature,
                          summary: peak.map { String(localized: "Peak \(unit.format($0.value))") }) {
             if readings.isEmpty {
                 emptyChart(String(localized: "No temperatures logged"))
             } else {
                 VStack(alignment: .leading, spacing: 14) {
-                    Chart {
+                    let chart = Chart {
                         ForEach(doses, id: \.localID) { dose in
                             RuleMark(x: .value("Dose", dose.timestamp))
                                 .lineStyle(StrokeStyle(lineWidth: 1.5))
@@ -387,24 +394,31 @@ struct InsightsView: View {
                     // Charts would otherwise anchor the axis at 0 and flatten a fever into a
                     // straight line. The margins are the sick card's, so both read the same shape.
                     .chartYScale(domain: temperatureDomain(readings))
-                    // No x scale of its own. The marks carry their own times and the period control
-                    // decides what's included, so a spell of hours fills the card as a fortnight
-                    // does. The labels follow the same way, clock times while it all fits in a day
-                    // and a half. Charts' own date labels carry both and clip to "Sep 22…".
+                    // Use clock times for a spell of up to a day and a half. Charts' default
+                    // date labels include both the date and time and can clip to "Sep 22…".
                     .chartXAxis {
-                        AxisMarks(values: .automatic(desiredCount: 4)) { value in
+                        AxisMarks(values: singleInstantDomain == nil ? .automatic(desiredCount: 4) : .stride(by: .hour)) { value in
                             AxisTick()
                             AxisValueLabel {
                                 if let date = value.as(Date.self) {
-                                    Text(date.formatted(spansDays(readings, doses)
+                                    Text(date.formatted(showsDates
                                         ? .dateTime.month(.abbreviated).day() : .dateTime.hour()))
                                 }
                             }
                         }
                     }
+                    Group {
+                        // Let the marks define the scale unless they all fall at one instant.
+                        // This keeps a spell of hours filling the card as a fortnight does.
+                        if let singleInstantDomain {
+                            chart.chartXScale(domain: singleInstantDomain)
+                        } else {
+                            chart
+                        }
+                    }
                     .frame(height: chartHeight)
                     .modifier(ChartValueDetails(values: readings.map { TrendValue(date: $0.time, text: "\(TrendValue.amount($0.value)) \(unit.symbol)", recordID: $0.entity.localID) },
-                                                identifier: "temperature", daily: false))
+                                                title: title, identifier: "temperature", daily: false))
 
                     Text("Fever line at \(unit.format(feverLine))")
                         .font(.caption).foregroundStyle(.secondary)
@@ -443,8 +457,7 @@ struct InsightsView: View {
     }
 
     /// Whether the marks reach over more than a day and a half, and so want dates on the x axis.
-    private func spansDays(_ readings: [SickMode.Reading], _ doses: [LocalEntity]) -> Bool {
-        let times = readings.map(\.time) + doses.map(\.timestamp)
+    private func spansDays(_ times: [Date]) -> Bool {
         guard let first = times.min(), let last = times.max() else { return false }
         return last.timeIntervalSince(first) > 36 * 3600
     }

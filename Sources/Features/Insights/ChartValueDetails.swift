@@ -24,6 +24,7 @@ struct TrendValue: Identifiable, Equatable {
 /// are offered as a list for VoiceOver and for days whose bars are too small to target.
 struct ChartValueDetails: ViewModifier {
     let values: [TrendValue]
+    let title: String
     let identifier: String
     var daily = true
     @State private var selected: TrendValue?
@@ -35,16 +36,23 @@ struct ChartValueDetails: ViewModifier {
                 .accessibilityIdentifier("\(identifier)-chart")
                 .chartOverlay { proxy in
                     GeometryReader { geometry in
-                        Color.clear.contentShape(Rectangle())
+                        if let anchor = proxy.plotFrame {
+                            let plot = geometry[anchor]
+                            ZStack {
+                                Color.clear
+                                if let selected {
+                                    highlight(at: selected.date, proxy: proxy, plot: plot)
+                                }
+                            }
+                            .contentShape(Rectangle())
                             .gesture(SpatialTapGesture().onEnded { tap in
-                                guard let anchor = proxy.plotFrame else { return }
-                                let plot = geometry[anchor]
                                 guard plot.contains(tap.location),
                                       let date: Date = proxy.value(atX: tap.location.x - plot.minX) else { return }
                                 selected = TrendValue.selected(at: date, in: values, daily: daily)
                             })
-                            .accessibilityHidden(true)
+                        }
                     }
+                    .accessibilityHidden(true)
                 }
             if let selected {
                 VStack(alignment: .leading, spacing: 3) {
@@ -68,12 +76,33 @@ struct ChartValueDetails: ViewModifier {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                .navigationTitle("Chart values")
+                .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { showingValues = false }
                 } }
             }
+        }
+    }
+
+    @ViewBuilder private func highlight(at date: Date, proxy: ChartProxy, plot: CGRect) -> some View {
+        if daily {
+            // Use calendar boundaries so the band still spans one bar on a clock-change day.
+            if let day = Calendar.current.dateInterval(of: .day, for: date),
+               let start = proxy.position(forX: day.start),
+               let end = proxy.position(forX: day.end) {
+                let left = max(0, min(start, end))
+                let right = min(plot.width, max(start, end))
+                if left < right {
+                    Rectangle().fill(BBColor.brandAccent.opacity(0.15))
+                        .frame(width: right - left, height: plot.height)
+                        .position(x: plot.minX + (left + right) / 2, y: plot.midY)
+                }
+            }
+        } else if let x = proxy.position(forX: date), (0...plot.width).contains(x) {
+            Rectangle().fill(BBColor.brandAccent)
+                .frame(width: 1, height: plot.height)
+                .position(x: plot.minX + x, y: plot.midY)
         }
     }
 
