@@ -49,18 +49,29 @@ final class DayRolloverTests: UITestCase {
         return tile.waitForExistence(timeout: 10) ? tile.label : "missing"
     }
 
-    /// Left open across midnight, Home moves to the new day: the date and the Today tiles.
-    /// (Latest's "3 minutes ago" can't be read here; `EventRowAgeTests` covers it.)
+    /// Latest's diaper row once its time carries "Yesterday", read from its accessibility label.
+    /// Demo data logs that diaper 45 minutes before launch, so it is from before midnight.
+    private var latestFromYesterday: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "label BEGINSWITH %@ AND label CONTAINS %@", "Diaper Change", "Yesterday, ")).firstMatch
+    }
+
+    /// Left open across midnight, Home moves to the new day: the date, the Today tiles, and
+    /// Latest's times, which say Yesterday. (Latest's "3 minutes ago" can't be read here;
+    /// `EventRowAgeTests` covers it.)
     func testHomeTurnsOverAtMidnightWhileOpen() {
         launchBeforeMidnight()
         let before = midnight.addingTimeInterval(-60)
         XCTAssertTrue(app.staticTexts[dayHeader(before)].waitForExistence(timeout: 15))
         XCTAssertNotEqual(feedingsToday, "Feedings, 0", "demo data has feedings before midnight")
+        XCTAssertFalse(latestFromYesterday.exists, "the diaper is from today before midnight")
 
         waitPastMidnight()
         XCTAssertTrue(app.staticTexts[dayHeader(midnight)].waitForExistence(timeout: 5),
                       "Home still shows \(dayHeader(before)) after midnight")
         XCTAssertEqual(feedingsToday, "Feedings, 0", "yesterday's feedings still count as today")
+        XCTAssertTrue(latestFromYesterday.waitForExistence(timeout: 5),
+                      "Latest still shows last evening's times as today's")
     }
 
     /// The Timeline's day headers move too: what was Today reads Yesterday.

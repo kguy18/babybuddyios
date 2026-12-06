@@ -54,3 +54,27 @@ final class EventRowAgeTests: XCTestCase {
         XCTAssertTrue(later.contains("8"), later)
     }
 }
+
+/// Latest has no day headers, so a time from before midnight carries its day.
+final class DayAndTimeTests: XCTestCase {
+    private let calendar = Calendar.current
+    private var now: Date { calendar.date(bySettingHour: 0, minute: 5, second: 0, of: Date(timeIntervalSince1970: 1_800_000_000))! }
+
+    private func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
+
+    func testTodayIsJustTheTime() {
+        let event = now.addingTimeInterval(-60)
+        XCTAssertEqual(EntityFormatting.dayAndTime(event, now: now), time(event))
+    }
+
+    func testLastNightSaysYesterday() {
+        let event = now.addingTimeInterval(-10 * 60)
+        XCTAssertEqual(EntityFormatting.dayAndTime(event, now: now), "Yesterday, \(time(event))")
+    }
+
+    func testOlderSaysTheDate() {
+        let event = calendar.date(byAdding: .day, value: -3, to: now)!
+        let day = event.formatted(.dateTime.month(.abbreviated).day())
+        XCTAssertEqual(EntityFormatting.dayAndTime(event, now: now), "\(day), \(time(event))")
+    }
+}
