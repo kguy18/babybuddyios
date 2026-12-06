@@ -8,7 +8,7 @@ struct QuickLogReceipt: Codable, Equatable {
     let entityID: UUID
     let childID: Int
     let savedAt: Date
-    var expiresAt: Date { savedAt.addingTimeInterval(120) }
+    var expiresAt: Date { savedAt.addingTimeInterval(45) }
 }
 
 enum QuickLogFeedback {
