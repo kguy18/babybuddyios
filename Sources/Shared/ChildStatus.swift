@@ -25,10 +25,9 @@ struct ChildStatus: Equatable {
         feeding: .empty(.feeding), sleep: .empty(.sleep), change: .empty(.change),
         runningTimer: nil)
 
-    static func compute(from entities: [LocalEntity], childID: Int?, now: Date = .now) -> ChildStatus {
+    static func compute(from entities: [LocalEntity], childID: Int?, now: Date = .now, calendar: Calendar = .current) -> ChildStatus {
         guard let childID else { return .unavailable }
 
-        let calendar = Calendar.current
         let childRecord = entities.first { $0.kind == .child && $0.serverID == childID }
         // This child's own events (the denormalized `childID` is the FK), ignoring records queued
         // for deletion — the same visibility rule the Dashboard/timeline use.
@@ -135,5 +134,99 @@ struct KindStatus: Equatable {
         case .change: return String(localized: "Changed")
         default: return kind.displayName
         }
+    }
+}
+
+/// Pure timeline schedule for `StatusWidget`. Pre-generates 1-minute entries over a 60-minute
+/// horizon so static ages (`compactAge`) and the freshness stamp keep advancing without consuming
+/// extra WidgetKit reload budget, handles midnight rollover for `todayCount`, clears expired
+/// forecasts at their exact expiry, and caps the reload policy at 30 minutes to avoid throttling.
+struct StatusTimelinePlan: Equatable {
+    struct Step: Equatable {
+        let date: Date
+        let status: ChildStatus
+        let forecast: ForecastSnapshot?
+    }
+
+    /// How often WidgetKit is asked to wake the provider (~48/day, within iOS daily budget).
+    static let reloadInterval: TimeInterval = 30 * 60
+    /// How far ahead to pre-generate minute-by-minute entries in case iOS delays the next reload.
+    static let horizon: TimeInterval = 60 * 60
+    static let stepInterval: TimeInterval = 60
+
+    let steps: [Step]
+    let reloadAfter: Date
+
+    static func build(
+        entities: [LocalEntity],
+        childID: Int?,
+        lastSync: Date?,
+        forecast: ForecastSnapshot?,
+        now: Date = .now,
+        calendar: Calendar = .current,
+        needsMinuteTicks: Bool = true
+    ) -> StatusTimelinePlan {
+        let reloadAfter = now.addingTimeInterval(reloadInterval)
+        let currentStatus = ChildStatus.compute(from: entities, childID: childID, now: now, calendar: calendar)
+        guard currentStatus.hasChild else {
+            return StatusTimelinePlan(
+                steps: [Step(date: now, status: currentStatus, forecast: nil)],
+                reloadAfter: reloadAfter)
+        }
+
+        let end = now.addingTimeInterval(horizon)
+        let nextMidnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+        let forecastExpiry = forecastHardExpiry(forecast: forecast, lastSync: lastSync)
+
+        var dates: Set<Date> = [now]
+        if needsMinuteTicks {
+            let stepCount = Int(horizon / stepInterval)
+            for i in 1...stepCount {
+                dates.insert(now.addingTimeInterval(TimeInterval(i) * stepInterval))
+            }
+        }
+        if let nextMidnight, nextMidnight > now, nextMidnight <= end {
+            dates.insert(nextMidnight)
+        }
+        if let forecastExpiry, forecastExpiry > now, forecastExpiry <= end {
+            dates.insert(forecastExpiry)
+        }
+
+        let afterMidnightStatus: ChildStatus? = if let nextMidnight, nextMidnight <= end {
+            ChildStatus.compute(from: entities, childID: childID, now: nextMidnight, calendar: calendar)
+        } else {
+            nil
+        }
+
+        let steps = dates.sorted().map { date -> Step in
+            let status: ChildStatus
+            if let nextMidnight, let afterMidnightStatus, date >= nextMidnight {
+                status = afterMidnightStatus
+            } else {
+                status = currentStatus
+            }
+            let activeForecast: ForecastSnapshot?
+            if let forecast, let forecastExpiry, date < forecastExpiry {
+                activeForecast = forecast
+            } else {
+                activeForecast = nil
+            }
+            return Step(date: date, status: status, forecast: activeForecast)
+        }
+
+        return StatusTimelinePlan(steps: steps, reloadAfter: reloadAfter)
+    }
+
+    /// When the displayed forecast estimate (`ready.first`) actually becomes invalid: its window
+    /// ends or the cached sync ages past `ForecastEngine.maximumCacheAge`. Unlike
+    /// `ForecastSnapshot.expires(lastSync:)`, this does not impose a 15-minute cap that would
+    /// hide still-valid estimates or force excessive WidgetKit reloads.
+    private static func forecastHardExpiry(forecast: ForecastSnapshot?, lastSync: Date?) -> Date? {
+        guard let displayed = forecast?.ready.first else { return nil }
+        let deadlines = [
+            displayed.window.end,
+            lastSync?.addingTimeInterval(ForecastEngine.maximumCacheAge),
+        ].compactMap { $0 }
+        return deadlines.min()
     }
 }

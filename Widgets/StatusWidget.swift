@@ -38,18 +38,28 @@ struct StatusProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<StatusEntry>) -> Void) {
-        // Relative times refresh themselves via `Text(_, style: .relative)`; the counts are
-        // computed here, so ask WidgetKit to refresh in ~30 min to keep them (and the midnight
-        // rollover) current. The app also reloads timelines whenever it writes a record.
-        let entry = Self.currentEntry()
-        guard entry.forecast != nil else {
-            completion(Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(30 * 60))))
+        // Home Screen families render static ages (`compactAge`) and/or `freshnessStamp`, so
+        // pre-generate 1-minute entries over a 60-minute horizon while asking WidgetKit to wake
+        // the provider every 30 minutes. Lock Screen accessories use live `Text(_, style: .relative)`
+        // and omit the freshness stamp and forecast, so they only need `now` plus midnight rollover.
+        let now = Date.now
+        guard let inputs = Self.loadInputs(now: now) else {
+            let entry = StatusEntry(date: now, status: .unavailable, lastSync: SharedDefaults.lastSyncDate)
+            completion(Timeline(entries: [entry], policy: .after(now.addingTimeInterval(StatusTimelinePlan.reloadInterval))))
             return
         }
-        let next = entry.forecast!.expires(lastSync: entry.lastSync)
-        // An explicit entry removes the estimate even if WidgetKit delays the next provider run.
-        let expired = StatusEntry(date: next, status: entry.status, lastSync: entry.lastSync)
-        completion(Timeline(entries: [entry, expired], policy: .after(next)))
+        let needsMinuteTicks = context.family == .systemSmall || context.family == .systemMedium
+        let plan = StatusTimelinePlan.build(
+            entities: inputs.entities,
+            childID: inputs.childID,
+            lastSync: inputs.lastSync,
+            forecast: needsMinuteTicks ? inputs.forecast : nil,
+            now: now,
+            needsMinuteTicks: needsMinuteTicks)
+        let entries = plan.steps.map {
+            StatusEntry(date: $0.date, status: $0.status, lastSync: inputs.lastSync, forecast: $0.forecast)
+        }
+        completion(Timeline(entries: entries, policy: .after(plan.reloadAfter)))
     }
 
     /// Status of the selected child from the shared store, or `.unavailable` if none/no store.
@@ -59,17 +69,36 @@ struct StatusProvider: TimelineProvider {
 
     static func currentEntry() -> StatusEntry {
         let now = Date.now
+        guard let inputs = loadInputs(now: now) else {
+            return StatusEntry(date: now, status: .unavailable, lastSync: SharedDefaults.lastSyncDate)
+        }
+        return StatusEntry(
+            date: now,
+            status: ChildStatus.compute(from: inputs.entities, childID: inputs.childID, now: now),
+            lastSync: inputs.lastSync,
+            forecast: inputs.forecast)
+    }
+
+    private struct LoadedInputs {
+        let entities: [LocalEntity]
+        let childID: Int?
+        let lastSync: Date?
+        let forecast: ForecastSnapshot?
+    }
+
+    private static func loadInputs(now: Date) -> LoadedInputs? {
         guard let container = try? ModelContainer(
             for: LocalStore.schema,
             configurations: ModelConfiguration(schema: LocalStore.schema, url: LocalStore.storeURL))
-        else { return StatusEntry(date: now, status: .unavailable) }
+        else { return nil }
         let context = ModelContext(container)
-        let child = SharedDefaults.selectedChildID
-        let entities = child.flatMap { try? context.fetch(ChildStatus.fetchDescriptor(childID: $0)) } ?? []
-        let forecast = ForecastPreferences.shows(ForecastPreferences.widgetKey) ? child.map {
-            ForecastCache.snapshot(entities, childID: $0, lastSync: SharedDefaults.lastSyncDate, now: now)
+        let childID = SharedDefaults.selectedChildID
+        let lastSync = SharedDefaults.lastSyncDate
+        let entities = childID.flatMap { try? context.fetch(ChildStatus.fetchDescriptor(childID: $0)) } ?? []
+        let forecast = ForecastPreferences.shows(ForecastPreferences.widgetKey) ? childID.map {
+            ForecastCache.snapshot(entities, childID: $0, lastSync: lastSync, now: now)
         } : nil
-        return StatusEntry(date: now, status: ChildStatus.compute(from: entities, childID: child, now: now), forecast: forecast)
+        return LoadedInputs(entities: entities, childID: childID, lastSync: lastSync, forecast: forecast)
     }
 }
 

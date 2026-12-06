@@ -214,3 +214,174 @@ final class CompletedActivityStatusTests: XCTestCase {
         XCTAssertEqual(result.sleep.last!, invalid.timestamp)
     }
 }
+
+@MainActor
+final class StatusTimelinePlanTests: XCTestCase {
+    private func entity(_ kind: EntityKind, child: Int = 1, start: Date, end: Date? = nil) -> LocalEntity {
+        var payload: [String: Any] = ["child": child, kind.timeField: APIDate.isoDateTime.string(from: start)]
+        if let end { payload["end"] = APIDate.isoDateTime.string(from: end) }
+        return LocalEntity(kind: kind, serverID: nil, childID: child, timestamp: start,
+                           payload: try! JSONSerialization.data(withJSONObject: payload), syncState: .synced)
+    }
+
+    private func readyForecast(generatedAt: Date, windowEnd: Date) -> ForecastSnapshot {
+        let estimate = ForecastEstimate(
+            kind: .feeding,
+            window: ForecastWindow(start: generatedAt.addingTimeInterval(60), end: windowEnd),
+            anchor: generatedAt.addingTimeInterval(-3600),
+            observations: [10_800, 10_800, 10_800, 10_800],
+            distinctDays: 4,
+            medianSeconds: 10_800)
+        return ForecastSnapshot(
+            generatedAt: generatedAt,
+            cues: [ForecastCue(kind: .feeding, state: .ready, estimate: estimate)])
+    }
+
+    func testNoChildEmitsSingleEntryWithStandardReloadInterval() {
+        let now = Date(timeIntervalSince1970: 1_720_000_000)
+        let plan = StatusTimelinePlan.build(entities: [], childID: nil, lastSync: now, forecast: nil, now: now)
+        XCTAssertEqual(plan.steps.count, 1)
+        XCTAssertEqual(plan.steps.first?.date, now)
+        XCTAssertEqual(plan.reloadAfter, now.addingTimeInterval(StatusTimelinePlan.reloadInterval))
+    }
+
+    func testPreGeneratesMinuteEntriesAcrossHorizon() {
+        let calendar = Calendar.current
+        let now = calendar.startOfDay(for: Date()).addingTimeInterval(12 * 3600)
+        let feed = entity(.feeding, start: now.addingTimeInterval(-1200), end: now.addingTimeInterval(-600))
+        let plan = StatusTimelinePlan.build(entities: [feed], childID: 1, lastSync: now, forecast: nil, now: now, calendar: calendar)
+
+        XCTAssertEqual(plan.steps.count, 61)
+        XCTAssertEqual(plan.steps.first?.date, now)
+        XCTAssertEqual(plan.steps.last?.date, now.addingTimeInterval(StatusTimelinePlan.horizon))
+        XCTAssertEqual(plan.reloadAfter, now.addingTimeInterval(StatusTimelinePlan.reloadInterval))
+        // Compact age advances across pre-generated entries without needing a provider reload.
+        let firstAge = ChildStatus.compactAge(from: feed.startEndDates.end!, to: plan.steps[0].date)
+        let laterAge = ChildStatus.compactAge(from: feed.startEndDates.end!, to: plan.steps[15].date)
+        XCTAssertEqual(firstAge, "10m")
+        XCTAssertEqual(laterAge, "25m")
+    }
+
+    func testMidnightRolloverResetsTodayCountsAtMidnight() {
+        let calendar = Calendar.current
+        let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date()))!
+        let now = midnight.addingTimeInterval(-10 * 60 - 30) // 23:49:30
+        let feed = entity(.feeding, start: now.addingTimeInterval(-3600), end: now.addingTimeInterval(-3000))
+        let plan = StatusTimelinePlan.build(entities: [feed], childID: 1, lastSync: now, forecast: nil, now: now, calendar: calendar)
+
+        let beforeMidnight = plan.steps.filter { $0.date < midnight }
+        let atAndAfterMidnight = plan.steps.filter { $0.date >= midnight }
+        XCTAssertFalse(beforeMidnight.isEmpty)
+        XCTAssertFalse(atAndAfterMidnight.isEmpty)
+        XCTAssertTrue(atAndAfterMidnight.contains { $0.date == midnight })
+        XCTAssertTrue(beforeMidnight.allSatisfy { $0.status.feeding.todayCount == 1 })
+        XCTAssertTrue(atAndAfterMidnight.allSatisfy { $0.status.feeding.todayCount == 0 })
+    }
+
+    func testForecastClearsAtWindowEndWithoutShorteningReloadPolicy() {
+        let calendar = Calendar.current
+        let now = calendar.startOfDay(for: Date()).addingTimeInterval(12 * 3600)
+        let windowEnd = now.addingTimeInterval(12 * 60 + 30)
+        let forecast = readyForecast(generatedAt: now, windowEnd: windowEnd)
+        let plan = StatusTimelinePlan.build(entities: [], childID: 1, lastSync: now, forecast: forecast, now: now, calendar: calendar)
+
+        // Reload policy stays at 30 minutes rather than throttling at <= 15 minutes.
+        XCTAssertEqual(plan.reloadAfter, now.addingTimeInterval(StatusTimelinePlan.reloadInterval))
+        let before = plan.steps.filter { $0.date < windowEnd }
+        let atAndAfter = plan.steps.filter { $0.date >= windowEnd }
+        XCTAssertTrue(atAndAfter.contains { $0.date == windowEnd })
+        XCTAssertTrue(before.allSatisfy { $0.forecast == forecast })
+        XCTAssertTrue(atAndAfter.allSatisfy { $0.forecast == nil })
+    }
+
+    func testForecastStaysVisiblePastFifteenMinutesUntilCacheAgeOrWindowEnd() {
+        let calendar = Calendar.current
+        let now = calendar.startOfDay(for: Date()).addingTimeInterval(12 * 3600)
+        let lastSync = now.addingTimeInterval(-95 * 60) // cache expires in 25 min (2h max age)
+        let cacheExpiry = lastSync.addingTimeInterval(ForecastEngine.maximumCacheAge)
+        let forecast = readyForecast(generatedAt: now, windowEnd: now.addingTimeInterval(50 * 60))
+        let plan = StatusTimelinePlan.build(entities: [], childID: 1, lastSync: lastSync, forecast: forecast, now: now, calendar: calendar)
+
+        let at20Min = plan.steps.first { $0.date == now.addingTimeInterval(20 * 60) }
+        let atExpiry = plan.steps.first { $0.date == cacheExpiry }
+        XCTAssertEqual(at20Min?.forecast, forecast)
+        XCTAssertNotNil(atExpiry)
+        XCTAssertNil(atExpiry?.forecast)
+    }
+
+    func testCustomCalendarMidnightRolloverMatchesTodayCount() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let midnight = utc.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 0, minute: 0, second: 0))!
+        let now = midnight.addingTimeInterval(-10 * 60)
+        let feed = entity(.feeding, start: now.addingTimeInterval(-1800), end: now.addingTimeInterval(-1200))
+        let plan = StatusTimelinePlan.build(entities: [feed], childID: 1, lastSync: now, forecast: nil, now: now, calendar: utc)
+
+        let before = plan.steps.first { $0.date == now }
+        let atMidnight = plan.steps.first { $0.date == midnight }
+        XCTAssertEqual(before?.status.feeding.todayCount, 1)
+        XCTAssertEqual(atMidnight?.status.feeding.todayCount, 0)
+    }
+
+    func testDisplayedForecastIsNotHiddenByEarlierSecondaryCue() {
+        let calendar = Calendar.current
+        let now = calendar.startOfDay(for: Date()).addingTimeInterval(12 * 3600)
+        let feedEnd = now.addingTimeInterval(40 * 60)
+        let changeEnd = now.addingTimeInterval(10 * 60)
+        let feedEstimate = ForecastEstimate(
+            kind: .feeding,
+            window: ForecastWindow(start: now.addingTimeInterval(60), end: feedEnd),
+            anchor: now.addingTimeInterval(-3600),
+            observations: [10_800, 10_800, 10_800, 10_800],
+            distinctDays: 4,
+            medianSeconds: 10_800)
+        let changeEstimate = ForecastEstimate(
+            kind: .change,
+            window: ForecastWindow(start: now.addingTimeInterval(60), end: changeEnd),
+            anchor: now.addingTimeInterval(-3600),
+            observations: [7_200, 7_200, 7_200, 7_200],
+            distinctDays: 4,
+            medianSeconds: 7_200)
+        let forecast = ForecastSnapshot(
+            generatedAt: now,
+            cues: [
+                ForecastCue(kind: .feeding, state: .ready, estimate: feedEstimate),
+                ForecastCue(kind: .change, state: .ready, estimate: changeEstimate),
+            ])
+        let plan = StatusTimelinePlan.build(entities: [], childID: 1, lastSync: now, forecast: forecast, now: now, calendar: calendar)
+
+        let at20Min = plan.steps.first { $0.date == now.addingTimeInterval(20 * 60) }
+        let atFeedEnd = plan.steps.first { $0.date == feedEnd }
+        XCTAssertEqual(at20Min?.forecast, forecast)
+        XCTAssertNil(atFeedEnd?.forecast)
+    }
+
+    func testAccessoryModeOmitsMinuteTicksButKeepsMidnightRollover() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let midday = utc.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 12, minute: 0, second: 0))!
+        let middayPlan = StatusTimelinePlan.build(
+            entities: [], childID: 1, lastSync: midday, forecast: nil, now: midday, calendar: utc, needsMinuteTicks: false)
+        XCTAssertEqual(middayPlan.steps.map(\.date), [midday])
+
+        let midnight = utc.date(from: DateComponents(year: 2026, month: 6, day: 16, hour: 0, minute: 0, second: 0))!
+        let nearMidnight = midnight.addingTimeInterval(-15 * 60)
+        let feed = entity(.feeding, start: nearMidnight.addingTimeInterval(-600), end: nearMidnight.addingTimeInterval(-300))
+        let midnightPlan = StatusTimelinePlan.build(
+            entities: [feed], childID: 1, lastSync: nearMidnight, forecast: nil, now: nearMidnight, calendar: utc, needsMinuteTicks: false)
+        XCTAssertEqual(midnightPlan.steps.map(\.date), [nearMidnight, midnight])
+        XCTAssertEqual(midnightPlan.steps[0].status.feeding.todayCount, 1)
+        XCTAssertEqual(midnightPlan.steps[1].status.feeding.todayCount, 0)
+    }
+
+    func testUnauthenticatedPullDoesNotReloadWidgets() async {
+        let container = LocalStore.makeContainer(inMemory: true)
+        let session = AppSession(context: container.mainContext)
+        session.signOut(clearLocalData: false)
+        var reloadCount = 0
+        let engine = SyncEngine(session: session, context: container.mainContext, reloadWidgets: { reloadCount += 1 })
+        let changed = await engine.pullAll()
+        XCTAssertFalse(changed)
+        XCTAssertEqual(reloadCount, 0)
+    }
+}
