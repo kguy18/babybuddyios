@@ -75,7 +75,7 @@ final class FeedbackTests: UITestCase {
         openSendFeedback()
         tap(app.buttons.labeled("Get Help"))
         let sheet = expect(app.navigationBars["Get Help"])
-        expect(app.webViews.staticTexts["Stub widget: chat"])
+        expect(app.webViews.staticTexts["Stub widget: chat"], timeout: widgetTimeout)
         XCTAssertFalse(app.staticTexts["Sign in with your email so I can reply to you."].exists)
         XCTAssertFalse(sheet.buttons["Sign In"].exists)
         tap(sheet.buttons["Close"])
@@ -105,7 +105,7 @@ final class FeedbackTests: UITestCase {
         openSendFeedback()
         tap(app.buttons.labeled("Request a Feature"))
         let board = expect(app.navigationBars["Request a Feature"])
-        expect(app.webViews.staticTexts["Stub widget: new-post"])
+        expect(app.webViews.staticTexts["Stub widget: new-post"], timeout: widgetTimeout)
         tap(board.buttons["Sign In"])
         expect(app.staticTexts["Sign in with your email to post and vote."])
 
@@ -228,7 +228,7 @@ final class FeedbackTests: UITestCase {
 
         tap(app.buttons.labeled("Get Help"))
         let help = expect(app.navigationBars["Get Help"])
-        expect(app.buttons["Send Code"])
+        expect(app.buttons["Send Code"], timeout: widgetTimeout)
         revealSheetBar("Get Help")
         tap(help.buttons["Close"])
         expectGone(help)
@@ -292,6 +292,8 @@ extension UITestCase {
         openSendFeedback()
         tap(app.buttons.labeled("Get Help"))
         expect(app.navigationBars["Get Help"])
+        // The sign-in shows once WebKit has loaded the stub page, which can take over 10 s on CI's Duo.
+        expect(app.textFields["Email"], timeout: widgetTimeout)
     }
 
     func enterEmailAndSendCode() {
