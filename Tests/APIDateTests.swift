@@ -29,6 +29,37 @@ final class APIDateTests: XCTestCase {
         XCTAssertEqual(read, calendar.startOfDay(for: evening))
     }
 
+    func testRejectsGarbage() {
+        XCTAssertNil(APIDate.parse("not-a-date"))
+        XCTAssertNil(APIDate.parse(""))
+        XCTAssertNil(APIDate.parse("00:20:00"))
+        XCTAssertNil(APIDate.parse("2024/01/15"))
+        XCTAssertNil(APIDate.parse("formula"))
+    }
+
+    func testConcurrentParsingIsThreadSafe() async {
+        let samples = [
+            "2024-01-15T10:30:00-05:00",
+            "2024-01-15T10:30:00.123456Z",
+            "2024-01-15",
+            "not-a-date",
+        ]
+        await withTaskGroup(of: Int.self) { group in
+            for _ in 0..<8 {
+                group.addTask {
+                    var parsed = 0
+                    for _ in 0..<50 {
+                        for s in samples where APIDate.parse(s) != nil { parsed += 1 }
+                    }
+                    return parsed
+                }
+            }
+            for await count in group {
+                XCTAssertEqual(count, 150)
+            }
+        }
+    }
+
     func testFeedingDecodesFromServerJSON() throws {
         let json = """
         {"id": 5, "child": 1, "start": "2024-01-15T10:00:00-05:00",

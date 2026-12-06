@@ -980,7 +980,7 @@ struct SettingsView: View {
                   let image = UIImage(data: data) else { return }
             LocalRepository(context: context).enqueueImageUpload(
                 for: child, imageData: image.bbUploadJPEG() ?? data)
-            await sync.sync()
+            await sync.push()
         }
     }
 

@@ -21,60 +21,142 @@ actor SyncActor {
         let changed: Bool
     }
 
-    /// Pull every kind into the store.
-    func pullAll(config: ServerConfig, windowDays: Int) async -> PullOutcome {
-        let client = APIClient(config: config)
-        var changed = false
-        do {
-            try await pullTags(client: client)
-            if modelContext.hasChanges { try modelContext.save() }
-        } catch APIError.notFound {
-            // Tags endpoint absent on this server version — skip.
-            Analytics.serverEndpointMissing("tags")
-        } catch APIError.unauthorized {
-            return PullOutcome(error: Self.unauthorized, changed: changed)
-        } catch let error as APIError {
-            return Self.fail(error, endpoint: "tags", changed: changed)
-        } catch {
-            Analytics.error(network: "pull-unknown")
-            return PullOutcome(error: error.localizedDescription, changed: changed)
-        }
-        var serverError: APIError?   // last 5xx seen; surfaced only if *every* kind fails this way
-        var pulledAnyKind = false
-        for kind in EntityKind.allCases {
+    private enum PullJob {
+        case tags
+        case kind(EntityKind, windowStart: Date?, dateMax: Date?)
+    }
+
+    private enum PullFetchResult {
+        case tags(Result<[Data], Error>)
+        case kind(EntityKind, windowStart: Date?, Result<[Data], Error>)
+    }
+
+    private static func execute(_ job: PullJob, client: APIClient) async -> PullFetchResult {
+        switch job {
+        case .tags:
             do {
-                try await pull(kind: kind, client: client, windowDays: windowDays)
-                // Save only when the pull actually changed something: an unchanged kind's save
-                // would still fan out change notifications that re-run every observing @Query.
-                if modelContext.hasChanges {
-                    changed = true               // real insert/update/delete this kind
-                    try modelContext.save()      // commit per kind so the UI fills in progressively
-                }
-                pulledAnyKind = true
-            } catch APIError.notFound {
-                Analytics.serverEndpointMissing(kind.rawValue)
-                continue                      // endpoint absent on this server version
-            } catch APIError.unauthorized {
-                return PullOutcome(error: Self.unauthorized, changed: changed)
-            } catch let error as APIError where error.isServer {
-                // A 5xx on one kind is transient and must not abort the whole pull — skip this
-                // kind so the others still sync, and let the next sync retry it. Discard the
-                // failed kind's partial upserts so a half-pulled page never gets committed by the
-                // next kind's save. Only if *every* kind 5xxes (server broadly unhealthy) is the
-                // error surfaced, after the loop.
-                // Deliberately not reported per kind: a server that is down 5xxes every kind, so
-                // that would be one signal per kind per sync. Reported once below, if it turns out
-                // nothing synced at all.
-                modelContext.rollback()
-                serverError = error
-                continue
-            } catch let error as APIError {
-                return Self.fail(error, endpoint: kind.rawValue, changed: changed)
+                let records = try await client.listAllRaw(path: "tags", allowsUnpaginatedArray: true)
+                return .tags(.success(records))
             } catch {
-                Analytics.error(network: "pull-unknown")
-                return PullOutcome(error: error.localizedDescription, changed: changed)
+                return .tags(.failure(error))
+            }
+        case .kind(let kind, let windowStart, let dateMax):
+            do {
+                var query = ListQuery(ordering: "-\(kind.timeField)")
+                if let windowStart {
+                    query.timeParam = kind.rangeFilterParam
+                    query.timeMin = windowStart
+                }
+                if let dateMax {
+                    query.timeParam = kind.rangeFilterParam
+                    query.timeMax = dateMax
+                }
+                let records = try await client.listAllRaw(path: kind.path, query: query)
+                return .kind(kind, windowStart: windowStart, .success(records))
+            } catch {
+                return .kind(kind, windowStart: windowStart, .failure(error))
             }
         }
+    }
+
+    /// Pull every kind into the store using parallel HTTP requests and batch SwiftData merges.
+    func pullAll(config: ServerConfig, windowDays: Int, session: URLSession = .shared) async -> PullOutcome {
+        let client = APIClient(config: config, session: session)
+        let now = Date.now
+
+        var jobs: [PullJob] = [.tags]
+        for kind in EntityKind.allCases {
+            // Only high-volume event kinds are windowed; children, timers, and growth
+            // measurements are pulled in full (measurements expose no range filter on the API).
+            let windowStart = kind.isWindowed
+                ? Calendar.current.date(byAdding: .day, value: -windowDays, to: now)
+                : nil
+            jobs.append(.kind(kind, windowStart: windowStart, dateMax: nil))
+        }
+
+        var changed = false
+        var serverError: APIError?   // last 5xx seen; surfaced only if *every* kind fails this way
+        var pulledAnyKind = false
+
+        let earlyOutcome: PullOutcome? = await withTaskGroup(of: PullFetchResult.self) { group in
+            for job in jobs {
+                group.addTask { await Self.execute(job, client: client) }
+            }
+
+            for await result in group {
+                switch result {
+                case .tags(.success(let records)):
+                    do {
+                        mergeTags(records)
+                        if modelContext.hasChanges { try modelContext.save() }
+                    } catch {
+                        modelContext.rollback()
+                        Analytics.error(network: "pull-unknown")
+                        group.cancelAll()
+                        return PullOutcome(error: error.localizedDescription, changed: changed)
+                    }
+
+                case .tags(.failure(APIError.notFound)):
+                    Analytics.serverEndpointMissing("tags")
+
+                case .tags(.failure(APIError.unauthorized)):
+                    group.cancelAll()
+                    return PullOutcome(error: Self.unauthorized, changed: changed)
+
+                case .tags(.failure(let error as APIError)):
+                    group.cancelAll()
+                    return Self.fail(error, endpoint: "tags", changed: changed)
+
+                case .tags(.failure(let error)):
+                    Analytics.error(network: "pull-unknown")
+                    group.cancelAll()
+                    return PullOutcome(error: error.localizedDescription, changed: changed)
+
+                case .kind(let kind, let windowStart, .success(let records)):
+                    do {
+                        mergeKind(kind, records: records, windowStart: windowStart, reconcileDeletions: true)
+                        // Save only when the pull actually changed something: an unchanged kind's save
+                        // would still fan out change notifications that re-run every observing @Query.
+                        if modelContext.hasChanges {
+                            changed = true               // real insert/update/delete this kind
+                            try modelContext.save()      // commit per kind so the UI fills in progressively
+                        }
+                        pulledAnyKind = true
+                    } catch {
+                        modelContext.rollback()
+                        Analytics.error(network: "pull-unknown")
+                        group.cancelAll()
+                        return PullOutcome(error: error.localizedDescription, changed: changed)
+                    }
+
+                case .kind(let kind, _, .failure(APIError.notFound)):
+                    Analytics.serverEndpointMissing(kind.rawValue)
+
+                case .kind(_, _, .failure(APIError.unauthorized)):
+                    group.cancelAll()
+                    return PullOutcome(error: Self.unauthorized, changed: changed)
+
+                case .kind(_, _, .failure(let error as APIError)) where error.isServer:
+                    // A 5xx on one kind is transient and must not abort the whole pull — skip this
+                    // kind so the others still sync, and let the next sync retry it. Only if *every*
+                    // kind 5xxes (server broadly unhealthy) is the error surfaced, after the loop.
+                    serverError = error
+
+                case .kind(let kind, _, .failure(let error as APIError)):
+                    group.cancelAll()
+                    return Self.fail(error, endpoint: kind.rawValue, changed: changed)
+
+                case .kind(_, _, .failure(let error)):
+                    Analytics.error(network: "pull-unknown")
+                    group.cancelAll()
+                    return PullOutcome(error: error.localizedDescription, changed: changed)
+                }
+            }
+            return nil
+        }
+
+        if let earlyOutcome { return earlyOutcome }
+
         // Surface a server error only when nothing synced at all; a partial pull keeps its data.
         if !pulledAnyKind, let serverError {
             return Self.fail(serverError, endpoint: "all", changed: changed)
@@ -90,105 +172,118 @@ actor SyncActor {
         return PullOutcome(error: error.userMessage, changed: changed)
     }
 
-    /// Pull the server's global tag list into the cache for the picker's autocomplete.
-    /// Tags are low-volume and not child-scoped, so we pull all and reconcile deletions.
-    ///
-    /// The only caller that opts into an unpaginated bare-array response: some servers answer
-    /// `tags` that way, and because this list is small and un-windowed the whole collection
-    /// really does arrive in one body. See ``APIClient/splitPage(_:allowsUnpaginatedArray:)``.
-    private func pullTags(client: APIClient) async throws {
-        let records = try await client.listAllRaw(path: "tags", allowsUnpaginatedArray: true)
+    /// Merge the server's global tag list into the cache using a single upfront fetch.
+    private func mergeTags(_ records: [Data]) {
+        let cached = (try? modelContext.fetch(FetchDescriptor<CachedTag>())) ?? []
+        var existingByName: [String: CachedTag] = Dictionary(
+            cached.map { ($0.name, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         var names = Set<String>()
         for record in records {
             guard let dto = try? APICoders.decoder.decode(TagDTO.self, from: record) else { continue }
-            LocalStore.upsertTag(dto, in: modelContext)
+            LocalStore.upsertTag(dto, existingByName: &existingByName, in: modelContext)
             names.insert(dto.name)
         }
-        let cached = (try? modelContext.fetch(FetchDescriptor<CachedTag>())) ?? []
         for tag in cached where !names.contains(tag.name) {
             modelContext.delete(tag)
         }
     }
 
-    private func pull(kind: EntityKind, client: APIClient, windowDays: Int) async throws {
-        var query = ListQuery(ordering: "-\(kind.timeField)")
-        // Only high-volume event kinds are windowed; children, timers, and growth
-        // measurements are pulled in full (measurements expose no range filter on the API).
-        let windowStart = kind.isWindowed
-            ? Calendar.current.date(byAdding: .day, value: -windowDays, to: .now)
-            : nil
-        if let windowStart {
-            query.timeParam = kind.rangeFilterParam
-            query.timeMin = windowStart
-        }
+    /// Merge pulled records for one `EntityKind` using a single upfront fetch for both
+    /// upserts and optional deletion reconciliation (eliminates N+1 SwiftData lookups).
+    private func mergeKind(_ kind: EntityKind, records: [Data], windowStart: Date?,
+                           reconcileDeletions shouldReconcile: Bool) {
+        let kindRaw = kind.rawValue
+        let existingRows = (try? modelContext.fetch(FetchDescriptor<LocalEntity>(
+            predicate: #Predicate { $0.kindRaw == kindRaw && $0.serverID != nil }
+        ))) ?? []
+        var existingByServerID: [Int: LocalEntity] = Dictionary(
+            existingRows.compactMap { row in row.serverID.map { ($0, row) } },
+            uniquingKeysWith: { first, _ in first }
+        )
 
-        let records = try await client.listAllRaw(path: kind.path, query: query)
         var serverIDs = Set<Int>()
+        serverIDs.reserveCapacity(records.count)
         for record in records {
-            if let entity = LocalStore.upsertFromServer(record, kind: kind, in: modelContext),
-               let id = entity.serverID {
+            if let entity = LocalStore.upsertFromServer(
+                record, kind: kind, existingByServerID: &existingByServerID, in: modelContext
+            ), let id = entity.serverID {
                 serverIDs.insert(id)
             }
         }
-        reconcileDeletions(kind: kind, serverIDs: serverIDs, windowStart: windowStart)
+
+        if shouldReconcile {
+            for local in existingRows where Self.shouldPurge(
+                syncState: local.syncState, timestamp: local.timestamp, serverID: local.serverID,
+                serverIDs: serverIDs, windowStart: windowStart) {
+                modelContext.delete(local)
+            }
+        }
     }
 
     /// Pull a historic date window `[dateMin, dateMax]` across every windowed kind, merging
     /// the results into the cache for on-demand "load older" history. Unlike
-    /// ``pull(kind:client:windowDays:)`` this **only ever upserts and never reconciles
+    /// ``pullAll(config:windowDays:session:)`` this **only ever upserts and never reconciles
     /// deletions**, so records already cached — by this call, an earlier history page, or the
     /// rolling window — are never dropped. Returns `nil` on success, or an error message.
-    func pullOlderWindow(config: ServerConfig, dateMin: Date, dateMax: Date) async -> String? {
-        let client = APIClient(config: config)
+    func pullOlderWindow(config: ServerConfig, dateMin: Date, dateMax: Date,
+                         session: URLSession = .shared) async -> String? {
+        let client = APIClient(config: config, session: session)
+        let jobs: [PullJob] = EntityKind.allCases
+            .filter(\.isWindowed)
+            .map { .kind($0, windowStart: dateMin, dateMax: dateMax) }
+
         var serverError: String?     // last 5xx seen; surfaced only if *every* kind fails this way
         var pulledAnyKind = false
-        for kind in EntityKind.allCases where kind.isWindowed {
-            do {
-                var query = ListQuery(ordering: "-\(kind.timeField)")
-                query.timeParam = kind.rangeFilterParam
-                query.timeMin = dateMin
-                query.timeMax = dateMax
-                let records = try await client.listAllRaw(path: kind.path, query: query)
-                for record in records {
-                    LocalStore.upsertFromServer(record, kind: kind, in: modelContext)
-                }
-                if modelContext.hasChanges {
-                    try modelContext.save()   // commit per kind so the UI fills in progressively
-                }
-                pulledAnyKind = true
-            } catch APIError.notFound {
-                continue                       // endpoint absent on this server version
-            } catch APIError.unauthorized {
-                return Self.unauthorized
-            } catch let error as APIError where error.isServer {
-                // 5xx on one kind: skip it so the rest of the window still loads, and let a
-                // later "load older" retry it. Discard the failed kind's partial upserts.
-                modelContext.rollback()
-                serverError = error.userMessage
-                continue
-            } catch let error as APIError {
-                return error.userMessage
-            } catch {
-                return error.localizedDescription
+
+        let earlyError: String? = await withTaskGroup(of: PullFetchResult.self) { group in
+            for job in jobs {
+                group.addTask { await Self.execute(job, client: client) }
             }
+
+            for await result in group {
+                guard case .kind(let kind, _, let fetchResult) = result else { continue }
+                switch fetchResult {
+                case .success(let records):
+                    do {
+                        mergeKind(kind, records: records, windowStart: dateMin, reconcileDeletions: false)
+                        if modelContext.hasChanges {
+                            try modelContext.save()   // commit per kind so the UI fills in progressively
+                        }
+                        pulledAnyKind = true
+                    } catch {
+                        modelContext.rollback()
+                        group.cancelAll()
+                        return error.localizedDescription
+                    }
+
+                case .failure(APIError.notFound):
+                    continue
+
+                case .failure(APIError.unauthorized):
+                    group.cancelAll()
+                    return Self.unauthorized
+
+                case .failure(let error as APIError) where error.isServer:
+                    serverError = error.userMessage
+
+                case .failure(let error as APIError):
+                    group.cancelAll()
+                    return error.userMessage
+
+                case .failure(let error):
+                    group.cancelAll()
+                    return error.localizedDescription
+                }
+            }
+            return nil
         }
+
+        if let earlyError { return earlyError }
         // Fail the load only if nothing loaded at all; a partial window keeps what it fetched.
         if !pulledAnyKind, let serverError { return serverError }
         return nil
-    }
-
-    /// Remove synced local records the server no longer returns within the pulled window
-    /// (deleted elsewhere). Pending/conflicted records are never touched.
-    private func reconcileDeletions(kind: EntityKind, serverIDs: Set<Int>, windowStart: Date?) {
-        let kindRaw = kind.rawValue
-        let descriptor = FetchDescriptor<LocalEntity>(
-            predicate: #Predicate { $0.kindRaw == kindRaw && $0.serverID != nil })
-        guard let locals = try? modelContext.fetch(descriptor) else { return }
-        for local in locals where Self.shouldPurge(
-            syncState: local.syncState, timestamp: local.timestamp, serverID: local.serverID,
-            serverIDs: serverIDs, windowStart: windowStart) {
-            modelContext.delete(local)
-        }
     }
 
     /// Whether a cached record should be purged as a server-side deletion. Only *synced*
