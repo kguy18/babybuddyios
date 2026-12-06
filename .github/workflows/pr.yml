@@ -206,7 +206,7 @@ jobs:
           - shard: forecast
             classes: ActivityForecastUITests LiveActivityTests PortugueseLocalizationTests DashboardTests
           - shard: feedback
-            classes: FeedbackTests SickModeTests
+            classes: FeedbackTests SickModeTests DayRolloverTests
           - shard: timeline
             classes: DialogTests TimelineTests SyncTests
     steps:
@@ -402,7 +402,7 @@ jobs:
           - shard: settings
             classes: SettingsTests NotificationTests GermanLocalizationTests
           - shard: dialogs
-            classes: DialogTests SyncTests
+            classes: DialogTests SyncTests DayRolloverTests
           - shard: forecast
             classes: ActivityForecastUITests DashboardTests
           - shard: timers
