@@ -345,6 +345,20 @@ final class LoggingTests: UITestCase {
         XCTAssertFalse(element(labeled: "Warning. Overlaps").exists)
     }
 
+    func testFeedingMethodsFollowTheSelectedType() {
+        launch()
+        openEditor("Feeding")
+        expect(app.navigationBars["New Feeding"])
+        expect(app.buttons.labeled("Left Breast"))
+        tap(app.buttons["Formula"])
+        tap(app.buttons.labeled("Bottle"))
+        expect(app.buttons["Parent Fed"])
+        expect(app.buttons["Self Fed"])
+        for name in ["Left Breast", "Right Breast", "Both Breasts"] {
+            XCTAssertFalse(app.buttons.labeled(name).exists)
+        }
+    }
+
     func testFeedingTypeMenuAtTheLargestText() {
         launch(largestText: true)
         openEditor("Feeding")

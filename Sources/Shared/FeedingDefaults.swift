@@ -22,8 +22,9 @@ enum FeedingDefaults {
     static func choices(in defaults: UserDefaults = .standard) -> (type: FeedingType, method: FeedingMethod) {
         let mode = defaults.string(forKey: modeKey).flatMap(Mode.init(rawValue:)) ?? .app
         guard mode != .app else { return (.breastMilk, .leftBreast) }
-        return (defaults.string(forKey: typeKey).flatMap(FeedingType.init(rawValue:)) ?? .breastMilk,
-                defaults.string(forKey: methodKey).flatMap(FeedingMethod.init(rawValue:)) ?? .leftBreast)
+        let type = defaults.string(forKey: typeKey).flatMap(FeedingType.init(rawValue:)) ?? .breastMilk
+        let method = defaults.string(forKey: methodKey).flatMap(FeedingMethod.init(rawValue:)) ?? .leftBreast
+        return (type, method.allowedMethod(for: type))
     }
 
     /// Called only after saving a new feeding, including a converted timer, never on Cancel or edit.

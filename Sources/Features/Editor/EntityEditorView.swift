@@ -527,18 +527,32 @@ struct EntityEditorView: View {
             VStack(alignment: .leading, spacing: 16) {
                 fieldLabeled(String(localized: "Type")) {
                     if typeSize.isAccessibilitySize {
-                        menuField(options: FeedingType.allCases, selection: $feedingType) { $0.label }
+                        menuField(options: FeedingType.allCases, selection: feedingTypeSelection) { $0.label }
                     } else {
-                        BBSegmentedControl(selection: $feedingType,
+                        BBSegmentedControl(selection: feedingTypeSelection,
                                            options: FeedingType.allCases) { $0.shortLabel }
                     }
                 }
                 fieldLabeled(String(localized: "Method")) {
-                    menuField(options: FeedingMethod.allCases, selection: $feedingMethod) { $0.label }
+                    menuField(options: feedingMethodOptions, selection: $feedingMethod) { $0.label }
                 }
                 fieldLabeled(String(localized: "Amount")) { amountStepper }
             }
         }
+    }
+
+    private var feedingTypeSelection: Binding<FeedingType> {
+        Binding(get: { feedingType }, set: { type in
+            guard type != feedingType else { return }
+            feedingType = type
+            feedingMethod = feedingMethod.allowedMethod(for: type)
+        })
+    }
+
+    private var feedingMethodOptions: [FeedingMethod] {
+        let options = FeedingMethod.options(for: feedingType)
+        // The server accepts older pairs, so keep the existing selection available until it changes.
+        return FeedingMethod.allCases.filter { options.contains($0) || (entity != nil && $0 == feedingMethod) }
     }
 
     private var changeDetails: some View {

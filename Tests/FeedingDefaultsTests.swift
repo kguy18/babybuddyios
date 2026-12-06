@@ -12,6 +12,24 @@ final class FeedingDefaultsTests: XCTestCase {
     }
     override func tearDown() { defaults.removePersistentDomain(forName: domain) }
 
+    func testAllowedMethodsByFeedingType() {
+        XCTAssertEqual(FeedingMethod.options(for: .breastMilk), FeedingMethod.allCases)
+        for type in [FeedingType.formula, .fortifiedBreastMilk, .solidFood] {
+            XCTAssertEqual(FeedingMethod.options(for: type), [.bottle, .parentFed, .selfFed])
+        }
+    }
+
+    func testIncompatibleStoredMethodFallsBackToBottle() {
+        defaults.set(FeedingType.formula.rawValue, forKey: FeedingDefaults.typeKey)
+        defaults.set(FeedingMethod.leftBreast.rawValue, forKey: FeedingDefaults.methodKey)
+        for mode in [FeedingDefaults.Mode.fixed, .remember] {
+            defaults.set(mode.rawValue, forKey: FeedingDefaults.modeKey)
+            let choices = FeedingDefaults.choices(in: defaults)
+            XCTAssertEqual(choices.type, .formula)
+            XCTAssertEqual(choices.method, .bottle)
+        }
+    }
+
     func testExistingDefaultIsPreservedUntilOptIn() {
         defaults.set("formula", forKey: FeedingDefaults.typeKey)
         defaults.set("bottle", forKey: FeedingDefaults.methodKey)

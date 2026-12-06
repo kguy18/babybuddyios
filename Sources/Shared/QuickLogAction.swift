@@ -62,10 +62,12 @@ enum QuickLogAction: String, AppEnum, CaseIterable, Codable {
         case .solidDiaper:       return change(childID, iso, wet: false, solid: true)
         case .wetAndSolidDiaper: return change(childID, iso, wet: true, solid: true)
         case .quickFeed:
+            let type = SharedDefaults.quickFeedType
+            let method = SharedDefaults.quickFeedMethod.allowedMethod(for: type)
             return [
                 "child": childID, "start": iso, "end": iso,
-                "type": SharedDefaults.quickFeedType.rawValue,
-                "method": SharedDefaults.quickFeedMethod.rawValue,
+                "type": type.rawValue,
+                "method": method.rawValue,
             ]
         }
     }
