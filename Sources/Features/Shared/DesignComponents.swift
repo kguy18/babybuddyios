@@ -178,7 +178,10 @@ struct MetricTile: View {
 /// A single recent event: tinted tile, title + detail, and an absolute-over-relative time.
 struct EventRow: View {
     let entity: LocalEntity
-    private var recency: ActivityRecency { entity.activityRecency() }
+    /// The time the row is drawn for. A caller that redraws on a clock passes its time, so the row
+    /// counts as changed and its "3 minutes ago" moves; SwiftUI skips a row whose inputs are equal.
+    var now: Date = .now
+    private var recency: ActivityRecency { entity.activityRecency(now: now) }
     /// Watched so a temperature redraws in a unit picked in Settings.
     @AppStorage(TemperatureUnit.key, store: SharedDefaults.suite) private var unit: TemperatureUnit?
 
@@ -199,13 +202,22 @@ struct EventRow: View {
                     }
                     Text(recency.date.formatted(date: .omitted, time: .shortened))
                         .font(.subheadline.weight(.semibold)).monospacedDigit()
-                    Text(recency.date, format: .relative(presentation: .named))
+                    // Formatted here against `now`: `Text(date, format: .relative…)` compares
+                    // only the date and the style, so a redraw a minute later kept "3 minutes ago".
+                    Text(Self.relativeAge(recency.date, now: now))
                         .font(.caption2).foregroundStyle(.tertiary)
                 }
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(EntityFormatting.accessibilityLabel(entity, recency: recency))
+    }
+
+    /// "3 minutes ago", "yesterday", relative to `now`.
+    static func relativeAge(_ date: Date, now: Date) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.dateTimeStyle = .named
+        return formatter.localizedString(for: date, relativeTo: now)
     }
 }
 

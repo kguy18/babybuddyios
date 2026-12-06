@@ -409,8 +409,11 @@ struct TimelineView: View {
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
         return layout {
-            Text(dayLabel(day))
-                .font(.subheadline.weight(.semibold))
+            // Today and Yesterday move at midnight while the Timeline stays open.
+            SwiftUI.TimelineView(.dayChange) { _ in
+                Text(dayLabel(day))
+                    .font(.subheadline.weight(.semibold))
+            }
             if !stacked { Spacer(minLength: 8) }
             Text(summary)
                 .font(.caption)
