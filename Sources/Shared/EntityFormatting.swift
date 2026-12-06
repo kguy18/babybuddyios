@@ -67,16 +67,31 @@ enum EntityFormatting {
         (entity.payloadObject["tags"] as? [String]) ?? []
     }
 
+    /// "11:13 PM" on `now`'s day, else "Yesterday, 11:13 PM" or "Dec 4, 11:13 PM". For a row
+    /// with no day header above it, where a bare time after midnight reads as today's.
+    static func dayAndTime(_ date: Date, now: Date, calendar: Calendar = .current) -> String {
+        let time = date.formatted(date: .omitted, time: .shortened)
+        if calendar.isDate(date, inSameDayAs: now) { return time }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
+           calendar.isDate(date, inSameDayAs: yesterday) {
+            return String(localized: "Yesterday, \(time)")
+        }
+        return String(localized: "\(date.formatted(.dateTime.month(.abbreviated).day())), \(time)")
+    }
+
     /// A single spoken VoiceOver phrase for a timeline/latest row: kind, its detail, the time,
     /// then sync state and tags — so the row reads as one coherent element instead of fragments.
     /// `blocked`: the server refused the queued write — what the row's red triangle shows, and not
-    /// something that will sync by waiting.
+    /// something that will sync by waiting. `now`: give it for a row with no day header (Latest),
+    /// so the time carries its day.
     static func accessibilityLabel(_ entity: LocalEntity, blocked: Bool = false,
-                                   recency: ActivityRecency? = nil) -> String {
+                                   recency: ActivityRecency? = nil, now: Date? = nil) -> String {
         var parts: [String] = [title(entity)]
         if let subtitle = subtitle(entity), !subtitle.isEmpty { parts.append(subtitle) }
         if let recency, recency.basis != .event {
-            parts.append(recency.spokenTime())
+            parts.append(recency.spokenTime(now: now ?? .now))
+        } else if let now {
+            parts.append(dayAndTime(entity.timestamp, now: now))
         } else {
             parts.append(entity.timestamp.formatted(date: .omitted, time: .shortened))
         }

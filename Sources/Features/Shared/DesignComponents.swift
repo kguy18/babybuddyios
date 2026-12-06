@@ -200,7 +200,8 @@ struct EventRow: View {
                     if let label = recency.rowLabel {
                         Text(label).font(.caption2).foregroundStyle(.secondary)
                     }
-                    Text(recency.date.formatted(date: .omitted, time: .shortened))
+                    // Latest has no day headers, so a time from before midnight says its day.
+                    Text(EntityFormatting.dayAndTime(recency.date, now: now))
                         .font(.subheadline.weight(.semibold)).monospacedDigit()
                     // Formatted here against `now`: `Text(date, format: .relative…)` compares
                     // only the date and the style, so a redraw a minute later kept "3 minutes ago".
@@ -210,7 +211,7 @@ struct EventRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(EntityFormatting.accessibilityLabel(entity, recency: recency))
+        .accessibilityLabel(EntityFormatting.accessibilityLabel(entity, recency: recency, now: now))
     }
 
     /// "3 minutes ago", "yesterday", relative to `now`.
