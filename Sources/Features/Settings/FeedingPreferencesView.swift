@@ -63,9 +63,19 @@ struct FeedingPreferencesView: View {
     @ViewBuilder
     private func feedingRows(type: Binding<FeedingType>, method: Binding<FeedingMethod>,
                              typeID: String, methodID: String) -> some View {
+        let selectedMethod = Binding(
+            get: { method.wrappedValue.allowedMethod(for: type.wrappedValue) },
+            set: { method.wrappedValue = $0 })
+        let selectedType = Binding(
+            get: { type.wrappedValue },
+            set: { newType in
+                let newMethod = selectedMethod.wrappedValue.allowedMethod(for: newType)
+                method.wrappedValue = newMethod
+                type.wrappedValue = newType
+            })
         SettingsRow(symbol: "drop.fill", tint: BBColor.feeding, title: String(localized: "Feeding type")) {
             Menu {
-                Picker("Feeding type", selection: type) {
+                Picker("Feeding type", selection: selectedType) {
                     ForEach(FeedingType.allCases) { Text($0.label).tag($0) }
                 }
             } label: { settingsMenuValue(type.wrappedValue.label) }
@@ -74,10 +84,10 @@ struct FeedingPreferencesView: View {
         settingsRowDivider
         SettingsRow(symbol: "fork.knife", tint: BBColor.feeding, title: String(localized: "Feeding method")) {
             Menu {
-                Picker("Feeding method", selection: method) {
-                    ForEach(FeedingMethod.allCases) { Text($0.label).tag($0) }
+                Picker("Feeding method", selection: selectedMethod) {
+                    ForEach(FeedingMethod.options(for: type.wrappedValue)) { Text($0.label).tag($0) }
                 }
-            } label: { settingsMenuValue(method.wrappedValue.label) }
+            } label: { settingsMenuValue(selectedMethod.wrappedValue.label) }
             .accessibilityIdentifier(methodID)
         }
     }

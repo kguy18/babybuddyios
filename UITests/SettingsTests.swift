@@ -13,14 +13,17 @@ final class SettingsTests: UITestCase {
         tap(app.buttons["My defaults"])
         tap(type)
         tap(app.buttons["Formula"])
+        XCTAssertEqual(expect(method).label, "Bottle")
         tap(method)
-        tap(app.buttons["Bottle"])
+        expect(app.buttons["Parent Fed"])
+        XCTAssertFalse(app.buttons["Left Breast"].exists)
+        tap(app.buttons["Parent Fed"])
         back(from: "Feeding preferences")
         tap(tab("Home"))
         openEditor("Feeding")
         var bar = expect(app.navigationBars["New Feeding"])
         XCTAssertTrue(app.buttons["Formula"].isSelected)
-        expect(app.buttons.labeled("Bottle"))
+        expect(app.buttons.labeled("Parent Fed"))
         tap(bar.buttons["Cancel"])
         expectGone(bar)
 
@@ -71,13 +74,16 @@ final class SettingsTests: UITestCase {
         let method = app.buttons["quick-feed-method"]
         tap(type)
         tap(app.buttons["Formula"])
+        XCTAssertEqual(expect(method).label, "Bottle")
         tap(method)
-        tap(app.buttons["Bottle"])
+        expect(app.buttons["Parent Fed"])
+        XCTAssertFalse(app.buttons["Both Breasts"].exists)
+        tap(app.buttons["Parent Fed"])
         back(from: "Feeding preferences")
 
         openFeedingPreferences()
         XCTAssertEqual(expect(type).label, "Formula")
-        XCTAssertEqual(expect(method).label, "Bottle")
+        XCTAssertEqual(expect(method).label, "Parent Fed")
         back(from: "Feeding preferences")
     }
 
