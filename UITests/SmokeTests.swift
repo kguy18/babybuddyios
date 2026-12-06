@@ -169,7 +169,7 @@ final class SmokeTests: UITestCase {
         }
         XCTAssertTrue(heading.isHittable)
         XCTAssertTrue(details.isHittable)
-        attachScreen("daily-rhythm")
+        attachScreen("daily-rhythm", preferInnerDisplay: true)
         expect(rhythm.staticTexts["06:00"])
         tap(details)
         let today = expect(app.buttons["rhythm-today"])
@@ -216,7 +216,7 @@ final class SmokeTests: UITestCase {
         XCTAssertTrue(midnight.isHittable)
         XCTAssertTrue(noon.isHittable)
         XCTAssertFalse(rhythm.staticTexts["06:00"].exists)
-        attachScreen("daily-rhythm-accessibility-text")
+        attachScreen("daily-rhythm-accessibility-text", preferInnerDisplay: true)
     }
 
     func testGermanDailyRhythm() {
