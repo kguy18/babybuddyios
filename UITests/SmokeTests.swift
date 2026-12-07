@@ -162,14 +162,14 @@ final class SmokeTests: UITestCase {
         expect(rhythm.otherElements["Sleep and Feedings"])
         let heading = rhythm.staticTexts["Daily rhythm"]
         let details = app.buttons["rhythm-details"]
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.50))
+        let start = app.scrollViews["screen-trends"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+        let end = app.scrollViews["screen-trends"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.50))
         for _ in 0..<3 where !details.isHittable {
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
         }
         XCTAssertTrue(heading.isHittable)
         XCTAssertTrue(details.isHittable)
-        attachScreen("daily-rhythm", preferInnerDisplay: true)
+        attachScreen("daily-rhythm")
         expect(rhythm.staticTexts["06:00"])
         tap(details)
         let today = expect(app.buttons["rhythm-today"])
@@ -208,15 +208,15 @@ final class SmokeTests: UITestCase {
         let rhythm = expect(app.otherElements["daily-rhythm"])
         let midnight = expect(rhythm.staticTexts["00:00"])
         let noon = expect(rhythm.staticTexts["12:00"])
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.64))
+        let start = app.scrollViews["screen-trends"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+        let end = app.scrollViews["screen-trends"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.64))
         for _ in 0..<8 where !midnight.isHittable {
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
         }
         XCTAssertTrue(midnight.isHittable)
         XCTAssertTrue(noon.isHittable)
         XCTAssertFalse(rhythm.staticTexts["06:00"].exists)
-        attachScreen("daily-rhythm-accessibility-text", preferInnerDisplay: true)
+        attachScreen("daily-rhythm-accessibility-text")
     }
 
     func testGermanDailyRhythm() {
@@ -258,7 +258,8 @@ final class SmokeTests: UITestCase {
         tap(tab("Trends"))
         let chart = expect(app.descendants(matching: .any)["temperature-chart"])
         let values = app.buttons["temperature-values"]
-        for _ in 0..<8 where !values.isHittable { app.swipeUp() }
+        // Swipe the scroll view: on the open iPhone Duo a swipe on the app itself scrolls nothing.
+        reveal(values, in: app.scrollViews["screen-trends"])
         XCTAssertTrue(chart.isHittable)
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         expect(app.descendants(matching: .any)["temperature-selected-value"])
@@ -283,17 +284,19 @@ final class SmokeTests: UITestCase {
         expect(rhythm.staticTexts["00:00"])
         expect(rhythm.staticTexts["12:00"])
         XCTAssertFalse(rhythm.staticTexts["06:00"].exists)
+        // Swipe the scroll view: on the open iPhone Duo a swipe on the app itself scrolls nothing.
+        let trends = app.scrollViews["screen-trends"]
         attachScreen("trends-tab")
-        app.swipeUp()
+        trends.swipeUp()
         attachScreen("trends-tab-scrolled")
-        app.swipeUp()
+        trends.swipeUp()
         attachScreen("trends-tab-scrolled-2")
         let feverLine = app.staticTexts["Fever line at 100.4°F"]
-        for _ in 0..<6 where !feverLine.isHittable { app.swipeUp() }
+        for _ in 0..<6 where !feverLine.isHittable { trends.swipeUp() }
         expect(app.staticTexts["Peak 102.8°F"])
         attachScreen("trends-temperature")
 
-        for _ in 0..<8 { app.swipeDown() }
+        for _ in 0..<8 { trends.swipeDown() }
         tap(app.buttons.labeled("Time period, 7 days"))
         tap(app.buttons["30 days"])
         expect(app.buttons.labeled("Time period, 30 days"))

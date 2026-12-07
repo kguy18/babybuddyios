@@ -198,10 +198,9 @@ class UITestCase: XCTestCase {
     }
 
     /// Keeps a screenshot of the app in the result bundle, passing or not, named `name`.
-    func attachScreen(_ name: String, preferInnerDisplay: Bool = false) {
-        // On an open Duo, the app screenshot can read the dark front display.
-        let innerScreen = preferInnerDisplay && app.windows.firstMatch.frame.width >= 900
-            ? XCUIScreen.screens.dropFirst().last : nil
+    func attachScreen(_ name: String) {
+        // On an open Duo the app's own screenshot comes back black: take the inner screen's.
+        let innerScreen = app.windows.firstMatch.frame.width >= 900 ? XCUIScreen.screens.dropFirst().last : nil
         let shot = XCTAttachment(screenshot: innerScreen?.screenshot() ?? app.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
