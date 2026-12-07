@@ -36,7 +36,7 @@ The rest of the store listing (description, keywords, review information) lives 
 - Use previous medication. New Medication can fill in the name, amount, unit, and next-dose interval from an earlier dose, so you only check the time and save.
 
 #Improved
-- The Quick Log widget has bigger buttons in a 2×2 grid. After you log, the button shows a checkmark and "Saved on device" for two minutes. You can turn that off in Settings.
+- The Quick Log widget has bigger buttons in a 2×2 grid. After you log, the button shows a checkmark and "Saved on device" for 45 seconds. You can turn that off in Settings.
 ```
 
 ```whatsnew

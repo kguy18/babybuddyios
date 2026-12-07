@@ -38,8 +38,8 @@ final class QuickLogFeedbackTests: XCTestCase {
 
     func testReceiptExpiresAndRejectsFutureClock() throws {
         _ = try record()
-        XCTAssertNotNil(receipt(after: 119))
-        XCTAssertNil(receipt(after: 120))
+        XCTAssertNotNil(receipt(after: 44))
+        XCTAssertNil(receipt(after: 45))
         XCTAssertNil(receipt(after: -1))
     }
 
