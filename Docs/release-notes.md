@@ -37,6 +37,9 @@ The rest of the store listing (description, keywords, review information) lives 
 
 #Improved
 - The Quick Log widget has bigger buttons in a 2×2 grid. After you log, the button shows a checkmark and "Saved on device" for 45 seconds. You can turn that off in Settings.
+- A new feeding only offers the methods that fit its type. Formula and solid food no longer list the breast methods, and switching the type selects Bottle when the old method does not fit.
+
+Thanks to @Airwick95 for contributing Daily rhythm, exact values in Trends, feeding preferences, Use previous medication, and the bigger Quick Log buttons.
 ```
 
 ```whatsnew
@@ -47,6 +50,7 @@ The rest of the store listing (description, keywords, review information) lives 
 - new | Use Previous Medication | Fill in a new dose from the last time you logged that medication.
 #Improved
 - widget | Bigger Quick Log Buttons | Larger buttons, and a checkmark once your entry is saved.
+- new | Methods Match the Feeding Type | Formula and solid food no longer offer the breast methods.
 ```
 
 ## 1.5.1
