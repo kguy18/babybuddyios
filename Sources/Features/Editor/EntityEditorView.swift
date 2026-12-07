@@ -9,6 +9,7 @@ import PhotosUI
 struct EntityEditorView: View {
     @Environment(\.modelContext) private var context
     @Environment(SyncEngine.self) private var sync
+    @Environment(AppSession.self) private var session
     @Environment(LiveActivityManager.self) private var liveActivity
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
@@ -94,7 +95,11 @@ struct EntityEditorView: View {
     // Medication
     @State private var medName = ""
     @State private var dosage = ""
-    @State private var dosageUnit = "mg"
+    @State private var dosageUnit = MedicationDoseUnit.unspecified.rawValue
+    @State private var customMedicationUnitLimit: Int?
+    @State private var showingCustomMedicationUnit = false
+    @State private var newMedicationUnit = ""
+    @AppStorage("customMedicationUnits") private var savedMedicationUnits = Data()
     @State private var doseInterval: DoseInterval = .none
     @State private var customDoseHours = ""
     @State private var customDoseMinutes = ""
@@ -217,6 +222,12 @@ struct EntityEditorView: View {
         }
         .onAppear(perform: populate)
         .onAppear(perform: loadBlockedMutation)
+        .task(id: kind == .medication ? session.config : nil) {
+            customMedicationUnitLimit = nil
+            guard kind == .medication else { return }
+            let limit = await session.customMedicationUnitLimit()
+            if !Task.isCancelled { customMedicationUnitLimit = limit }
+        }
         .sheet(isPresented: $showingPending) {
             PendingChangesView(highlight: blockedMutation?.localID)
         }
@@ -631,8 +642,17 @@ struct EntityEditorView: View {
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
                     layout {
                         numericField(text: $dosage, unit: nil)
-                        plainField(String(localized: "Unit"), text: $dosageUnit)
-                            .frame(width: typeSize.isAccessibilitySize ? nil : 92)
+                        menuField(options: MedicationDoseUnit.options(including: dosageUnit, custom: customMedicationUnits),
+                                  selection: $dosageUnit, accessibilityName: "Dosage unit",
+                                  label: MedicationDoseUnit.label(for:))
+                    }
+                    if customMedicationUnitLimit != nil {
+                        Button("Add custom unit", systemImage: "plus") {
+                            newMedicationUnit = ""
+                            showingCustomMedicationUnit = true
+                        }
+                        .font(.footnote)
+                        .tint(BBColor.brandAccent)
                     }
                 }
                 fieldLabeled(String(localized: "Next dose after")) {
@@ -646,6 +666,49 @@ struct EntityEditorView: View {
                     }
                 }
             }
+        }
+        .alert("Add custom unit", isPresented: $showingCustomMedicationUnit) {
+            TextField("Unit", text: $newMedicationUnit)
+                .autocorrectionDisabled()
+            Button("Cancel", role: .cancel) {}
+            Button("Add", action: addCustomMedicationUnit).disabled(validCustomMedicationUnit == nil)
+        } message: {
+            Text("Enter a unit such as IU.")
+        }
+    }
+
+    private var medicationUnitServerKey: String? {
+        session.config.map { AppSession.serverKey(for: $0.baseURL) }
+    }
+
+    private var medicationUnitsByServer: [String: [String]] {
+        (try? JSONDecoder().decode([String: [String]].self, from: savedMedicationUnits)) ?? [:]
+    }
+
+    private var customMedicationUnits: [String] {
+        guard let limit = customMedicationUnitLimit, let server = medicationUnitServerKey else { return [] }
+        return (medicationUnitsByServer[server] ?? []).filter { MedicationDoseUnit.customValue($0, limit: limit) == $0 }
+    }
+
+    private var validCustomMedicationUnit: String? {
+        customMedicationUnitLimit.flatMap { MedicationDoseUnit.customValue(newMedicationUnit, limit: $0) }
+    }
+
+    private func addCustomMedicationUnit() {
+        guard let unit = validCustomMedicationUnit, let server = medicationUnitServerKey else { return }
+        if MedicationDoseUnit(rawValue: unit) != nil {
+            dosageUnit = unit
+            return
+        }
+        if let existing = customMedicationUnits.first(where: { $0.caseInsensitiveCompare(unit) == .orderedSame }) {
+            dosageUnit = existing
+            return
+        }
+        var units = medicationUnitsByServer
+        units[server, default: []].append(unit)
+        if let data = try? JSONEncoder().encode(units) {
+            savedMedicationUnits = data
+            dosageUnit = unit
         }
     }
 
@@ -700,8 +763,10 @@ struct EntityEditorView: View {
     private var inlineChoices: Bool { typeSize.isAccessibilitySize && (onClose != nil || wide) }
 
     private func menuField<T: Hashable>(options: [T], selection: Binding<T>,
+                                        accessibilityName: LocalizedStringKey? = nil,
                                         label: @escaping (T) -> String) -> some View {
-        EditorChoice(inline: inlineChoices, options: options, selection: selection, label: label) {
+        EditorChoice(inline: inlineChoices, options: options, selection: selection, label: label,
+                     accessibilityName: accessibilityName) {
             HStack {
                 Text(label(selection.wrappedValue)).font(.body)
                 Spacer()
@@ -1032,7 +1097,7 @@ struct EntityEditorView: View {
     private func populateMedication(_ p: [String: Any]) {
         medName = p["name"] as? String ?? ""
         dosage = (p["dosage"] as? Double).map(trimmed) ?? ""
-        dosageUnit = p["dosage_unit"] as? String ?? ""
+        dosageUnit = MedicationDoseUnit.editorValue(p["dosage_unit"] as? String ?? "")
         doseInterval = .none
         customDoseHours = ""
         customDoseMinutes = ""
@@ -1206,14 +1271,17 @@ private struct EditorChoice<Value: Hashable, Trigger: View>: View {
     let options: [Value]
     @Binding var selection: Value
     let label: (Value) -> String
+    var accessibilityName: LocalizedStringKey? = nil
     @ViewBuilder let trigger: () -> Trigger
     @State private var expanded = false
 
     var body: some View {
         if inline {
             VStack(alignment: .leading, spacing: 4) {
-                Button { expanded.toggle() } label: { trigger() }
-                    .buttonStyle(.plain)
+                accessibleTrigger(
+                    Button { expanded.toggle() } label: { trigger() }
+                        .buttonStyle(.plain)
+                )
                 if expanded {
                     BBChoiceRows(options: options, selection: selection, label: label) { option in
                         selection = option
@@ -1222,13 +1290,23 @@ private struct EditorChoice<Value: Hashable, Trigger: View>: View {
                 }
             }
         } else {
-            Menu {
+            accessibleTrigger(Menu {
                 ForEach(options, id: \.self) { option in
                     Button { selection = option } label: {
                         if option == selection { Label(label(option), systemImage: "checkmark") } else { Text(label(option)) }
                     }
                 }
-            } label: { trigger() }
+            } label: { trigger() })
+        }
+    }
+
+    @ViewBuilder private func accessibleTrigger(_ control: some View) -> some View {
+        if let accessibilityName {
+            control
+                .accessibilityLabel(accessibilityName)
+                .accessibilityValue(Text(verbatim: label(selection)))
+        } else {
+            control
         }
     }
 }
