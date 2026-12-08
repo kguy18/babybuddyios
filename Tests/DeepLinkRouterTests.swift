@@ -20,4 +20,12 @@ final class DeepLinkRouterTests: XCTestCase {
         XCTAssertEqual(router.stopTimerLocalID, id)
         XCTAssertNil(router.openTimerLocalID)
     }
+
+    /// A tapped medication reminder links `babybuddy://dose/<localID>` to log the next dose.
+    func testDoseLinkParsesLocalID() {
+        let router = DeepLinkRouter()
+        let id = UUID()
+        XCTAssertTrue(router.handle(URL(string: "babybuddy://dose/\(id.uuidString)")!))
+        XCTAssertEqual(router.repeatDoseLocalID, id)
+    }
 }

@@ -141,6 +141,18 @@ final class LocalRepositoryTests: XCTestCase {
         XCTAssertEqual(end.timeIntervalSince(now), 0, accuracy: 1)
     }
 
+    func testRepeatEventRestampsTimeStampedRecord() throws {
+        let entity = repo.create(kind: .note, payload: [
+            "child": 1, "time": "2024-01-15T10:00:00-05:00", "note": "hello"])!
+        let now = Date()
+        let copy = repo.repeatEvent(entity, now: now)!
+
+        let p = copy.payloadObject
+        XCTAssertEqual(p["note"] as? String, "hello")
+        let time = APIDate.parse(p["time"] as! String)!
+        XCTAssertEqual(time.timeIntervalSince(now), 0, accuracy: 1)
+    }
+
     func testEnqueueImageUploadQueuesAndPreviewsLocally() throws {
         let note = repo.create(kind: .note, payload: ["child": 1, "time": "2024-01-15T10:00:00-05:00", "note": "x"])!
         repo.enqueueImageUpload(for: note, imageData: Data([0x1, 0x2, 0x3]))

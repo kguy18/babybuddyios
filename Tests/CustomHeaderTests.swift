@@ -180,11 +180,13 @@ final class CustomHeaderTests: XCTestCase {
         }
     }
 
-    // MARK: - Naming the gate
-
-    private func gate(at url: String, page: String) -> AccessGate {
-        let response = HTTPURLResponse(url: URL(string: url)!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-        return AccessGate(response: response, body: Data(page.utf8))
+    /// Cloudflare Access answers a missing or wrong service token with a 302 to its team domain,
+    /// which URLSession follows to the login page.
+    func testARedirectToCloudflareAccessNamesIt() async {
+        let api = client(serving: ["<html>Sign in</html>"], headers: [])
+        StubProtocol.redirect = URL(string: "https://team.cloudflareaccess.com/cdn-cgi/access/login/baby.example.com")!
+        let error = await probeError(api)
+        XCTAssertEqual(error, .accessGate(.cloudflareAccess))
     }
 
     // MARK: - Advanced configuration

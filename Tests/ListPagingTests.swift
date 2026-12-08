@@ -97,6 +97,12 @@ final class ListPagingTests: XCTestCase {
         XCTAssertFalse(try split(#"{"results": [{"name": "am"}]}"#).hasNext)
     }
 
+    func testEmptyPaginatedResultsIsASuccessfulEmptyPage() throws {
+        let page = try split(#"{"results": [], "next": null}"#)
+        XCTAssertTrue(page.objects.isEmpty)
+        XCTAssertFalse(page.hasNext)
+    }
+
     // MARK: - Bare arrays (opt-in)
 
     /// The opt-in is the whole design: a windowed, high-volume kind reconciles deletions against

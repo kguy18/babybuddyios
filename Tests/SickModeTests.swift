@@ -77,6 +77,11 @@ final class SickModeTests: XCTestCase {
         XCTAssertFalse(SickMode.isClear(readings: feverish, doses: [lastDose], startedAt: hours(48), line: line, now: now))
     }
 
+    func testAFeverFollowedBySilenceIsNotClear() {
+        let all = readings([reading(101.5, hoursAgo: 30)])
+        XCTAssertFalse(SickMode.isClear(readings: all, doses: [], startedAt: hours(40), line: line, now: now))
+    }
+
     func testDayCountsCalendarDaysFromTheStart() {
         let calendar = Calendar(identifier: .gregorian)
         let start = calendar.date(from: DateComponents(year: 2026, month: 9, day: 22, hour: 23))!
