@@ -100,11 +100,13 @@ release notes can be written from the milestone:
 ## What earns a test
 
 A test stays only if a red result would point at a bug a user could hit. In December 2026 the
-suite was cut from 885 tests to 375 because most failures were noise; keep it that way.
+suite was cut from 885 tests to 384 because most failures were noise; keep it that way.
 
 - **Write a unit test** for logic that can lose, duplicate or corrupt records (sync, the queue,
   conflicts, migration), for what the server sends and what we send back, for real computation
   (time zones, durations, charts, forecasts, reminders), and for credentials, headers and purchases.
+- **Unit-test what a widget tile does when tapped**, even when it is a small mapping: Home Screen
+  widgets can't be UI-tested, so a unit test is the only automated check they get.
 - **Write a UI test** only for a flow someone has to get through: sign in, log, edit, delete with a
   working Cancel, start and stop a timer, resolve a conflict, search, sign out. One test per flow.
 - **Don't write a test** for where something sits or whether it fits (frames, the fold, the

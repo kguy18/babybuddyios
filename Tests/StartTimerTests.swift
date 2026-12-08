@@ -4,6 +4,34 @@ import SwiftData
 
 @MainActor
 final class StartTimerTests: XCTestCase {
+    func testQuickStartTracksAllRunningActivities() {
+        let container = LocalStore.makeContainer(inMemory: true)
+        let repo = LocalRepository(context: container.mainContext)
+        let sleep = repo.create(kind: .timer, payload: ["name": "Nap"], timerActivity: .sleep)!
+        let feeding = repo.create(kind: .timer, payload: ["name": "Feeding"])!
+        let anotherSleep = repo.create(kind: .timer, payload: ["name": "Sleep"])!
+        let unknown = repo.create(kind: .timer, payload: ["name": "Custom"])!
+
+        func running(_ timers: [LocalEntity]) -> Set<TimerActivity> {
+            Set(TimerActivity.runningActivities(in: timers, childID: nil).keys)
+        }
+
+        XCTAssertEqual(running([sleep, feeding, anotherSleep, unknown]), Set([.sleep, .feeding]))
+        sleep.stoppedAt = .now
+        XCTAssertEqual(running([sleep, anotherSleep]), Set([.sleep]))
+        anotherSleep.syncState = .pendingDelete
+        feeding.stoppedAt = .now
+        XCTAssertTrue(running([sleep, feeding, anotherSleep, unknown]).isEmpty)
+    }
+
+    func testQuickStartIgnoresCompletedRecords() {
+        let container = LocalStore.makeContainer(inMemory: true)
+        let record = LocalRepository(context: container.mainContext).create(
+            kind: .sleep, payload: ["name": "Sleep"])!
+        XCTAssertTrue(TimerActivity.runningActivities(in: [record], childID: nil).isEmpty)
+        XCTAssertTrue(TimerActivity.runningActivities(in: [], childID: nil).isEmpty)
+    }
+
     /// Only the selected child's timers count; with no child selected (nil or 0) only unassigned
     /// ones do, since that's where `StartTimerIntent` puts a timer then.
     func testQuickStartCountsOnlySelectedChildsTimers() {

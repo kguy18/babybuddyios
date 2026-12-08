@@ -46,6 +46,15 @@ final class QuickLogTests: XCTestCase {
         XCTAssertEqual(mutations.first?.kind, .change)
     }
 
+    /// The diaper actions log changes; `quickFeed` logs a feeding — its `kind` routes the intent
+    /// to the right collection.
+    func testActionKinds() {
+        XCTAssertEqual(QuickLogAction.wetDiaper.kind, .change)
+        XCTAssertEqual(QuickLogAction.solidDiaper.kind, .change)
+        XCTAssertEqual(QuickLogAction.wetAndSolidDiaper.kind, .change)
+        XCTAssertEqual(QuickLogAction.quickFeed.kind, .feeding)
+    }
+
     /// `quickFeed` builds a `feedings` body (start = end = now, no diaper fields) using the
     /// type/method configured in Settings — default breast milk / both breasts — and editing
     /// those defaults changes what a one-tap feed logs. Baby Buddy requires child + start + end +
