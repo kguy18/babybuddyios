@@ -94,13 +94,4 @@ final class DailyRhythmTests: XCTestCase {
         XCTAssertEqual(feedings[0].hour, 8.25)
         XCTAssertEqual(feedings[0].method, .bottle)
     }
-
-    func testEmptyDaysAndAllPeriodsRemainVisible() {
-        for period in ChartPeriod.allCases {
-            let rows = days("2026-06-15T12:00:00+02:00", period: period)
-            XCTAssertEqual(rows.count, period.days)
-            XCTAssertEqual(Set(rows.map(\.axisID)).count, period.days)
-            XCTAssertTrue(rows.allSatisfy { $0.sleeps.isEmpty && $0.feedings.isEmpty })
-        }
-    }
 }

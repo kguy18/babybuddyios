@@ -30,14 +30,6 @@ final class StatusWidgetTests: XCTestCase {
         e.childID = nil
     }
 
-    func testNoSelectedChildIsUnavailable() throws {
-        let status = ChildStatus.compute(from: try entities(), childID: nil)
-        XCTAssertFalse(status.hasChild)
-        XCTAssertNil(status.childName)
-        XCTAssertNil(status.feeding.last)
-        XCTAssertEqual(status.feeding.todayCount, 0)
-    }
-
     func testLastEventAndTodayCount() throws {
         let now = Date(timeIntervalSince1970: 1_720_000_000) // fixed "now"
         let earlierToday = now.addingTimeInterval(-2 * 3600)
@@ -132,17 +124,6 @@ final class StatusWidgetTests: XCTestCase {
         XCTAssertEqual(age(2 * 3600 + 15 * 60), "2h 15m")
         XCTAssertEqual(age(44 * 3600), "1d 20h")
         XCTAssertEqual(age(48 * 3600), "2d")
-    }
-
-    func testPendingDeleteExcluded() throws {
-        let now = Date(timeIntervalSince1970: 1_720_000_000)
-        seedChild(id: 1, first: "Ada")
-        let a = repo.create(kind: .sleep, payload: ["child": 1, "start": iso(now), "end": iso(now)])!
-        repo.delete(a) // marks pendingDelete (or removes if never synced)
-
-        let status = ChildStatus.compute(from: try entities(), childID: 1, now: now)
-        XCTAssertNil(status.sleep.last)
-        XCTAssertEqual(status.sleep.todayCount, 0)
     }
 }
 

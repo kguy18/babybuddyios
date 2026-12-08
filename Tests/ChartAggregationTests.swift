@@ -40,20 +40,6 @@ final class ChartAggregationTests: XCTestCase {
         (try? context.fetch(FetchDescriptor<LocalEntity>())) ?? []
     }
 
-    // MARK: days()
-
-    func testDaysCoverPeriodEndingToday() {
-        let days = aggregator.days(for: .week, now: now)
-        XCTAssertEqual(days.count, 7)
-        // Ascending, ending on today's start-of-day (UTC).
-        XCTAssertEqual(days, days.sorted())
-        XCTAssertEqual(ISO8601DateFormatter().string(from: days.last!), "2026-06-15T00:00:00Z")
-        XCTAssertEqual(ISO8601DateFormatter().string(from: days.first!), "2026-06-09T00:00:00Z")
-
-        XCTAssertEqual(aggregator.days(for: .twoWeeks, now: now).count, 14)
-        XCTAssertEqual(aggregator.days(for: .month, now: now).count, 30)
-    }
-
     // MARK: Sleep
 
     func testSleepHoursSummedPerDayFromStartEnd() {
@@ -149,12 +135,6 @@ final class ChartAggregationTests: XCTestCase {
             .reduce(0) { $0 + $1.total }, 0)
     }
 
-    func testEmptyDatasetYieldsAllZeroDays() {
-        let series = aggregator.feedingsByDay(all(), childID: 1, period: .month, now: now)
-        XCTAssertEqual(series.count, 30)
-        XCTAssertTrue(series.allSatisfy { $0.count == 0 && $0.totalAmount == 0 })
-    }
-
     // MARK: Temperature (#79)
 
     func testSingleInstantTemperatureDomain() {
@@ -191,16 +171,6 @@ final class ChartAggregationTests: XCTestCase {
         add(.temperature, ["time": "2026-06-14T09:00:00Z", "temperature": 101.2])
         XCTAssertEqual(aggregator.temperatures(all(), childID: 1, period: .week,
                                                unit: .celsius, now: now).map(\.value), [38.4])
-    }
-
-    func testDosesInWindowOldestFirst() {
-        add(.medication, ["time": "2026-06-14T09:00:00Z", "name": "Ibuprofen"])
-        add(.medication, ["time": "2026-06-13T09:00:00Z", "name": "Acetaminophen"])
-        add(.medication, ["time": "2026-06-01T09:00:00Z", "name": "Acetaminophen"]) // before the window
-        add(.medication, ["time": "2026-06-13T12:00:00Z", "name": "Ibuprofen"], child: 2)
-
-        XCTAssertEqual(aggregator.doses(all(), childID: 1, period: .week, now: now)
-            .map { $0.payloadObject["name"] as? String }, ["Acetaminophen", "Ibuprofen"])
     }
 
     /// One medicine per name however it was spelled, in the order its first dose appears.

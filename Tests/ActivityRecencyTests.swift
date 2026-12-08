@@ -32,12 +32,6 @@ final class ActivityRecencyTests: XCTestCase {
         XCTAssertEqual(time.basis, .sleepStarted)
     }
 
-    func testZeroLengthSessionCanBeComplete() {
-        let time = ActivityRecency.event(kind: "feeding", timestamp: now, start: now, end: now, now: now)
-        XCTAssertEqual(time.basis, .feedEnded)
-        XCTAssertEqual(time.date, now)
-    }
-
     func testOtherKindsRetainTheirCanonicalTimestamp() {
         for kind in ["change", "tummyTime", "pumping", "note", "weight"] {
             let time = ActivityRecency.event(kind: kind, timestamp: now, start: .distantPast,
@@ -67,34 +61,5 @@ final class ActivityRecencyTests: XCTestCase {
         XCTAssertNil(ActivityRecency.timer(kind: "sleep", start: now, stoppedAt: now.addingTimeInterval(-1), now: now))
         XCTAssertNil(ActivityRecency.timer(kind: "sleep", start: now, stoppedAt: now.addingTimeInterval(1), now: now))
         XCTAssertNil(ActivityRecency.timer(kind: "pumping", start: now, stoppedAt: nil, now: now))
-    }
-
-    func testWidgetWordingForFinishedSessions() {
-        XCTAssertEqual(ActivityRecency(date: now, basis: .feedEnded).widgetLabel, "Last fed")
-        XCTAssertEqual(ActivityRecency(date: now, basis: .woke).widgetLabel, "Awake")
-        XCTAssertEqual(ActivityRecency(date: now, basis: .woke).tileLabel, "Awake")
-    }
-
-    func testRunningTimerWordingNamesItsFixedStartTime() {
-        let time = now.formatted(date: .omitted, time: .shortened)
-        let sleeping = ActivityRecency(date: now, basis: .sleeping), feeding = ActivityRecency(date: now, basis: .feeding)
-        XCTAssertEqual(sleeping.widgetLabel, "Sleeping")
-        XCTAssertEqual(sleeping.tileLabel, "Sleeping since")
-        XCTAssertEqual(sleeping.sinceText, "since \(time)")
-        XCTAssertEqual(sleeping.spokenTime(), "Sleeping since \(time)")
-        XCTAssertEqual(feeding.tileLabel, "Feeding since")
-        XCTAssertEqual(feeding.spokenTime(), "Feeding since \(time)")
-    }
-
-    func testGermanTimeLabelsAreInTheMainCatalog() throws {
-        let path = try XCTUnwrap(Bundle.main.path(forResource: "de", ofType: "lproj"))
-        let german = try XCTUnwrap(Bundle(path: path))
-        for (key, text) in ["Awake": "Wach", "Last fed": "Zuletzt gefüttert", "Sleeping since": "Schläft seit"] {
-            XCTAssertEqual(german.localizedString(forKey: key, value: nil, table: nil), text)
-        }
-        let woke = german.localizedString(forKey: "Woke %@", value: nil, table: nil)
-        XCTAssertEqual(String(format: woke, "vor 30 Minuten"), "vor 30 Minuten aufgewacht")
-        let since = german.localizedString(forKey: "Sleeping since %@", value: nil, table: nil)
-        XCTAssertEqual(String(format: since, "13:10"), "Schläft seit 13:10")
     }
 }

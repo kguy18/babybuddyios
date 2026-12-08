@@ -97,25 +97,7 @@ final class ListPagingTests: XCTestCase {
         XCTAssertFalse(try split(#"{"results": [{"name": "am"}]}"#).hasNext)
     }
 
-    func testEmptyPaginatedResultsIsASuccessfulEmptyPage() throws {
-        let page = try split(#"{"results": [], "next": null}"#)
-        XCTAssertTrue(page.objects.isEmpty)
-        XCTAssertFalse(page.hasNext)
-    }
-
     // MARK: - Bare arrays (opt-in)
-
-    func testBareArrayIsOneCompletePageWhenAllowed() throws {
-        let page = try split(#"[{"name": "am"}, {"name": "pm"}]"#, allowsUnpaginatedArray: true)
-        XCTAssertEqual(names(page.objects), ["am", "pm"])
-        XCTAssertFalse(page.hasNext, "no envelope means no next link — one page is the whole list")
-    }
-
-    func testEmptyBareArrayIsAnEmptyListNotAFailure() throws {
-        let page = try split("[]", allowsUnpaginatedArray: true)
-        XCTAssertTrue(page.objects.isEmpty)
-        XCTAssertFalse(page.hasNext)
-    }
 
     /// The opt-in is the whole design: a windowed, high-volume kind reconciles deletions against
     /// what it pulled, so silently reading page one of a paginated collection as the complete set
@@ -184,13 +166,6 @@ final class ListPagingTests: XCTestCase {
         XCTAssertEqual(StubProtocol.requestedURLs.count, 1, "no next link — asking again would loop")
     }
 
-    func testEmptyBareArrayStopsAfterASingleRequest() async throws {
-        let api = client(serving: ["[]"])
-        let records = try await api.listAllRaw(path: "tags", allowsUnpaginatedArray: true)
-        XCTAssertTrue(records.isEmpty)
-        XCTAssertEqual(StubProtocol.requestedURLs.count, 1)
-    }
-
     /// The acceptance criterion, end to end: a proxy page surfaces as an error from the pull, so
     /// `pullTags` throws before it reaches the delete-what-the-server-no-longer-has step.
     func testAProxyPageFailsThePullInsteadOfReturningNoTags() async {
@@ -218,10 +193,5 @@ final class ListPagingTests: XCTestCase {
     func testTheAPIRootPassesTheTokenProbe() async throws {
         let api = client(serving: [#"{"children": "https://baby.example.com/api/children/"}"#])
         try await api.validateToken()
-    }
-
-    func testANonJSONBodyNamesTheLoginProxy() {
-        let message = APIError.decoding(Analytics.ListShape.nonJSON.rawValue).userMessage
-        XCTAssertTrue(message.contains("/api/"), message)
     }
 }

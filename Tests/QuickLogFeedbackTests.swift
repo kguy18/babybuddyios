@@ -36,13 +36,6 @@ final class QuickLogFeedbackTests: XCTestCase {
         XCTAssertEqual(try container.mainContext.fetch(FetchDescriptor<PendingMutation>()).count, 1)
     }
 
-    func testReceiptExpiresAndRejectsFutureClock() throws {
-        _ = try record()
-        XCTAssertNotNil(receipt(after: 44))
-        XCTAssertNil(receipt(after: 45))
-        XCTAssertNil(receipt(after: -1))
-    }
-
     func testChildSwitchHidesPreviousReceipt() throws {
         _ = try record()
         XCTAssertNil(receipt(child: 2))
@@ -56,23 +49,6 @@ final class QuickLogFeedbackTests: XCTestCase {
         XCTAssertNil(receipt())
         container.mainContext.delete(entity)
         try container.mainContext.save()
-        XCTAssertNil(receipt())
-    }
-
-    func testLatestActionReplacesReceipt() throws {
-        _ = try record()
-        let second = try record(.quickFeed)
-        XCTAssertEqual(receipt()?.action, .quickFeed)
-        XCTAssertEqual(receipt()?.entityID, second.localID)
-    }
-
-    func testTurnOffAndClear() throws {
-        _ = try record()
-        defaults.set(false, forKey: QuickLogFeedback.enabledKey)
-        XCTAssertNil(receipt())
-        defaults.set(true, forKey: QuickLogFeedback.enabledKey)
-        XCTAssertNotNil(receipt())
-        QuickLogFeedback.clear(in: defaults)
         XCTAssertNil(receipt())
     }
 

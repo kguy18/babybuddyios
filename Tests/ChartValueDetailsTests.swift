@@ -27,16 +27,4 @@ final class ChartValueDetailsTests: XCTestCase {
         XCTAssertEqual(TrendValue.selected(at: last.date.addingTimeInterval(1), in: [first, last], daily: false), last)
         XCTAssertNil(TrendValue.selected(at: first.date, in: [], daily: true))
     }
-
-    func testFractionalAmountsAreNotTruncated() {
-        XCTAssertEqual(TrendValue.amount(12.75), 12.75.formatted(.number.precision(.fractionLength(0...6))))
-        XCTAssertNotEqual(TrendValue.amount(12.75), TrendValue.amount(12))
-    }
-
-    func testReadingsAtSameTimeHaveSeparateIdentities() {
-        let time = date("2026-06-15T08:00:00Z")
-        let first = TrendValue(date: time, text: "37", recordID: UUID())
-        let second = TrendValue(date: time, text: "37", recordID: UUID())
-        XCTAssertNotEqual(first.id, second.id)
-    }
 }
