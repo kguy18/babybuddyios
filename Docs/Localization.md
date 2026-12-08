@@ -72,9 +72,8 @@ xcodegen generate
 The catalog check fails only when English text is missing, `project.yml` no longer gives the
 widget the shared catalog, or an existing translation is empty, lacks an `other` plural form, or
 changes an argument's position or type. It runs in the PR workflow. `LocalizationTests`
-checks the compiled resources, language selection, English fallback, plurals, reordered
-arguments and stable payload values. `GermanLocalizationTests` and `PortugueseLocalizationTests` launch the app with German or
-Brazilian Portuguese language and region settings; the existing UI suite continues to run in English.
+checks that a translated display name never changes a payload value or a timer's identity. The UI
+suite runs in English; check a translation by launching the app in that language.
 
 With Xcode and an iOS 26+ simulator, run the unit scheme and `scripts/ui-test.sh` as described in
 [DEVELOPMENT.md](DEVELOPMENT.md). These checks require Xcode; Swift syntax parsing alone does
