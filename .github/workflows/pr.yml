@@ -101,6 +101,15 @@ jobs:
             echo "::error::confirmationDialog loses its Cancel on iOS 26 — use .alert or a design-system dialog (CLAUDE.md ▸ UI)"
             exit 1
           fi
+      # Inside a widget's Button(intent:), `.invalidatableContent()` makes the Home Screen stop
+      # treating the tile as a button: a tap opens the app and logs nothing (#319). No unit or UI
+      # test can see that, so this is the only check. `^[^/]*` skips the comment that explains it.
+      - name: No invalidatableContent in widgets
+        run: |
+          if git grep -nE '^[^/]*\.invalidatableContent\(' -- Widgets; then
+            echo "::error::.invalidatableContent() stops a widget tile's Button(intent:) from running its intent (#319): remove it"
+            exit 1
+          fi
       - uses: ./.github/actions/ios-setup
       - name: Pick a simulator
         id: sim
@@ -136,7 +145,7 @@ jobs:
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -clonedSourcePackagesDirPath build/SourcePackages \
             -resultBundlePath build/Tests.xcresult \
-            test CODE_SIGNING_ALLOWED=NO -quiet
+            test CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet
       # `-quiet` prints nothing on success, so a green run would otherwise never
       # say how many tests ran — including if it ran none.
       - name: Test summary
@@ -152,13 +161,16 @@ jobs:
           sys.exit(0 if d.get("failedTests", 1) == 0 and d.get("totalTestCount", 0) > 0 else 1)
           '
 
-  # The XCUITest suite, in two shards of whole classes: xcodebuild has no sharding of its own, and
+  # The XCUITest suite, in three shards of whole classes: xcodebuild has no sharding of its own, and
   # a class is the smallest unit `-only-testing` addresses that doesn't need a generated list kept
-  # in step with the source. A shard spends 6 to 11 minutes on setup, the build and the simulator's
-  # boot before its first test, and a test takes about 30 seconds.
+  # in step with the source. A shard spends about 11 minutes on setup, the simulator's boot and the
+  # build before its first test, and a test takes about a minute on these runners.
   #
-  # Two, not more: GitHub gives this repository five macOS runners, and unit, server and these
-  # two fit in them without queueing.
+  # Balanced by measured time, about 8 minutes of tests each on a dev Mac. Re-measure from a result
+  # bundle (`xcresulttool get test-results tests`) if the balance drifts.
+  #
+  # Three, not more: GitHub gives this account five macOS runners at once, and unit, server and
+  # these three fill them. A fourth would queue behind `unit` and finish later than three do.
   ui:
     name: ui (${{ matrix.shard }})
     needs: changes
@@ -170,10 +182,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - shard: flows
-            classes: LoggingTests DialogTests TimelineTests TimerTests SyncTests DashboardTests ReassignChildTests TodayTilesTests
-          - shard: app
-            classes: SmokeTests SettingsTests SickModeTests ActivityForecastUITests FeedbackTests FeedbackAccountTests LiveActivityTests NotificationTests
+          - shard: logging
+            classes: LoggingTests TimelineTests FeedbackAccountTests FeedbackTests ActivityForecastUITests
+          - shard: timers
+            classes: TimerTests NotificationTests LiveActivityTests SickModeTests DashboardTests
+          - shard: settings
+            classes: DialogTests SmokeTests SettingsTests SyncTests ReassignChildTests TodayTilesTests
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/ios-setup
@@ -260,7 +274,7 @@ jobs:
   # shards run that build. A shard spends 7 to 10 minutes on setup and the simulator's erase and
   # boot before its first test.
   #
-  # The two shards run only on a PR that touches Sources/, Widgets/, UITests/, scripts/ui-test.sh
+  # The three shards run only on a PR that touches Sources/, Widgets/, UITests/, scripts/ui-test.sh
   # or this file (`changes` sets `duo-ui`). Every other code PR still gets `duo (build)` and
   # `duo (open)`.
   duo-build:
@@ -282,7 +296,7 @@ jobs:
             -destination "generic/platform=iOS Simulator" \
             -derivedDataPath build/DerivedData \
             -clonedSourcePackagesDirPath build/SourcePackages \
-            build-for-testing CODE_SIGNING_ALLOWED=NO -quiet
+            build-for-testing CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet
           tar -C build/DerivedData/Build -czf build/duo-products.tgz Products
           ls -lh build/duo-products.tgz
       - uses: actions/upload-artifact@v4
@@ -301,10 +315,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - shard: flows
-            classes: LoggingTests DialogTests TimelineTests TimerTests SyncTests DashboardTests ReassignChildTests TodayTilesTests
-          - shard: app
-            classes: SmokeTests SettingsTests SickModeTests ActivityForecastUITests FeedbackTests FeedbackAccountTests LiveActivityTests NotificationTests
+          - shard: logging
+            classes: LoggingTests TimelineTests FeedbackAccountTests FeedbackTests ActivityForecastUITests
+          - shard: timers
+            classes: TimerTests NotificationTests LiveActivityTests SickModeTests DashboardTests
+          - shard: settings
+            classes: DialogTests SmokeTests SettingsTests SyncTests ReassignChildTests TodayTilesTests
     steps:
       - uses: actions/checkout@v4
       # Clone the image's iPhone Duo (device type and runtime) into a device of our own name, which

@@ -72,7 +72,7 @@ release notes can be written from the milestone:
   newest available iPhone simulator. The scheme builds the widget as a dependency, so an
   app-only import added to `Sources/Shared` or `Sources/Persistence` fails there.
 - Beside the unit tests, the UI tests (`scripts/ui-test.sh`, below) with one retry per test, in
-  two `ui` shards of whole classes under a 40-minute cap. A failed shard uploads
+  three `ui` shards of whole classes, balanced by measured time, under a 40-minute cap. A failed shard uploads
   `UITests.xcresult`, with a screenshot of each failure.
 - The `server` lane runs one PR at a time: its job sits in a `demo-server` concurrency group with
   `queue: max`, because every run signs into the same demo server.
@@ -81,12 +81,12 @@ release notes can be written from the milestone:
 - Docs-only PRs (`*.md`, `Docs/`) skip the macOS job. Any other path builds.
 - The `duo` jobs run the UI tests on an iPhone Duo simulator (iOS 27.1) on GitHub's preview
   `xcode-27` image, and `duo (build)` prints the Xcode and Swift versions it used.
-  `duo (build)` builds the UI tests once and two shards of whole classes run that build
+  `duo (build)` builds the UI tests once and three shards of whole classes run that build
   (`UI_TEST_XCTESTRUN` in `scripts/ui-test.sh`), each under a 40-minute cap. They aren't required
   and `build-and-test` doesn't wait for them, because a preview image can queue for a long time;
   they start once `build-and-test` is done, so they never hold a runner a required lane needs. A
   new UI test class goes in a shard of both `ui` and `duo`; the `changes` job fails until it does.
-- The two Duo UI shards run only on a PR that touches `Sources/`, `Widgets/`, `UITests/`,
+- The three Duo UI shards run only on a PR that touches `Sources/`, `Widgets/`, `UITests/`,
   `scripts/ui-test.sh` or `pr.yml` (the `changes` job's `duo-ui` output). Any other code PR, such
   as a version bump or a tooling change, still gets `duo (build)` and `duo (open)`.
 - macOS jobs share one pool of five runners across both images, so a Duo job that started early
@@ -167,6 +167,7 @@ suite was cut from 885 tests to 384 because most failures were noise; keep it th
 
 - Design tokens live in `Sources/Shared/DesignSystem.swift` (`BBColor`, `BBFont`, `BBRadius`); shared components in `Sources/Features/Shared/DesignComponents.swift`. Use them rather than system styling — every screen is on the design system.
 - **Don't use `confirmationDialog`.** On iOS 26 SwiftUI anchors it to its source button as a popover, and UIKit drops the cancel action in popover presentation — a destructive dialog then ships with no way back. Use `.alert`, or a design-system view (`SignOutDialog`, `StopTimerSheet`).
+- **Don't put `.invalidatableContent()` in a widget.** Inside a tile's `Button(intent:)` the Home Screen stops treating it as a button, so a tap opens the app and logs nothing (#319). The `unit` job fails on it.
 - Verify UI on an **iOS 26 simulator**. The default booted one here is often iOS 18.6, where dialogs and the tab bar behave differently.
 - **Put `.accessibilityElement(children: .contain)` before an `.accessibilityLabel` on a container.** On a plain stack or card the label is stamped onto every child: the sign-out dialog read both its buttons, and the Trends period picker all three segments, as that one label.
 

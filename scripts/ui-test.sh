@@ -184,6 +184,7 @@ set +e
 # so that lane gets 420 and 600.
 # UI_TEST_XCTESTRUN runs tests already built with `build-for-testing` instead of building them, as
 # CI's iPhone Duo shards do with the one build they share.
+# No index store: only Xcode's editor reads it, and writing it slows the build.
 if [ -n "${UI_TEST_XCTESTRUN:-}" ]; then
   BUILD=(-xctestrun "$UI_TEST_XCTESTRUN" test-without-building)
 else
@@ -198,7 +199,7 @@ fi
 xcodebuild "${BUILD[@]}" -destination "id=$UDID" ${XCODEBUILD_SET[@]+"${XCODEBUILD_SET[@]}"} \
   -resultBundlePath "$RESULT" \
   -test-timeouts-enabled YES "${ALLOWANCE[@]}" \
-  CODE_SIGNING_ALLOWED=NO -quiet "${LANE[@]}" "$@"
+  CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet "${LANE[@]}" "$@"
 STATUS=$?
 set -e
 if [ -n "$DUO_OPEN" ] && [ "$STATUS" -ne 0 ]; then
