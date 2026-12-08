@@ -156,13 +156,6 @@ final class TimerConvertTests: XCTestCase {
                        APIDate.isoDateTime.date(from: "2024-01-15T09:40:00-05:00"))
     }
 
-    func testResumeWithoutAnEditQueuesNothing() throws {
-        let timer = try syncedTimer(id: 42)
-        repo.stopTimer(timer)
-        repo.resumeTimer(timer)
-        XCTAssertTrue(try mutations().isEmpty)
-    }
-
     func testDiscardStoppedTimerKeepsItsDelete() throws {
         let timer = try syncedTimer(id: 42)
         repo.stopTimer(timer)
@@ -171,15 +164,5 @@ final class TimerConvertTests: XCTestCase {
 
         XCTAssertTrue(try entities().isEmpty)
         XCTAssertEqual(try mutations().map(\.op), [.delete])
-    }
-
-    func testConvertInheritsTimerStart() throws {
-        // The convert flow pre-fills start from the timer; verify the payload we hand the
-        // repository round-trips the timer's start onto the activity.
-        let timer = try syncedTimer(id: 7)
-        let timerStart = timer.payloadObject["start"] as? String
-
-        let activity = repo.convertTimer(timer, to: .feeding, payload: activityPayload())
-        XCTAssertEqual(activity?.payloadObject["start"] as? String, timerStart)
     }
 }

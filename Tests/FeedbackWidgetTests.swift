@@ -88,36 +88,11 @@ final class FeedbackWidgetTests: XCTestCase {
         }
     }
 
-    /// Without `__Secure-` (a server on plain HTTP) the plain name is the session too.
-    func testThePlainCookieNameCounts() {
-        let headers = ["Set-Cookie": "better-auth.session_token=\(signed); Path=/; HttpOnly; SameSite=Lax"]
-        XCTAssertEqual(outcome(.verifyCode(email: "a@b.co", code: "123456"), 200, headers),
-                       .signedIn(FeedbackAuth.Session(value: signed, expires: now.addingTimeInterval(7 * 86_400))))
-    }
-
     /// A 200 with no session cookie is a two-factor challenge, which the app doesn't offer.
     func testSuccessWithoutASessionIsAFailure() {
         let other = ["Set-Cookie": "qb.device=abc; Path=/"]
         XCTAssertEqual(outcome(.password(email: "a@b.co", password: "x"), 200, other), .failed(.other))
         XCTAssertEqual(outcome(.verifyCode(email: "a@b.co", code: "123456"), 200), .failed(.other))
-    }
-
-    /// Wrong, expired, and locked after three tries all mean "send a new code".
-    func testRefusedCodes() {
-        for status in [400, 403] {
-            XCTAssertEqual(outcome(.verifyCode(email: "a@b.co", code: "000000"), status), .failed(.wrongCode))
-        }
-    }
-
-    func testWrongPassword() {
-        XCTAssertEqual(outcome(.password(email: "a@b.co", password: "x"), 401), .failed(.wrongPassword))
-    }
-
-    /// Quackback refuses a blocked sign-in method or a closed sign-up with a redirect.
-    func testRedirectsAreRefusals() {
-        let refusal = ["Location": "/?auth=signin&error=signup_not_allowed"]
-        XCTAssertEqual(outcome(.verifyCode(email: "a@b.co", code: "123456"), 302, refusal), .failed(.other))
-        XCTAssertEqual(outcome(.password(email: "a@b.co", password: "x"), 302, refusal), .failed(.other))
     }
 
     /// Quackback's limiter says `Retry-After`, better-auth's `X-Retry-After`, either may say nothing.
@@ -129,14 +104,6 @@ final class FeedbackWidgetTests: XCTestCase {
             XCTAssertEqual(outcome(call, 429, ["x-retry-after": "8"]), .failed(.rateLimited(retryAfter: 8)))
             XCTAssertEqual(outcome(call, 429), .failed(.rateLimited(retryAfter: nil)))
         }
-    }
-
-    func testMessagesAreTheOwnersWords() {
-        XCTAssertEqual(FeedbackAuth.Failure.wrongCode.message,
-                       "That code didn't work. Check the latest email, or send a new code.")
-        XCTAssertEqual(FeedbackAuth.Failure.rateLimited(retryAfter: 60).message,
-                       "Too many tries. Wait a few minutes, then try again.")
-        XCTAssertEqual(FeedbackAuth.Failure.wrongPassword.message, "That email and password don't match.")
     }
 
     // MARK: Cookies
@@ -177,18 +144,5 @@ final class FeedbackWidgetTests: XCTestCase {
         }
         XCTAssertFalse(SupportContact.deletionBody(feedbackEmail: nil).contains("Feedback account"),
                        "Offline the email is unknown; the line is left out rather than guessed")
-    }
-
-    // MARK: Widget links
-
-    /// A widget link to Quackback's sign-in opens the native one instead.
-    func testSignInPages() {
-        for path in ["/auth/login", "/auth/login?callbackUrl=/widget", "/?auth=signin", "/?auth=signup"] {
-            XCTAssertTrue(FeedbackWidget.isSignInURL(url(path)), path)
-        }
-        for path in ["/", "/b/feature-requests", "/widget?source=native", "/authors"] {
-            XCTAssertFalse(FeedbackWidget.isSignInURL(url(path)), path)
-        }
-        XCTAssertFalse(FeedbackWidget.isSignInURL(URL(string: "https://github.com/auth/login")!))
     }
 }

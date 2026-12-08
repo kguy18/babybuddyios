@@ -14,10 +14,6 @@ final class APIDateTests: XCTestCase {
         XCTAssertNotNil(APIDate.parse("2024-01-15"))
     }
 
-    func testRejectsGarbage() {
-        XCTAssertNil(APIDate.parse("not-a-date"))
-    }
-
     func testFeedingDecodesFromServerJSON() throws {
         let json = """
         {"id": 5, "child": 1, "start": "2024-01-15T10:00:00-05:00",

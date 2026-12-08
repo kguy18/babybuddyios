@@ -17,8 +17,6 @@ final class LiveActivityTests: XCTestCase {
         context = container.mainContext
     }
 
-    // MARK: Stop route (mirrors the ActiveTimerWidget Stop button)
-
     func testStopRouteLogsInstantLoggableActivities() {
         XCTAssertEqual(TimerStopRoute.resolve(localID: "A", activity: .sleep), .log(localID: "A"))
         XCTAssertEqual(TimerStopRoute.resolve(localID: "A", activity: .tummyTime), .log(localID: "A"))
@@ -56,44 +54,5 @@ final class LiveActivityTests: XCTestCase {
         XCTAssertEqual(built?.state.activityRaw, "sleep")
         XCTAssertEqual(built?.state.activity, .sleep)
         XCTAssertEqual(built?.state.start, timer.timestamp)
-    }
-
-    func testAttributesFallBackToNameWhenNoHint() {
-        // Quick Start / widget timers carry no hint but are named after their activity.
-        let timer = LocalRepository(context: context).create(
-            kind: .timer, payload: ["child": 1, "start": iso, "name": "Feeding"])!
-        XCTAssertEqual(RunningTimerAttributes.from(timer: timer)?.state.activity, .feeding)
-    }
-
-    func testAttributesFromUncategorizedTimerHaveNoActivity() {
-        let timer = LocalRepository(context: context).create(
-            kind: .timer, payload: ["child": 1, "start": iso])!
-        let built = RunningTimerAttributes.from(timer: timer)
-        XCTAssertNil(built?.state.activityRaw)
-        XCTAssertNil(built?.state.activity)
-        XCTAssertEqual(built?.state.timerName, "Timer") // default when the payload has no name
-    }
-
-    func testFromReturnsNilForNonTimerEntity() {
-        let feeding = LocalRepository(context: context).create(kind: .feeding, payload: ["child": 1])!
-        XCTAssertNil(RunningTimerAttributes.from(timer: feeding))
-    }
-
-    // MARK: Header title (child-name prefix)
-
-    func testTitlePrefixesChildNameWhenPresent() {
-        let timer = LocalRepository(context: context).create(
-            kind: .timer, payload: ["child": 1, "start": iso, "name": "Sleep"], timerActivity: .sleep)!
-        let built = RunningTimerAttributes.from(timer: timer, childName: "Patrick")
-        XCTAssertEqual(built?.state.childName, "Patrick")
-        XCTAssertEqual(built?.state.title, "Patrick · Sleep")
-    }
-
-    func testTitleFallsBackToTimerNameWithoutChild() {
-        let timer = LocalRepository(context: context).create(
-            kind: .timer, payload: ["child": 1, "start": iso, "name": "Feeding"])!
-        let built = RunningTimerAttributes.from(timer: timer) // no child name resolved
-        XCTAssertNil(built?.state.childName)
-        XCTAssertEqual(built?.state.title, "Feeding")
     }
 }

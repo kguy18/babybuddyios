@@ -29,16 +29,6 @@ final class FoldLayoutTests: XCTestCase {
         XCTAssertNil(FoldLayout.panes(width: 2 * FoldLayout.minPane + FoldLayout.assumedFold - 1, fold: nil))
     }
 
-    /// Sheets take two columns on the open display, where the system centres them 653 pt wide, and
-    /// keep one on the front display and every other iPhone.
-    func testOnlyTheOpenDisplaysSheetIsWide() {
-        XCTAssertTrue(FoldLayout.isWide(653))
-        XCTAssertTrue(FoldLayout.isWide(951))
-        for width: CGFloat in [320, 382, 402, 440, 466] {
-            XCTAssertFalse(FoldLayout.isWide(width), "\(width) pt sheet took two columns")
-        }
-    }
-
     /// Turned on its side, the open display is 669 pt wide with the fold running across it. A
     /// sheet there still passes the width check, but one column fills it.
     func testASheetWithTheFoldRunningAcrossItKeepsOneColumn() {

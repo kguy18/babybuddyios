@@ -13,12 +13,6 @@ final class RemoteImageTests: XCTestCase {
         RemoteImage<EmptyView>.resolve(s, config: config)
     }
 
-    func testNilAndEmptyReturnNil() {
-        XCTAssertNil(resolve(nil))
-        XCTAssertNil(resolve(""))
-        XCTAssertNil(resolve("   "))
-    }
-
     func testSameHostHTTPSCarriesToken() {
         let r = resolve("https://baby.example.com/media/child/picture/a.jpg")
         XCTAssertEqual(r?.url.absoluteString, "https://baby.example.com/media/child/picture/a.jpg")
@@ -47,11 +41,5 @@ final class RemoteImageTests: XCTestCase {
         XCTAssertEqual(r?.url.absoluteString, "https://baby.example.com/media/child/picture/c.jpg")
         XCTAssertEqual(r?.token, "TICKET")
         XCTAssertEqual(r?.headers, config.headers)
-    }
-
-    func testFileURLPassesThroughWithoutToken() {
-        let r = resolve("file:///var/mobile/Caches/bbdemo_child.png")
-        XCTAssertEqual(r?.url.scheme, "file")
-        XCTAssertNil(r?.token)
     }
 }

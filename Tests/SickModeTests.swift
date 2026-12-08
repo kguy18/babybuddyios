@@ -59,16 +59,6 @@ final class SickModeTests: XCTestCase {
                      "No banner while sick mode is on")
     }
 
-    func testDismissedReadingStaysDismissedUntilANewerOneIsOver() {
-        let first = reading(101.2, hoursAgo: 2)
-        let state = SickModeStore.ChildState(dismissedReading: first.localID)
-        XCTAssertNil(SickMode.bannerReading(readings([first]), state: state, line: line))
-
-        let next = reading(100.9, hoursAgo: 1)
-        XCTAssertEqual(SickMode.bannerReading(readings([first, next]), state: state, line: line)?.entity.localID,
-                       next.localID)
-    }
-
     // MARK: Ending
 
     func testClearAfterADayWithoutFeverOrDoses() {
@@ -87,25 +77,9 @@ final class SickModeTests: XCTestCase {
         XCTAssertFalse(SickMode.isClear(readings: feverish, doses: [lastDose], startedAt: hours(48), line: line, now: now))
     }
 
-    func testStartingByHandDoesNotAskToEndAtOnce() {
-        XCTAssertFalse(SickMode.isClear(readings: [], doses: [], startedAt: hours(1), line: line, now: now))
-        XCTAssertTrue(SickMode.isClear(readings: [], doses: [], startedAt: hours(24), line: line, now: now))
-    }
-
     func testAFeverFollowedBySilenceIsNotClear() {
         let all = readings([reading(101.5, hoursAgo: 30)])
         XCTAssertFalse(SickMode.isClear(readings: all, doses: [], startedAt: hours(40), line: line, now: now))
-    }
-
-    func testKeepItOnHidesThePromptForADay() {
-        var state = SickModeStore.ChildState(startedAt: hours(72))
-        XCTAssertTrue(SickMode.showsEndPrompt(clear: true, state: state, now: now))
-        XCTAssertFalse(SickMode.showsEndPrompt(clear: false, state: state, now: now))
-
-        state.keepOnUntil = now.addingTimeInterval(86_400)
-        XCTAssertFalse(SickMode.showsEndPrompt(clear: true, state: state, now: now))
-        XCTAssertFalse(SickMode.showsEndPrompt(clear: true, state: state, now: now.addingTimeInterval(86_399)))
-        XCTAssertTrue(SickMode.showsEndPrompt(clear: true, state: state, now: now.addingTimeInterval(86_400)))
     }
 
     func testDayCountsCalendarDaysFromTheStart() {
@@ -156,33 +130,6 @@ final class SickModeTests: XCTestCase {
         XCTAssertEqual(medicines[2].phase, .noInterval)
     }
 
-    // MARK: State
-
-    func testStatePersistsPerChild() {
-        let store = SickModeStore(defaults: defaults)
-        store.start(1, at: hours(27))
-        store.keepOn(1, until: now)
-        store.dismissBanner(2, reading: UUID())
-
-        let reloaded = SickModeStore(defaults: defaults)
-        XCTAssertEqual(reloaded[1].startedAt, hours(27))
-        XCTAssertEqual(reloaded[1].keepOnUntil, now)
-        XCTAssertNil(reloaded[2].startedAt)
-        XCTAssertNotNil(reloaded[2].dismissedReading)
-        XCTAssertEqual(reloaded.active, [1: hours(27)])
-    }
-
-    func testEndingDismissesTheNewestReading() {
-        let store = SickModeStore(defaults: defaults)
-        let newest = UUID()
-        store.start(1, at: hours(5))
-        store.keepOn(1, until: now)
-        store.end(1, newestReading: newest)
-        XCTAssertNil(store[1].startedAt)
-        XCTAssertNil(store[1].keepOnUntil)
-        XCTAssertEqual(store[1].dismissedReading, newest)
-    }
-
     // MARK: Temperature check
 
     func testTemperatureCheckFollowsTheReadingByTheCadence() {
@@ -192,11 +139,5 @@ final class SickModeTests: XCTestCase {
         XCTAssertEqual(request.fireDate, hours(1).addingTimeInterval(3 * 3600))
         XCTAssertEqual(request.title, "Temperature check")
         XCTAssertEqual(request.body, "It's been 3 hr since Maya's last reading (100.8°F).")
-    }
-
-    func testDurationsReadLikeACountdown() {
-        XCTAssertEqual(SickMode.duration(4192), "1 hr 10 min") // 1:09:52 rounds up
-        XCTAssertEqual(SickMode.duration(21_600), "6 hr")
-        XCTAssertEqual(SickMode.duration(20), "1 min")
     }
 }

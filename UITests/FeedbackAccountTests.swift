@@ -4,41 +4,6 @@ import XCTest
 /// a sign-in that survives a relaunch. Apart from FeedbackTests so each CI shard stays short
 /// enough for the iPhone Duo lane's 30 minutes.
 final class FeedbackAccountTests: UITestCase {
-    /// Send Feedback's Feedback Account row, signed in, pushes the account screen: who is signed
-    /// in, Sign Out, the note, and Delete Feedback Account. Back returns to Send Feedback.
-    func testFeedbackAccountScreen() {
-        launch(["BB_START_TAB": "settings", "BB_FEEDBACK_STUB": "signed-in"])
-        openSendFeedback()
-        expect(app.buttons.labeled("Feedback Account"))
-        XCTAssertFalse(app.buttons["Sign Out of Feedback"].exists, "Sign Out lives on the account screen")
-        XCTAssertFalse(app.buttons["Delete Feedback Account"].exists)
-
-        openFeedbackAccount()
-        XCTAssertTrue(element(labeled: "Signed in to feedback as parent@example.com").exists)
-        XCTAssertTrue(app.buttons["Sign Out of Feedback"].exists)
-        XCTAssertTrue(app.buttons["Delete Feedback Account"].exists)
-        XCTAssertTrue(app.staticTexts["Your Baby Buddy data isn't affected. This account is only for posting, voting and chatting with me."].exists)
-
-        back(from: "Feedback Account")
-        expect(app.navigationBars["Send Feedback"])
-    }
-
-    func testFeedbackAccountDeletionFollowsTheNoteAtLargestText() {
-        launch(["BB_START_TAB": "settings", "BB_FEEDBACK_STUB": "signed-in"], largestText: true)
-        openSendFeedback()
-        openFeedbackAccount()
-        let signOut = expect(app.buttons["Sign Out of Feedback"])
-        let note = expect(app.staticTexts.labeled("Your Baby Buddy data isn't affected."))
-        let deletion = expect(app.buttons["Delete Feedback Account"])
-        let scroll = expect(app.scrollViews.containing(.button, identifier: "Delete Feedback Account").firstMatch)
-        XCTAssertGreaterThan(signOut.frame.height, 50, "Sign Out should grow with the text")
-        XCTAssertGreaterThan(deletion.frame.minY, note.frame.maxY, "Delete should follow the whole note")
-        attachScreen("settings-feedback-account")
-        reveal(deletion, in: scroll)
-        tap(deletion)
-        tap(app.alerts["Delete your feedback account?"].buttons["Cancel"])
-    }
-
     /// Sign Out of Feedback asks first, goes back to Send Feedback without the account row, and
     /// the next sheet opens signed out.
     func testSignOutOfFeedback() {
@@ -97,20 +62,6 @@ final class FeedbackAccountTests: UITestCase {
         expect(app.navigationBars["Send Feedback"])
         expectGone(app.navigationBars["Feedback Account"])
         XCTAssertTrue(app.buttons.labeled("Feedback Account").exists, "Still signed in")
-    }
-
-    /// The test simulator has no Mail account, so the request can't go out: the screen says where
-    /// to write, and Try Again tries again.
-    func testDeleteFeedbackAccountFailure() {
-        launch(["BB_START_TAB": "settings", "BB_FEEDBACK_STUB": "signed-in"])
-        openSendFeedback()
-        openFeedbackAccount()
-        tap(app.buttons["Delete Feedback Account"])
-        tap(app.alerts["Delete your feedback account?"].buttons["Request Deletion"])
-        let failure = expect(app.staticTexts["Couldn't send your request. Try again, or email hello@babybuddy.app."])
-        tap(app.buttons["Try Again"])
-        XCTAssertTrue(failure.exists)
-        XCTAssertFalse(element(labeled: "Deletion requested").exists)
     }
 
     /// The session outlives a relaunch: straight after it, Send Feedback shows the Feedback

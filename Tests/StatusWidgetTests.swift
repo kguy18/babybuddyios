@@ -126,6 +126,7 @@ final class StatusWidgetTests: XCTestCase {
         func age(_ seconds: TimeInterval) -> String {
             ChildStatus.compactAge(from: now.addingTimeInterval(-seconds), to: now)
         }
+
         XCTAssertEqual(age(30), "now")
         XCTAssertEqual(age(20 * 60), "20m")
         XCTAssertEqual(age(2 * 3600), "2h")

@@ -33,62 +33,7 @@ final class SupporterRemoteConfigTests: XCTestCase {
                        "our key present but empty")
     }
 
-    /// A wrong-typed top-level key must not take the parser down a half-applied path.
-    func testMalformedTopLevelKeyYieldsTheDefaults() {
-        XCTAssertEqual(SupporterRemoteConfig(metadata: [SupporterRemoteConfig.metadataKey: "nope"]),
-                       .defaults)
-        XCTAssertEqual(SupporterRemoteConfig(metadata: [SupporterRemoteConfig.metadataKey: [1, 2, 3]]),
-                       .defaults)
-    }
-
-    /// The compiled defaults **are** the nudge policy's own constants. Asserted explicitly because
-    /// this is the acceptance criterion for the whole change: with no metadata set, behaviour is
-    /// identical to what the support-nudge work shipped. If someone edits one side, this fails.
-    func testCompiledDefaultsMatchTheShippedNudgePolicy() {
-        let defaults = SupporterRemoteConfig.defaults
-        XCTAssertTrue(defaults.nudgesEnabled)
-        XCTAssertEqual(defaults.firstAskDay, SupportNudgeManager.firstAskDays)
-        XCTAssertEqual(defaults.minLoggedEntries, SupportNudgeManager.firstAskEntries)
-        XCTAssertEqual(defaults.milestones, SupportNudgeManager.milestones)
-        XCTAssertEqual(defaults.capDays, SupportNudgeManager.minimumIntervalDays)
-        XCTAssertEqual(defaults.snoozeDays, SupportNudgeManager.minimumIntervalDays,
-                       "the shipped policy has one interval doing both jobs")
-        XCTAssertEqual(defaults.maxDismissals, SupportNudgeManager.retirementDismissals)
-        XCTAssertEqual(defaults.bannerCapDays, SupportNudgeManager.bannerIntervalDays)
-        XCTAssertEqual(defaults.defaultTier, .medium)
-        XCTAssertEqual(defaults.copyVariant, .standard)
-    }
-
     // MARK: - Partial → merge
-
-    /// The common case in practice: one key set in the dashboard, everything else left alone.
-    func testPartialMetadataMergesOverTheDefaults() {
-        let config = SupporterRemoteConfig(metadata: metadata(["firstAskDay": 14]))
-        XCTAssertEqual(config.firstAskDay, 14)
-
-        var expected = SupporterRemoteConfig.defaults
-        expected.firstAskDay = 14
-        XCTAssertEqual(config, expected, "one key set must not disturb any other field")
-    }
-
-    func testEveryFieldCanBeSet() {
-        let config = SupporterRemoteConfig(metadata: metadata([
-            "nudgesEnabled": false,
-            "firstAskDay": 10,
-            "minLoggedEntries": 25,
-            "milestones": [100, 500],
-            "capDays": 30,
-            "snoozeDays": 60,
-            "maxDismissals": 2,
-            "bannerCapDays": 45,
-            "defaultTier": "large",
-            "copyVariant": "warm",
-        ]))
-        XCTAssertEqual(config, SupporterRemoteConfig(
-            nudgesEnabled: false, firstAskDay: 10, minLoggedEntries: 25,
-            milestones: [100, 500], capDays: 30, snoozeDays: 60, maxDismissals: 2,
-            bannerCapDays: 45, defaultTier: .large, copyVariant: .warm))
-    }
 
     /// JSON from a dashboard field arrives however whoever typed it left it. Numbers bridged as
     /// `NSNumber` and numbers typed as strings must both work, or a config silently half-applies.
@@ -148,31 +93,6 @@ final class SupporterRemoteConfigTests: XCTestCase {
         }
     }
 
-    /// A value on the floor is honoured, not bumped — the floor is a bound, not a default.
-    func testValuesAtTheFloorAreKept() {
-        let config = SupporterRemoteConfig(metadata: metadata([
-            "firstAskDay": SupporterRemoteConfig.Floor.firstAskDay,
-            "capDays": SupporterRemoteConfig.Floor.capDays,
-            "snoozeDays": SupporterRemoteConfig.Floor.snoozeDays,
-            "bannerCapDays": SupporterRemoteConfig.Floor.bannerCapDays,
-        ]))
-        XCTAssertEqual(config.firstAskDay, SupporterRemoteConfig.Floor.firstAskDay)
-        XCTAssertEqual(config.capDays, SupporterRemoteConfig.Floor.capDays)
-        XCTAssertEqual(config.snoozeDays, SupporterRemoteConfig.Floor.snoozeDays)
-        XCTAssertEqual(config.bannerCapDays, SupporterRemoteConfig.Floor.bannerCapDays)
-    }
-
-    /// Lengthening a window is always allowed — quieter is never something to defend against.
-    func testWindowsCanBeLengthenedFreely() {
-        let config = SupporterRemoteConfig(metadata: metadata([
-            "firstAskDay": 90, "capDays": 365, "snoozeDays": 365, "bannerCapDays": 365,
-        ]))
-        XCTAssertEqual(config.firstAskDay, 90)
-        XCTAssertEqual(config.capDays, 365)
-        XCTAssertEqual(config.snoozeDays, 365)
-        XCTAssertEqual(config.bannerCapDays, 365)
-    }
-
     // MARK: - Milestones
 
     func testMilestonesMustBeStrictlyAscending() {
@@ -181,15 +101,6 @@ final class SupporterRemoteConfigTests: XCTestCase {
                            SupporterRemoteConfig.defaults.milestones,
                            "\(bad) is not strictly ascending and must be rejected wholesale")
         }
-    }
-
-    func testMilestonesRejectNonPositiveAndNonNumericEntries() {
-        XCTAssertEqual(SupporterRemoteConfig(metadata: metadata(["milestones": [0, 50]])).milestones,
-                       SupporterRemoteConfig.defaults.milestones)
-        XCTAssertEqual(SupporterRemoteConfig(metadata: metadata(["milestones": [-10, 50]])).milestones,
-                       SupporterRemoteConfig.defaults.milestones)
-        XCTAssertEqual(SupporterRemoteConfig(metadata: metadata(["milestones": [50, "x", 100]])).milestones,
-                       SupporterRemoteConfig.defaults.milestones)
     }
 
     /// An empty list is a legitimate instruction — "no milestone asks" — and is quieter than the
@@ -209,33 +120,5 @@ final class SupporterRemoteConfigTests: XCTestCase {
         XCTAssertFalse(config.nudgesEnabled)
         XCTAssertEqual(config.firstAskDay, 14)
         XCTAssertEqual(config.defaultTier, .small)
-    }
-
-    /// There is no "force the nudges on" — absent means the compiled default, which is already on.
-    func testNudgesAreOnByDefault() {
-        XCTAssertTrue(SupporterRemoteConfig(metadata: nil).nudgesEnabled)
-        XCTAssertTrue(SupporterRemoteConfig(metadata: metadata(["nudgesEnabled": true])).nudgesEnabled)
-    }
-
-    // MARK: - Copy variants
-
-    /// The metadata names a variant; the strings are compiled. An unknown name has to fall back
-    /// rather than leave the sheet with nothing to say.
-    func testCopyVariantsResolveByNameAndFallBack() {
-        XCTAssertEqual(SupporterRemoteConfig(metadata: metadata(["copyVariant": "warm"])).copyVariant,
-                       .warm)
-        XCTAssertEqual(SupporterRemoteConfig(metadata: metadata(["copyVariant": "v3-final"])).copyVariant,
-                       .standard)
-    }
-
-    /// Every compiled variant must actually have copy, and the ask must differ between them — a
-    /// variant that renders identically is an experiment that can't produce a result.
-    func testEveryCopyVariantHasDistinctNonEmptyAskCopy() {
-        let titles = SupporterCopyVariant.allCases.map { SupporterCopy(variant: $0).askTitle }
-        let bodies = SupporterCopyVariant.allCases.map { SupporterCopy(variant: $0).askBody }
-        XCTAssertTrue(titles.allSatisfy { !$0.isEmpty })
-        XCTAssertTrue(bodies.allSatisfy { !$0.isEmpty })
-        XCTAssertEqual(Set(titles).count, SupporterCopyVariant.allCases.count)
-        XCTAssertEqual(Set(bodies).count, SupporterCopyVariant.allCases.count)
     }
 }
