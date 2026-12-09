@@ -463,19 +463,30 @@ struct DashboardView: View {
         }
     }
 
-    /// "Updated 4m ago" — how fresh the cache is, since every "last fed" below is only as true as
-    /// the last pull. Warning colour once it's older than the Settings threshold. Re-evaluated
-    /// each minute by `TimelineView` so the age and the colour keep up without a sync.
+    /// "Updated 4m ago" (or "Updating…" while a pull is in flight) — how fresh the cache is, since
+    /// every "last fed" below is only as true as the last pull. Warning colour once it's older than
+    /// the Settings threshold. Re-evaluated each minute by `TimelineView` so the age and the colour
+    /// keep up without a sync.
     private var freshnessStamp: some View {
         SwiftUI.TimelineView(.periodic(from: .now, by: 60)) { context in
-            let stale = SyncFreshness.isStale(
-                lastSync: sync.lastSyncDate, now: context.date,
-                thresholdMinutes: stalenessThresholdMinutes)
-            Label(SyncFreshness.label(lastSync: sync.lastSyncDate, now: context.date),
-                  systemImage: stale ? "exclamationmark.arrow.triangle.2.circlepath"
-                                     : "arrow.triangle.2.circlepath")
+            if sync.status == .syncing {
+                Label {
+                    Text("Updating…")
+                } icon: {
+                    SpinningRefreshIcon()
+                }
                 .font(.caption.weight(.medium))
-                .foregroundStyle(stale ? BBColor.warning : .secondary)
+                .foregroundStyle(.secondary)
+            } else {
+                let stale = SyncFreshness.isStale(
+                    lastSync: sync.lastSyncDate, now: context.date,
+                    thresholdMinutes: stalenessThresholdMinutes)
+                Label(SyncFreshness.label(lastSync: sync.lastSyncDate, now: context.date),
+                      systemImage: stale ? "exclamationmark.arrow.triangle.2.circlepath"
+                                         : "arrow.triangle.2.circlepath")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(stale ? BBColor.warning : .secondary)
+            }
         }
     }
 
@@ -1133,5 +1144,24 @@ private struct AllActivitiesSheet: View {
                 }
             }
         }
+    }
+}
+
+/// Continuously rotating refresh glyph shown in the header while a sync pull is in flight.
+/// Respects Reduce Motion by staying static when enabled.
+private struct SpinningRefreshIcon: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var spinning = false
+
+    var body: some View {
+        Image(systemName: "arrow.triangle.2.circlepath")
+            .rotationEffect(.degrees(spinning ? 360 : 0))
+            .animation(
+                reduceMotion ? nil : .linear(duration: 1).repeatForever(autoreverses: false),
+                value: spinning
+            )
+            .onAppear {
+                if !reduceMotion { spinning = true }
+            }
     }
 }
