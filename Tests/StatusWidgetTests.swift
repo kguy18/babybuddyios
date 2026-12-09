@@ -309,6 +309,20 @@ final class StatusTimelinePlanTests: XCTestCase {
         XCTAssertNil(atExpiry?.forecast)
     }
 
+    func testForecastClearsAtExpiryBeyondHorizon() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let now = utc.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 9))!
+        let windowEnd = now.addingTimeInterval(90 * 60)
+        let forecast = readyForecast(generatedAt: now, windowEnd: windowEnd)
+        let plan = StatusTimelinePlan.build(entities: [], childID: 1, lastSync: now, forecast: forecast, now: now, calendar: utc)
+
+        XCTAssertEqual(plan.steps.last?.date, windowEnd)
+        XCTAssertNil(plan.steps.last?.forecast)
+        XCTAssertTrue(plan.steps.dropLast().allSatisfy { $0.forecast == forecast })
+        XCTAssertEqual(plan.reloadAfter, now.addingTimeInterval(StatusTimelinePlan.reloadInterval))
+    }
+
     func testCustomCalendarMidnightRolloverMatchesTodayCount() {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(secondsFromGMT: 0)!

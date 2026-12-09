@@ -188,7 +188,8 @@ struct StatusTimelinePlan: Equatable {
         if let nextMidnight, nextMidnight > now, nextMidnight <= end {
             dates.insert(nextMidnight)
         }
-        if let forecastExpiry, forecastExpiry > now, forecastExpiry <= end {
+        // Even past the horizon: WidgetKit often delays the next reload, and only this entry clears the forecast.
+        if let forecastExpiry, forecastExpiry > now {
             dates.insert(forecastExpiry)
         }
 
