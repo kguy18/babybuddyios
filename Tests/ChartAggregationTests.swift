@@ -186,6 +186,28 @@ final class ChartAggregationTests: XCTestCase {
         XCTAssertEqual(tallies.map(\.id), ["acetaminophen", "ibuprofen", ""])
     }
 
+    // MARK: Daily average
+
+    func testDailyAverageExcludesInProgressCurrentDay() {
+        let avg = ChartAggregator.dailyAverage([10, 10, 10, 10, 10, 10, 2])
+        XCTAssertEqual(avg ?? -1, 10.0, accuracy: 0.001)
+    }
+
+    func testDailyAverageIncludesZeroCompletedDaysInWindow() {
+        let avg = ChartAggregator.dailyAverage([0, 0, 12, 12, 12, 0, 3])
+        XCTAssertEqual(avg ?? -1, 6.0, accuracy: 0.001)
+    }
+
+    func testDailyAverageFallsBackToTodayWhenPriorDaysAreEmpty() {
+        XCTAssertEqual(ChartAggregator.dailyAverage([0, 0, 0, 0, 0, 0, 5]), 5.0)
+        XCTAssertEqual(ChartAggregator.dailyAverage([5]), 5.0)
+    }
+
+    func testDailyAverageReturnsNilWhenEmptyOrAllZero() {
+        XCTAssertNil(ChartAggregator.dailyAverage([]))
+        XCTAssertNil(ChartAggregator.dailyAverage([0, 0, 0, 0, 0, 0, 0]))
+    }
+
     // MARK: Helpers
 
     private func iso(_ date: Date) -> String { ISO8601DateFormatter().string(from: date) }
