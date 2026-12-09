@@ -197,10 +197,15 @@ struct EventRow: View {
                     if let label = recency.rowLabel {
                         Text(label).font(.caption2).foregroundStyle(.secondary)
                     }
-                    Text(recency.date.formatted(date: .omitted, time: .shortened))
-                        .font(.subheadline.weight(.semibold)).monospacedDigit()
-                    Text(recency.date, format: .relative(presentation: .named))
-                        .font(.caption2).foregroundStyle(.tertiary)
+                    if entity.kind.isDateOnly {
+                        Text(EntityFormatting.dayText(recency.date))
+                            .font(.subheadline.weight(.semibold))
+                    } else {
+                        Text(recency.date.formatted(date: .omitted, time: .shortened))
+                            .font(.subheadline.weight(.semibold)).monospacedDigit()
+                        Text(recency.date, format: .relative(presentation: .named))
+                            .font(.caption2).foregroundStyle(.tertiary)
+                    }
                 }
             }
         }
