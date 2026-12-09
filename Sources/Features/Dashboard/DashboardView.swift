@@ -129,12 +129,13 @@ struct DashboardView: View {
                 sidePane
             } main: { split in
                 #if DEBUG
-                // `BB_HOME_SCROLL=today`: start with Today at the top, for the estimates screenshot.
+                // `BB_HOME_SCROLL=today|next`: start with Today or What's next at the top, for the
+                // estimates screenshots.
                 ScrollViewReader { proxy in
                     mainPane(split: split).task {
-                        guard ProcessInfo.processInfo.environment["BB_HOME_SCROLL"] == "today" else { return }
+                        guard let target = ProcessInfo.processInfo.environment["BB_HOME_SCROLL"] else { return }
                         try? await Task.sleep(for: .milliseconds(300))
-                        proxy.scrollTo("home-today", anchor: .top)
+                        proxy.scrollTo("home-\(target)", anchor: .top)
                     }
                 }
                 #else
@@ -633,7 +634,7 @@ struct DashboardView: View {
                 VStack(spacing: 18) {
                     todaySection(now: now, forecast: tiles ? forecast : nil)
                     if section {
-                        WhatsNextSection(snapshot: forecast, tilesShown: tiles, now: now)
+                        WhatsNextSection(snapshot: forecast, tilesShown: tiles, now: now).id("home-next")
                     }
                 }
             }
