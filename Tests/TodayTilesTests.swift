@@ -35,8 +35,23 @@ final class TodayTilesTests: XCTestCase {
         XCTAssertEqual(TodayTiles.detail(.feeding, today: today), EntityFormatting.formatAmount(150.5))
     }
 
-    private func entity(_ kind: EntityKind, amount: Double?) -> LocalEntity {
-        var payload: [String: Any] = kind == .feeding ? ["type": "formula", "method": "bottle"] : [:]
+    func testFeedingDetailLeavesOutSolidFood() {
+        let today = [
+            entity(.feeding, amount: 90),
+            entity(.feeding, amount: nil, type: .breastMilk),
+            entity(.feeding, amount: 30, type: .solidFood),
+        ]
+        XCTAssertEqual(TodayTiles.value(.feeding, today: today, unit: .celsius), "3")
+        XCTAssertEqual(TodayTiles.detail(.feeding, today: today), EntityFormatting.formatAmount(90))
+    }
+
+    func testFeedingDetailNilWhenOnlySolidFoodHasAmount() {
+        let today = [entity(.feeding, amount: nil, type: .breastMilk), entity(.feeding, amount: 30, type: .solidFood)]
+        XCTAssertNil(TodayTiles.detail(.feeding, today: today))
+    }
+
+    private func entity(_ kind: EntityKind, amount: Double?, type: FeedingType = .formula) -> LocalEntity {
+        var payload: [String: Any] = kind == .feeding ? ["type": type.rawValue, "method": "bottle"] : [:]
         payload["amount"] = amount ?? NSNull()
         let data = try! JSONSerialization.data(withJSONObject: payload)
         return LocalEntity(kind: kind, serverID: nil, childID: 1, timestamp: .now, payload: data, syncState: .synced)
