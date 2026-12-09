@@ -76,7 +76,13 @@ enum LocalStore {
             // the whole store every time (avoids write churn and keeps `hasChanges` meaningful for
             // "did this sync actually change anything"). Volatile fields are ignored so a running
             // timer's ever-advancing `duration` doesn't count as a change.
-            if payloadsEquivalent(existing.payload, payload) { return existing }
+            if payloadsEquivalent(existing.payload, payload) {
+                // An unchanged record still takes a new timestamp when the rule that derives it
+                // changed: date-only days were read in UTC before #326.
+                let timestamp = kind.timestamp(from: obj)
+                if existing.timestamp != timestamp { existing.timestamp = timestamp }
+                return existing
+            }
             existing.payload = payload
             existing.baseSnapshot = payload
             existing.timestamp = kind.timestamp(from: obj)

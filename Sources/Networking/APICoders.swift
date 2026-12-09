@@ -47,11 +47,13 @@ enum APIDate {
         return f
     }()
 
-    /// `YYYY-MM-DD` (birth_date and measurement dates can be date-only).
+    /// `YYYY-MM-DD` (birth_date and measurement dates can be date-only). A calendar day on the
+    /// phone's clock, not UTC: in UTC a weight logged after 7 PM on the US East Coast went up as
+    /// tomorrow, and one read back showed at 7 PM the day before (#326).
     static let dateOnly: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(secondsFromGMT: 0)
+        f.timeZone = .autoupdatingCurrent
         f.dateFormat = "yyyy-MM-dd"
         return f
     }()
