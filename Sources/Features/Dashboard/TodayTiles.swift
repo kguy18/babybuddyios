@@ -56,4 +56,13 @@ enum TodayTiles {
             return "\(records.count)"
         }
     }
+
+    /// Secondary stat shown beside the primary value when present (total feeding volume today).
+    static func detail(_ kind: EntityKind, today: [LocalEntity]) -> String? {
+        guard kind == .feeding else { return nil }
+        let total = today.filter { $0.kind == .feeding }
+            .compactMap { $0.payloadObject["amount"] as? Double }
+            .reduce(0, +)
+        return total > 0 ? EntityFormatting.formatAmount(total) : nil
+    }
 }
