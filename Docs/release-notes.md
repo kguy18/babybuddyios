@@ -26,6 +26,38 @@ trimming is the whole parser.
 The rest of the store listing (description, keywords, review information) lives in
 `app_store_listing.md`, which is gitignored because it stages the reviewer's demo credentials.
 
+## 1.6.1
+
+```appstore
+#New
+- Milliliters or ounces. Settings ▸ Feedings ▸ Volume unit sets the unit shown for feeding and pumping amounts in the app and on the widgets. It only changes the label, so the numbers you already logged stay the same. Amount step, right below it, sets how much the + and - buttons change an amount.
+- Feeding volume. The Feedings tile on Home shows how much your baby has had today next to the number of feedings, and the Feedings card in Trends shows the average per day. Solid food is left out of both.
+
+#Improved
+- Daily averages in Trends no longer count today, so they don't drop every morning before the day is over. Today still has its bar on each chart.
+- Home shows "Updating…" with a spinning icon while it gets the latest from your server.
+- The Home Screen widgets update after the app syncs in the background. The Child status widget keeps its times current, resets its counts at midnight, and keeps an estimate up until its window ends.
+
+#Fixed
+- Weight, height, head circumference, and BMI now save on the day you logged them. Outside the UTC time zone they could land on the wrong day, or your server could refuse them until later in the evening.
+- Those four measurements now show their day instead of 12:00 AM.
+
+Thanks to @Shraymonks for contributing feeding volume, the Trends averages, the updating status, and the widget updates.
+```
+
+```whatsnew
+#New
+- new | Milliliters or Ounces | Pick your unit and the + and - step in Settings ▸ Feedings.
+- new | Feeding Volume | Home shows today's total, and Trends shows your daily average.
+#Improved
+- new | Steadier Trends Averages | Daily averages wait until today is over before counting it.
+- sync | See When Home Is Updating | Home shows a spinning icon while it syncs with your server.
+- widget | Fresher Widgets | Home Screen widgets update after a background sync.
+#Fixed
+- Weight and other measurements save on the right day
+- Measurements show their day instead of 12:00 AM
+```
+
 ## 1.6.0
 
 ```appstore
