@@ -135,8 +135,9 @@ and skips the rest. It only reads Planned: a request that leaves Planned does no
   open PR links the request.
 
 Publish Release sets **Shipped** for every request named by an issue or PR on that version's
-milestone, after posting the version's `appstore` notes to the Quackback changelog as
-"Version <version>", dated with the GitHub Release, then closes the milestone. Shipped notifies
+milestone, or by an issue a PR on it closes, after posting the version's `appstore` notes to the
+Quackback changelog as "Version <version>", dated with the GitHub Release, then closes the
+milestone. Shipped notifies
 the request's voters, and nothing moves a request back from Shipped.
 
 Only text by the owner, a collaborator, or this repo's own workflows (`github-actions[bot]`, which

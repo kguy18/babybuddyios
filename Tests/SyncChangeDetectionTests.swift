@@ -44,6 +44,19 @@ final class SyncChangeDetectionTests: XCTestCase {
         XCTAssertTrue(context.hasChanges, "a real server change should dirty the store")
     }
 
+    /// A weight cached while date-only days were read in UTC takes the local day on the next
+    /// pull, though the server record is unchanged (#326).
+    func testUnchangedRecordTakesACorrectedTimestamp() throws {
+        let payload = json(["id": 300, "child": 1, "weight": 5.4, "date": "2026-11-16"])
+        let entity = try XCTUnwrap(LocalStore.upsertFromServer(payload, kind: .weight, in: context))
+        let local = entity.timestamp
+        entity.timestamp = local.addingTimeInterval(-5 * 3600) // as UTC midnight read on the East Coast
+        try context.save()
+
+        _ = LocalStore.upsertFromServer(payload, kind: .weight, in: context)
+        XCTAssertEqual(entity.timestamp, local)
+    }
+
     func testNewRecordDirtiesStore() {
         let payload = json(["id": 200, "child": 1, "time": "2024-01-15T10:00:00-05:00", "note": "new"])
         _ = LocalStore.upsertFromServer(payload, kind: .note, in: context)

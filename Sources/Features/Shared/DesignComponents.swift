@@ -136,12 +136,21 @@ struct MetricTile: View {
         let spoken: String
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     let kind: EntityKind
     let label: String
     let value: String
+    var detail: String? = nil
     var footer: Footer?
     /// Takes the row's height, so a tile without a footer matches the one beside it that has one.
     var fillsRow = false
+
+    private var accessibilityText: String {
+        var parts = [label, value]
+        if let detail { parts.append(detail) }
+        if let footer { parts.append(footer.spoken) }
+        return parts.joined(separator: ", ")
+    }
 
     var body: some View {
         BBCard(cornerRadius: BBRadius.tile, padding: 13) {
@@ -151,8 +160,27 @@ struct MetricTile: View {
                     Text(label).font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true) // wrap, don't truncate
                 }
-                Text(value).font(.title2.weight(.semibold)).monospacedDigit()
-                    .minimumScaleFactor(0.7)
+                if let detail {
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(value).font(.title2.weight(.semibold)).monospacedDigit()
+                            Text(detail).font(.subheadline.weight(.medium)).foregroundStyle(.secondary).monospacedDigit()
+                        }
+                    } else {
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
+                            Text(value).font(.title2.weight(.semibold)).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                                .layoutPriority(1)
+                            Spacer(minLength: 6)
+                            Text(detail).font(.subheadline.weight(.medium)).foregroundStyle(.secondary).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                    }
+                } else {
+                    Text(value).font(.title2.weight(.semibold)).monospacedDigit()
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                        .minimumScaleFactor(0.7)
+                }
                 if let footer {
                     VStack(spacing: 8) {
                         Rectangle().fill(BBColor.divider).frame(height: 1)
@@ -169,7 +197,7 @@ struct MetricTile: View {
             .frame(maxHeight: fillsRow ? .infinity : nil, alignment: .top)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(footer.map { "\(label), \(value), \($0.spoken)" } ?? "\(label), \(value)")
+        .accessibilityLabel(accessibilityText)
     }
 }
 
@@ -197,10 +225,15 @@ struct EventRow: View {
                     if let label = recency.rowLabel {
                         Text(label).font(.caption2).foregroundStyle(.secondary)
                     }
-                    Text(recency.date.formatted(date: .omitted, time: .shortened))
-                        .font(.subheadline.weight(.semibold)).monospacedDigit()
-                    Text(recency.date, format: .relative(presentation: .named))
-                        .font(.caption2).foregroundStyle(.tertiary)
+                    if entity.kind.isDateOnly {
+                        Text(EntityFormatting.dayText(recency.date))
+                            .font(.subheadline.weight(.semibold))
+                    } else {
+                        Text(recency.date.formatted(date: .omitted, time: .shortened))
+                            .font(.subheadline.weight(.semibold)).monospacedDigit()
+                        Text(recency.date, format: .relative(presentation: .named))
+                            .font(.caption2).foregroundStyle(.tertiary)
+                    }
                 }
             }
         }

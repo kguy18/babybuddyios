@@ -723,8 +723,11 @@ struct TimelineRailRow: View {
     }
 
     @ViewBuilder private var time: some View {
-        Text(entity.timestamp.formatted(date: .omitted, time: .shortened))
-            .font(.subheadline.weight(.semibold)).monospacedDigit()
+        // The day header above already says the day, and a date-only record has no time.
+        if !entity.kind.isDateOnly {
+            Text(entity.timestamp.formatted(date: .omitted, time: .shortened))
+                .font(.subheadline.weight(.semibold)).monospacedDigit()
+        }
         SyncStateBadge(state: entity.syncState, blocked: blocked).font(.caption2)
     }
 }

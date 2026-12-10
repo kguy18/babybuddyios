@@ -114,8 +114,8 @@ struct BabyBuddyApp: App {
             }
         }
         .backgroundTask(.appRefresh(Self.refreshTaskID)) {
-            await sync.sync()
             await MainActor.run { scheduleBackgroundSync() }
+            await sync.sync()
         }
     }
 
