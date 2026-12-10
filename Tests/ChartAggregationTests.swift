@@ -66,9 +66,12 @@ final class ChartAggregationTests: XCTestCase {
     // MARK: Feedings
 
     func testFeedingsCountAndAmountPerDay() {
-        add(.feeding, ["start": "2026-06-15T08:00:00Z", "end": "2026-06-15T08:15:00Z", "amount": 100])
-        add(.feeding, ["start": "2026-06-15T12:00:00Z", "end": "2026-06-15T12:10:00Z", "amount": NSNull()])
-        add(.feeding, ["start": "2026-06-13T09:00:00Z", "end": "2026-06-13T09:10:00Z", "amount": 50])
+        add(.feeding, ["start": "2026-06-15T08:00:00Z", "end": "2026-06-15T08:15:00Z",
+                       "type": "formula", "amount": 100])
+        add(.feeding, ["start": "2026-06-15T12:00:00Z", "end": "2026-06-15T12:10:00Z",
+                       "type": "breast milk", "amount": NSNull()])
+        add(.feeding, ["start": "2026-06-13T09:00:00Z", "end": "2026-06-13T09:10:00Z",
+                       "type": "fortified breast milk", "amount": 50])
 
         let series = aggregator.feedingsByDay(all(), childID: 1, period: .week, now: now)
         let today = bucket(series, "2026-06-15T00:00:00Z")
@@ -78,6 +81,18 @@ final class ChartAggregationTests: XCTestCase {
         XCTAssertEqual(d13?.count, 1)
         XCTAssertEqual(d13?.totalAmount, 50)
         XCTAssertEqual(series.reduce(0) { $0 + $1.count }, 3)
+    }
+
+    func testSolidFoodAmountIsLeftOutOfFeedingVolume() {
+        add(.feeding, ["start": "2026-06-15T08:00:00Z", "end": "2026-06-15T08:15:00Z",
+                       "type": "formula", "amount": 100])
+        add(.feeding, ["start": "2026-06-15T12:00:00Z", "end": "2026-06-15T12:10:00Z",
+                       "type": "solid food", "amount": 30])
+
+        let today = bucket(aggregator.feedingsByDay(all(), childID: 1, period: .week, now: now),
+                           "2026-06-15T00:00:00Z")
+        XCTAssertEqual(today?.count, 2)
+        XCTAssertEqual(today?.totalAmount, 100)
     }
 
     // MARK: Diapers

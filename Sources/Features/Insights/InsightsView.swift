@@ -170,6 +170,7 @@ struct InsightsView: View {
     private var feedingCard: some View {
         let series = aggregator.feedingsByDay(chartEntities, childID: selectedChildID, period: period)
         let avgCount = ChartAggregator.dailyAverage(series.map { Double($0.count) })
+        let avgAmount = ChartAggregator.dailyAverage(series.map(\.totalAmount))
         let hasData = series.contains { $0.count > 0 }
         let hasAmounts = series.contains { $0.totalAmount > 0 }
         return ChartCard(title: String(localized: "Feedings"), icon: .feeding,
@@ -193,8 +194,24 @@ struct InsightsView: View {
 
                     if hasAmounts {
                         Divider().overlay(BBColor.divider)
-                        Text("Amount (ml)")
+                        let amountLabel = Text("Amount (ml)")
                             .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        let avgAmountText = avgAmount.map {
+                            Text(String(localized: "Avg \(Int($0.rounded())) ml / day"))
+                                .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                        }
+                        if typeSize.isAccessibilitySize {
+                            VStack(alignment: .leading, spacing: 2) {
+                                amountLabel
+                                avgAmountText
+                            }
+                        } else {
+                            HStack(spacing: 0) {
+                                amountLabel
+                                Spacer(minLength: 8)
+                                avgAmountText
+                            }
+                        }
                         Chart(series) { day in
                             BarMark(
                                 x: .value("Day", day.day, unit: .day),

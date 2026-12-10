@@ -124,13 +124,20 @@ struct ChartAggregator {
             counts[day, default: 0] += 1
             // JSON numbers decode as NSNumber, so a stored int or double both bridge to Double;
             // a null/absent amount does not, and is simply left out of the sum.
-            if let amount = entity.payloadObject["amount"] as? Double {
+            if let amount = entity.payloadObject["amount"] as? Double,
+               kind != .feeding || Self.isLiquidFeeding(entity) {
                 amounts[day, default: 0] += amount
             }
         }
         return days(for: period, now: now).map {
             DailyTally(day: $0, count: counts[$0] ?? 0, totalAmount: amounts[$0] ?? 0)
         }
+    }
+
+    /// Solid food's amount isn't millilitres, so only liquid feedings count toward volume.
+    private static func isLiquidFeeding(_ entity: LocalEntity) -> Bool {
+        let type = (entity.payloadObject["type"] as? String).flatMap(FeedingType.init(rawValue:))
+        return [.breastMilk, .formula, .fortifiedBreastMilk].contains(type)
     }
 
     /// Diaper changes per day, split into wet vs solid tallies.
