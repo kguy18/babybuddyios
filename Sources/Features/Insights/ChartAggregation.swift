@@ -29,7 +29,7 @@ struct DailyTummyTime: Identifiable, Equatable {
     var id: Date { day }
 }
 
-/// One day's feeding or pumping tally: how many sessions and the total recorded amount (ml).
+/// One day's feeding or pumping tally: how many sessions and the total recorded amount.
 struct DailyTally: Identifiable, Equatable {
     let day: Date
     let count: Int
@@ -92,13 +92,13 @@ struct ChartAggregator {
         }
     }
 
-    /// Feeding count and total amount (ml) per day.
+    /// Feeding count and total amount per day.
     func feedingsByDay(_ entities: [LocalEntity], childID: Int,
                        period: ChartPeriod, now: Date = .now) -> [DailyTally] {
         tally(entities, kind: .feeding, childID: childID, period: period, now: now)
     }
 
-    /// Pumping session count and total amount (ml) per day.
+    /// Pumping session count and total amount per day.
     func pumpingByDay(_ entities: [LocalEntity], childID: Int,
                       period: ChartPeriod, now: Date = .now) -> [DailyTally] {
         tally(entities, kind: .pumping, childID: childID, period: period, now: now)

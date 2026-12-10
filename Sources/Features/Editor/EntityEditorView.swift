@@ -744,7 +744,7 @@ struct EntityEditorView: View {
         }
     }
 
-    /// Amount = grouped large value + "ml", with a neutral "−" and a brand-blue "+".
+    /// Amount = grouped large value + the volume unit, with a neutral "−" and a brand-blue "+".
     private var amountStepper: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
@@ -754,7 +754,7 @@ struct EntityEditorView: View {
                     .keyboardType(.decimalPad)
                     .font(.title3.weight(.semibold)).monospacedDigit()
                     .fixedSize()
-                Text("ml").font(.subheadline).foregroundStyle(.secondary)
+                Text(VolumeUnit.current.symbol).font(.subheadline).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 14).padding(.vertical, 10)

@@ -21,6 +21,7 @@ struct InsightsView: View {
     // Watched so the temperature card follows Settings ▸ Sick mode; the keys and defaults are the
     // ones ``SickMode`` reads.
     @AppStorage(TemperatureUnit.key, store: SharedDefaults.suite) private var storedUnit: TemperatureUnit?
+    @AppStorage(VolumeUnit.key, store: SharedDefaults.suite) private var volume: VolumeUnit = .ml
     @AppStorage(SickMode.feverLineKey, store: SharedDefaults.suite) private var feverLineCelsius = SickMode.defaultFeverLine
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The panes either side of the fold on iPhone Duo's open display, or nil for one column.
@@ -193,7 +194,7 @@ struct InsightsView: View {
 
                     if hasAmounts {
                         Divider().overlay(BBColor.divider)
-                        Text("Amount (ml)")
+                        Text("Amount (\(volume.symbol))")
                             .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                         Chart(series) { day in
                             BarMark(
@@ -202,11 +203,11 @@ struct InsightsView: View {
                             .foregroundStyle(BBColor.feeding.opacity(0.55))
                             .cornerRadius(3)
                             .accessibilityLabel(dayLabel(day.day))
-                            .accessibilityValue("\(Int(day.totalAmount)) millilitres")
+                            .accessibilityValue(volume.spoken(day.totalAmount))
                         }
                         .modifier(DayAxis(period: period))
                         .frame(height: chartHeight * 0.8)
-                        .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: "\(TrendValue.amount($0.totalAmount)) mL") },
+                        .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: volume.format($0.totalAmount)) },
                                                     title: String(localized: "Feeding amount"), identifier: "feeding-amount"))
                     }
                 }
@@ -301,7 +302,7 @@ struct InsightsView: View {
         let totalAmount = series.reduce(0) { $0 + $1.totalAmount }
         let hasData = totalCount > 0
         return ChartCard(title: String(localized: "Pumping"), icon: .pumping,
-                         summary: hasData ? String(localized: "Avg \(Int(totalAmount / Double(series.count))) ml / day") : nil) {
+                         summary: hasData ? String(localized: "Avg \(dailyVolume(totalAmount / Double(series.count))) / day") : nil) {
             if hasData {
                 VStack(alignment: .leading, spacing: 14) {
                     Chart(series) { day in
@@ -311,12 +312,12 @@ struct InsightsView: View {
                         .foregroundStyle(BBColor.pumping)
                         .cornerRadius(3)
                         .accessibilityLabel(dayLabel(day.day))
-                        .accessibilityValue("\(Int(day.totalAmount)) millilitres")
+                        .accessibilityValue(volume.spoken(day.totalAmount))
                     }
-                    .chartYAxisLabel("ml")
+                    .chartYAxisLabel(volume.symbol)
                     .modifier(DayAxis(period: period))
                     .frame(height: chartHeight)
-                    .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: "\(TrendValue.amount($0.totalAmount)) mL") },
+                    .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: volume.format($0.totalAmount)) },
                                                 title: String(localized: "Pumping amount"), identifier: "pumping-amount"))
 
                     Divider().overlay(BBColor.divider)
@@ -446,6 +447,8 @@ struct InsightsView: View {
     }
 
     private var unit: TemperatureUnit { storedUnit ?? .region }
+    /// A daily average: whole millilitres as before, ounces to one decimal.
+    private func dailyVolume(_ value: Double) -> String { volume.format(volume == .ml ? value.rounded(.down) : value) }
     private var feverLine: Double { unit.convert(feverLineCelsius, from: .celsius) }
 
     /// Whether the card draws a chart or its empty state over `period`, for ``Analytics``. The card

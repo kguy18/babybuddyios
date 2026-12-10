@@ -73,6 +73,8 @@ struct DashboardView: View {
     @State private var sickMode = SickModeStore.shared
     // Watched so Home follows Settings ▸ Sick mode; the keys and defaults are the ones SickMode reads.
     @AppStorage(TemperatureUnit.key, store: SharedDefaults.suite) private var storedUnit: TemperatureUnit?
+    // Watched so amounts on the Today tiles relabel in a volume unit picked in Settings.
+    @AppStorage(VolumeUnit.key, store: SharedDefaults.suite) private var volume: VolumeUnit = .ml
     @AppStorage(SickMode.feverLineKey, store: SharedDefaults.suite) private var feverLineCelsius = SickMode.defaultFeverLine
     @AppStorage(SickMode.suggestKey, store: SharedDefaults.suite) private var suggestsSickMode = true
     // Settings ▸ Today tiles; `nil` until changed, which is the default four (``TodayTiles``).

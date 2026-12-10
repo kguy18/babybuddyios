@@ -31,6 +31,8 @@ struct SickHomeView<Timers: View>: View {
     @State private var colors = MedicineColorStore.shared
     @AppStorage(MedicationReminderPolicy.enabledKey, store: SharedDefaults.suite) private var remindersEnabled = false
     @AppStorage(SickMode.checkHoursKey, store: SharedDefaults.suite) private var checkHours = SickMode.defaultCheckHours
+    /// Watched so Fluids relabels in a volume unit picked in Settings.
+    @AppStorage(VolumeUnit.key, store: SharedDefaults.suite) private var volume: VolumeUnit = .ml
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -337,7 +339,7 @@ struct SickHomeView<Timers: View>: View {
                 tile(.medication, String(localized: "Doses"), "\(today.filter { $0.kind == .medication }.count)")
                 tile(.change, String(localized: "Wet diapers"),
                      "\(today.filter { $0.kind == .change && $0.payloadObject["wet"] as? Bool == true }.count)")
-                tile(.feeding, String(localized: "Fluids"), fluids > 0 ? EntityFormatting.formatAmount(fluids) : "—")
+                tile(.feeding, String(localized: "Fluids"), fluids > 0 ? EntityFormatting.formatAmount(fluids, unit: volume) : "—")
             }
         }
     }

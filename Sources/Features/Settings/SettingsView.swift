@@ -47,6 +47,7 @@ struct SettingsView: View {
     @State private var sickMode = SickModeStore.shared
     @State private var medicineColors = MedicineColorStore.shared
     @AppStorage(TemperatureUnit.key, store: SharedDefaults.suite) private var storedUnit: TemperatureUnit?
+    @AppStorage(VolumeUnit.key, store: SharedDefaults.suite) private var volumeUnit: VolumeUnit = .ml
     @AppStorage(SickMode.feverLineKey, store: SharedDefaults.suite) private var feverLineCelsius = SickMode.defaultFeverLine
     @AppStorage(SickMode.suggestKey, store: SharedDefaults.suite) private var suggestsSickMode = true
     @AppStorage(SickMode.checkHoursKey, store: SharedDefaults.suite) private var checkHours = SickMode.defaultCheckHours
@@ -173,8 +174,16 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("feeding-preferences-settings")
+                settingsRowDivider
+                SettingsRow(symbol: "drop.fill", tint: BBColor.feeding, title: String(localized: "Volume unit")) {
+                    Menu {
+                        Picker("Volume unit", selection: $volumeUnit) {
+                            ForEach(VolumeUnit.allCases, id: \.self) { Text($0.name).tag($0) }
+                        }
+                    } label: { settingsMenuValue(volumeUnit.symbol) }
+                }
             }
-            settingsFootnote("What new feedings start with, in the app and on the Quick Log widget.")
+            settingsFootnote("What new feedings start with, in the app and on the Quick Log widget. Baby Buddy stores amounts as a number only, so the volume unit changes the label, not the number.")
         }
 
         settingsSection(String(localized: "Quick Log")) {

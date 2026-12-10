@@ -98,7 +98,8 @@ enum EntityFormatting {
 
     // MARK: Helpers
 
-    static func formatAmount(_ value: Double) -> String { String(localized: "\(trim(value)) ml") }
+    /// A feeding or pumping amount, labelled with the volume unit picked in Settings.
+    static func formatAmount(_ value: Double, unit: VolumeUnit = .current) -> String { unit.format(value) }
 
     /// A dose's amount and unit, "5 mL", or `nil` when it has no dosage.
     static func dosage(_ entity: LocalEntity) -> String? {
