@@ -170,9 +170,9 @@ struct InsightsView: View {
     private var feedingCard: some View {
         let series = aggregator.feedingsByDay(chartEntities, childID: selectedChildID, period: period)
         let avgCount = ChartAggregator.dailyAverage(series.map { Double($0.count) })
-        let totalAmount = series.reduce(0) { $0 + $1.totalAmount }
+        let avgAmount = ChartAggregator.dailyAverage(series.map(\.totalAmount))
         let hasData = series.contains { $0.count > 0 }
-        let hasAmounts = totalAmount > 0
+        let hasAmounts = series.contains { $0.totalAmount > 0 }
         return ChartCard(title: String(localized: "Feedings"), icon: .feeding,
                          summary: avgCount.map { String(localized: "Avg \(oneDecimal($0)) / day") }) {
             if hasData {
@@ -196,18 +196,20 @@ struct InsightsView: View {
                         Divider().overlay(BBColor.divider)
                         let amountLabel = Text("Amount (ml)")
                             .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                        let avgAmount = Text(String(localized: "Avg \(Int(totalAmount / Double(series.count))) ml / day"))
-                            .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                        let avgAmountText = avgAmount.map {
+                            Text(String(localized: "Avg \(Int($0.rounded())) ml / day"))
+                                .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                        }
                         if typeSize.isAccessibilitySize {
                             VStack(alignment: .leading, spacing: 2) {
                                 amountLabel
-                                avgAmount
+                                avgAmountText
                             }
                         } else {
                             HStack(spacing: 0) {
                                 amountLabel
                                 Spacer(minLength: 8)
-                                avgAmount
+                                avgAmountText
                             }
                         }
                         Chart(series) { day in
