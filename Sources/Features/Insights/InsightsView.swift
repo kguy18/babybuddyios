@@ -21,6 +21,7 @@ struct InsightsView: View {
     // Watched so the temperature card follows Settings ▸ Sick mode; the keys and defaults are the
     // ones ``SickMode`` reads.
     @AppStorage(TemperatureUnit.key, store: SharedDefaults.suite) private var storedUnit: TemperatureUnit?
+    @AppStorage(VolumeUnit.key, store: SharedDefaults.suite) private var volume: VolumeUnit = .ml
     @AppStorage(SickMode.feverLineKey, store: SharedDefaults.suite) private var feverLineCelsius = SickMode.defaultFeverLine
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The panes either side of the fold on iPhone Duo's open display, or nil for one column.
@@ -194,10 +195,10 @@ struct InsightsView: View {
 
                     if hasAmounts {
                         Divider().overlay(BBColor.divider)
-                        let amountLabel = Text("Amount (ml)")
+                        let amountLabel = Text("Amount (\(volume.symbol))")
                             .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                         let avgAmountText = avgAmount.map {
-                            Text(String(localized: "Avg \(Int($0.rounded())) ml / day"))
+                            Text(String(localized: "Avg \(dailyVolume($0)) / day"))
                                 .font(.caption.weight(.medium)).foregroundStyle(.secondary)
                         }
                         if typeSize.isAccessibilitySize {
@@ -219,11 +220,11 @@ struct InsightsView: View {
                             .foregroundStyle(BBColor.feeding.opacity(0.55))
                             .cornerRadius(3)
                             .accessibilityLabel(dayLabel(day.day))
-                            .accessibilityValue("\(Int(day.totalAmount)) millilitres")
+                            .accessibilityValue(volume.spoken(day.totalAmount))
                         }
                         .modifier(DayAxis(period: period))
                         .frame(height: chartHeight * 0.8)
-                        .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: "\(TrendValue.amount($0.totalAmount)) mL") },
+                        .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: volume.format($0.totalAmount)) },
                                                     title: String(localized: "Feeding amount"), identifier: "feeding-amount"))
                     }
                 }
@@ -318,7 +319,7 @@ struct InsightsView: View {
         let avgAmount = ChartAggregator.dailyAverage(series.map(\.totalAmount))
         let hasData = totalCount > 0
         return ChartCard(title: String(localized: "Pumping"), icon: .pumping,
-                         summary: avgAmount.map { String(localized: "Avg \(Int($0)) ml / day") }) {
+                         summary: avgAmount.map { String(localized: "Avg \(dailyVolume($0)) / day") }) {
             if hasData {
                 VStack(alignment: .leading, spacing: 14) {
                     Chart(series) { day in
@@ -328,12 +329,12 @@ struct InsightsView: View {
                         .foregroundStyle(BBColor.pumping)
                         .cornerRadius(3)
                         .accessibilityLabel(dayLabel(day.day))
-                        .accessibilityValue("\(Int(day.totalAmount)) millilitres")
+                        .accessibilityValue(volume.spoken(day.totalAmount))
                     }
-                    .chartYAxisLabel("ml")
+                    .chartYAxisLabel(volume.symbol)
                     .modifier(DayAxis(period: period))
                     .frame(height: chartHeight)
-                    .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: "\(TrendValue.amount($0.totalAmount)) mL") },
+                    .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: volume.format($0.totalAmount)) },
                                                 title: String(localized: "Pumping amount"), identifier: "pumping-amount"))
 
                     Divider().overlay(BBColor.divider)
@@ -463,6 +464,8 @@ struct InsightsView: View {
     }
 
     private var unit: TemperatureUnit { storedUnit ?? .region }
+    /// A daily average: whole millilitres, ounces to one decimal.
+    private func dailyVolume(_ value: Double) -> String { volume.format(volume == .ml ? value.rounded() : value) }
     private var feverLine: Double { unit.convert(feverLineCelsius, from: .celsius) }
 
     /// Whether the card draws a chart or its empty state over `period`, for ``Analytics``. The card

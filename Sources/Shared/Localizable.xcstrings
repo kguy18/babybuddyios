@@ -254,29 +254,6 @@
         }
       }
     },
-    "%@ ml": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ml"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ml"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ml"
-          }
-        }
-      }
-    },
     "%@ needs a value. Add one or remove the header.": {
       "extractionState": "manual",
       "localizations": {
@@ -2631,6 +2608,52 @@
         }
       }
     },
+    "Amount step": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount step"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mengenschritt"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incremento da quantidade"
+          }
+        }
+      }
+    },
+    "Amount (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount (%@)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menge (%@)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quantidade (%@)"
+          }
+        }
+      }
+    },
     "API token": {
       "extractionState": "manual",
       "localizations": {
@@ -3367,29 +3390,6 @@
         }
       }
     },
-    "Amount (ml)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Amount (ml)"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menge (ml)"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quantidade (ml)"
-          }
-        }
-      }
-    },
     "An entry saved as the connection dropped no longer gets stuck": {
       "extractionState": "manual",
       "localizations": {
@@ -3777,29 +3777,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Média de %lld min / dia"
-          }
-        }
-      }
-    },
-    "Avg %lld ml / day": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avg %lld ml / day"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ø %lld ml/Tag"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Média de %lld ml / dia"
           }
         }
       }
@@ -9839,6 +9816,29 @@
         }
       }
     },
+    "Milliliters (ml)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milliliters (ml)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milliliter (ml)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mililitros (ml)"
+          }
+        }
+      }
+    },
     "MINE": {
       "extractionState": "manual",
       "localizations": {
@@ -11882,6 +11882,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opcional"
+          }
+        }
+      }
+    },
+    "Ounces (oz)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ounces (oz)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unzen (oz)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onças (oz)"
           }
         }
       }
@@ -18370,6 +18393,29 @@
         }
       }
     },
+    "Volume unit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume unit"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volumeneinheit"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unidade de volume"
+          }
+        }
+      }
+    },
     "Waiting to sync": {
       "extractionState": "manual",
       "localizations": {
@@ -18531,25 +18577,25 @@
         }
       }
     },
-    "What new feedings start with, in the app and on the Quick Log widget.": {
+    "What new feedings start with, in the app and on the Quick Log widget. Baby Buddy stores amounts as a number only, so the volume unit changes the label, not the number.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What new feedings start with, in the app and on the Quick Log widget."
+            "value": "What new feedings start with, in the app and on the Quick Log widget. Baby Buddy stores amounts as a number only, so the volume unit changes the label, not the number."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vorgaben für neue Mahlzeiten in der App und im Widget „Schnellerfassung“."
+            "value": "Vorgaben für neue Mahlzeiten in der App und im Widget „Schnellerfassung“. Baby Buddy speichert Mengen nur als Zahl, die Volumeneinheit ändert also nur die Beschriftung, nicht die Zahl."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Padrões para novas alimentações no app e no widget Registro Rápido."
+            "value": "Padrões para novas alimentações no app e no widget Registro Rápido. O Baby Buddy guarda as quantidades só como número, então a unidade de volume muda o rótulo, não o número."
           }
         }
       }
@@ -19550,29 +19596,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "medicamento"
-          }
-        }
-      }
-    },
-    "ml": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ml"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ml"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ml"
           }
         }
       }

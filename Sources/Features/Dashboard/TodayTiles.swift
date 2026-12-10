@@ -58,7 +58,7 @@ enum TodayTiles {
     }
 
     /// Secondary stat shown beside the primary value when present (total liquid feeding volume
-    /// today). Solid food is left out: its amount isn't millilitres.
+    /// today). Solid food is left out: its amount isn't a volume.
     static func detail(_ kind: EntityKind, today: [LocalEntity]) -> String? {
         guard kind == .feeding else { return nil }
         let total = today.filter { $0.kind == .feeding }

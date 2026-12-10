@@ -635,6 +635,8 @@ struct TimelineRailRow: View {
     var blocked: Bool = false
     /// Watched so a temperature redraws in a unit picked in Settings.
     @AppStorage(TemperatureUnit.key, store: SharedDefaults.suite) private var unit: TemperatureUnit?
+    /// Watched so an amount relabels in a volume unit picked in Settings.
+    @AppStorage(VolumeUnit.key, store: SharedDefaults.suite) private var volume: VolumeUnit = .ml
     /// At accessibility sizes the time goes under the title: beside it, both broke mid-word.
     @Environment(\.dynamicTypeSize) private var typeSize
 

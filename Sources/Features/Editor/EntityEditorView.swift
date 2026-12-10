@@ -744,7 +744,7 @@ struct EntityEditorView: View {
         }
     }
 
-    /// Amount = grouped large value + "ml", with a neutral "−" and a brand-blue "+".
+    /// Amount = grouped large value + the volume unit, with a neutral "−" and a brand-blue "+".
     private var amountStepper: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
@@ -754,7 +754,7 @@ struct EntityEditorView: View {
                     .keyboardType(.decimalPad)
                     .font(.title3.weight(.semibold)).monospacedDigit()
                     .fixedSize()
-                Text("ml").font(.subheadline).foregroundStyle(.secondary)
+                Text(VolumeUnit.current.symbol).font(.subheadline).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
@@ -766,8 +766,8 @@ struct EntityEditorView: View {
             }
 
             HStack(spacing: 10) {
-                stepperButton(system: "minus", tint: false) { adjustAmount(-5) }
-                stepperButton(system: "plus", tint: true) { adjustAmount(5) }
+                stepperButton(system: "minus", tint: false) { adjustAmount(up: false) }
+                stepperButton(system: "plus", tint: true) { adjustAmount(up: true) }
             }
         }
     }
@@ -784,9 +784,8 @@ struct EntityEditorView: View {
         .buttonStyle(.plain)
     }
 
-    private func adjustAmount(_ delta: Double) {
-        let next = max(0, (ActivityDraft.number(amount) ?? 0) + delta)
-        amount = trimmed(next)
+    private func adjustAmount(up: Bool) {
+        amount = trimmed(VolumeUnit.current.stepped(ActivityDraft.number(amount) ?? 0, up: up))
     }
 
     // MARK: Tags & notes cards

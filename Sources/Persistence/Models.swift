@@ -84,7 +84,7 @@ final class LocalEntity {
     @Transient private var payloadCache: (data: Data, object: [String: Any])? = nil
     /// Memoized ``startEndDates``, keyed the same way (ISO date parsing is as hot as decoding).
     @Transient private var datesCache: (data: Data, start: Date?, end: Date?)? = nil
-    @Transient private var searchCache: (data: Data, kind: String, unit: TemperatureUnit, text: String)? = nil
+    @Transient private var searchCache: (data: Data, kind: String, unit: TemperatureUnit, volume: VolumeUnit, text: String)? = nil
 
     /// Decoded payload as a JSON dictionary.
     var payloadObject: [String: Any] {
@@ -118,7 +118,8 @@ final class LocalEntity {
     func searchHaystack(unit: TemperatureUnit) -> String {
         let data = payload
         let kind = kindRaw
-        if let cached = searchCache, cached.data == data, cached.kind == kind, cached.unit == unit {
+        let volume = VolumeUnit.current
+        if let cached = searchCache, cached.data == data, cached.kind == kind, cached.unit == unit, cached.volume == volume {
             return cached.text
         }
         var parts = [EntityFormatting.title(self)]
@@ -131,7 +132,7 @@ final class LocalEntity {
             if let text = object[key] as? String, !text.isEmpty { parts.append(text) }
         }
         let text = parts.joined(separator: " ").lowercased()
-        searchCache = (data, kind, unit, text)
+        searchCache = (data, kind, unit, volume, text)
         return text
     }
 }
