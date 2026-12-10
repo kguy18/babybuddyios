@@ -139,11 +139,11 @@ struct InsightsView: View {
 
     private var sleepCard: some View {
         let series = aggregator.sleepHoursByDay(chartEntities, childID: selectedChildID, period: period)
-        let total = series.reduce(0) { $0 + $1.hours }
-        let hasData = total > 0
+        let avg = ChartAggregator.dailyAverage(series.map(\.hours))
+        let hasData = series.contains { $0.hours > 0 }
         let title = String(localized: "Sleep")
         return ChartCard(title: title, icon: .sleep,
-                         summary: hasData ? String(localized: "Avg \(oneDecimal(total / Double(series.count)))h / day") : nil) {
+                         summary: avg.map { String(localized: "Avg \(oneDecimal($0))h / day") }) {
             if hasData {
                 Chart(series) { day in
                     BarMark(
@@ -169,11 +169,11 @@ struct InsightsView: View {
 
     private var feedingCard: some View {
         let series = aggregator.feedingsByDay(chartEntities, childID: selectedChildID, period: period)
-        let totalCount = series.reduce(0) { $0 + $1.count }
-        let hasData = totalCount > 0
+        let avgCount = ChartAggregator.dailyAverage(series.map { Double($0.count) })
+        let hasData = series.contains { $0.count > 0 }
         let hasAmounts = series.contains { $0.totalAmount > 0 }
         return ChartCard(title: String(localized: "Feedings"), icon: .feeding,
-                         summary: hasData ? String(localized: "Avg \(oneDecimal(Double(totalCount) / Double(series.count))) / day") : nil) {
+                         summary: avgCount.map { String(localized: "Avg \(oneDecimal($0)) / day") }) {
             if hasData {
                 VStack(alignment: .leading, spacing: 14) {
                     Chart(series) { day in
@@ -267,11 +267,11 @@ struct InsightsView: View {
 
     private var tummyTimeCard: some View {
         let series = aggregator.tummyTimeMinutesByDay(chartEntities, childID: selectedChildID, period: period)
-        let total = series.reduce(0) { $0 + $1.minutes }
-        let hasData = total > 0
+        let avg = ChartAggregator.dailyAverage(series.map(\.minutes))
+        let hasData = series.contains { $0.minutes > 0 }
         let title = String(localized: "Tummy Time")
         return ChartCard(title: title, icon: .tummyTime,
-                         summary: hasData ? String(localized: "Avg \(Int(total / Double(series.count))) min / day") : nil) {
+                         summary: avg.map { String(localized: "Avg \(Int($0)) min / day") }) {
             if hasData {
                 Chart(series) { day in
                     BarMark(
@@ -298,10 +298,10 @@ struct InsightsView: View {
     private var pumpingCard: some View {
         let series = aggregator.pumpingByDay(chartEntities, childID: selectedChildID, period: period)
         let totalCount = series.reduce(0) { $0 + $1.count }
-        let totalAmount = series.reduce(0) { $0 + $1.totalAmount }
+        let avgAmount = ChartAggregator.dailyAverage(series.map(\.totalAmount))
         let hasData = totalCount > 0
         return ChartCard(title: String(localized: "Pumping"), icon: .pumping,
-                         summary: hasData ? String(localized: "Avg \(Int(totalAmount / Double(series.count))) ml / day") : nil) {
+                         summary: avgAmount.map { String(localized: "Avg \(Int($0)) ml / day") }) {
             if hasData {
                 VStack(alignment: .leading, spacing: 14) {
                     Chart(series) { day in
