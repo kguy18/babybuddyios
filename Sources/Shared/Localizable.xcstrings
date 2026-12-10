@@ -2608,6 +2608,29 @@
         }
       }
     },
+    "Amount step": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount step"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mengenschritt"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incremento da quantidade"
+          }
+        }
+      }
+    },
     "Amount (%@)": {
       "extractionState": "manual",
       "localizations": {

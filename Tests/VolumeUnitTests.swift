@@ -25,4 +25,20 @@ final class VolumeUnitTests: XCTestCase {
         SharedDefaults.suite.set("oz", forKey: VolumeUnit.key)
         XCTAssertEqual(VolumeUnit.current, .oz)
     }
+
+    /// 5 ml keeps today's step; ounces start at 0.5, and quarter steps land on clean values.
+    func testAmountStepDefaultsPerUnitAndStaysClean() {
+        let saved = VolumeUnit.allCases.map { SharedDefaults.suite.object(forKey: $0.stepKey) }
+        defer { for (unit, value) in zip(VolumeUnit.allCases, saved) { SharedDefaults.suite.set(value, forKey: unit.stepKey) } }
+        for unit in VolumeUnit.allCases { SharedDefaults.suite.removeObject(forKey: unit.stepKey) }
+        XCTAssertEqual(VolumeUnit.ml.step, 5)
+        XCTAssertEqual(VolumeUnit.oz.step, 0.5)
+
+        SharedDefaults.suite.set(0.25, forKey: VolumeUnit.oz.stepKey)
+        var value = 0.1
+        for _ in 0..<12 { value = VolumeUnit.oz.stepped(value, up: true) }
+        XCTAssertEqual(value, 3.1)
+        XCTAssertEqual(VolumeUnit.oz.stepped(0.1, up: false), 0)
+        XCTAssertEqual(VolumeUnit.oz.stepLabel(0.25), "0.25 oz")
+    }
 }

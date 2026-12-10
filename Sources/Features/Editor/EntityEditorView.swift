@@ -766,8 +766,8 @@ struct EntityEditorView: View {
             }
 
             HStack(spacing: 10) {
-                stepperButton(system: "minus", tint: false) { adjustAmount(-5) }
-                stepperButton(system: "plus", tint: true) { adjustAmount(5) }
+                stepperButton(system: "minus", tint: false) { adjustAmount(up: false) }
+                stepperButton(system: "plus", tint: true) { adjustAmount(up: true) }
             }
         }
     }
@@ -784,9 +784,8 @@ struct EntityEditorView: View {
         .buttonStyle(.plain)
     }
 
-    private func adjustAmount(_ delta: Double) {
-        let next = max(0, (ActivityDraft.number(amount) ?? 0) + delta)
-        amount = trimmed(next)
+    private func adjustAmount(up: Bool) {
+        amount = trimmed(VolumeUnit.current.stepped(ActivityDraft.number(amount) ?? 0, up: up))
     }
 
     // MARK: Tags & notes cards
