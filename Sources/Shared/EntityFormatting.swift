@@ -77,6 +77,8 @@ enum EntityFormatting {
         if let subtitle = subtitle(entity), !subtitle.isEmpty { parts.append(subtitle) }
         if let recency, recency.basis != .event {
             parts.append(recency.spokenTime())
+        } else if entity.kind.isDateOnly {
+            parts.append(dayText(entity.timestamp))
         } else {
             parts.append(entity.timestamp.formatted(date: .omitted, time: .shortened))
         }
@@ -97,6 +99,14 @@ enum EntityFormatting {
     }
 
     // MARK: Helpers
+
+    /// "Today", "Yesterday" or "Nov 28": the day of a record that has no time of day.
+    static func dayText(_ date: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(date) { return String(localized: "Today") }
+        if cal.isDateInYesterday(date) { return String(localized: "Yesterday") }
+        return date.formatted(.dateTime.month(.abbreviated).day())
+    }
 
     /// A feeding or pumping amount, labelled with the volume unit picked in Settings.
     static func formatAmount(_ value: Double, unit: VolumeUnit = .current) -> String { unit.format(value) }

@@ -52,6 +52,9 @@ enum EntityKind: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    /// The server stores only a day for this kind, no time of day, so a row shows the day.
+    var isDateOnly: Bool { timeField == "date" }
+
     /// Whether bulk pulls window this kind to a rolling date range (and so support on-demand
     /// "load older" paging). Children and timers are low-volume metadata; the growth
     /// measurements are infrequent *and* the API exposes no range filter for them

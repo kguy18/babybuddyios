@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import Observation
+import WidgetKit
 
 /// Coordinates pull (server → cache) and, from Phase 4, push (cache → server) sync.
 /// Lives for the app's lifetime and is shared via the environment.
@@ -60,10 +61,18 @@ final class SyncEngine {
     /// The client the queues deliver through.
     private var apiClient: APIClient? { clientOverride ?? session.client }
 
-    init(session: AppSession, context: ModelContext, client: APIClient? = nil) {
+    /// Reloads WidgetKit timelines after a successful pull so widgets reflect background and
+    /// foreground syncs. Injectable for unit tests.
+    private let reloadWidgets: () -> Void
+
+    init(session: AppSession,
+         context: ModelContext,
+         client: APIClient? = nil,
+         reloadWidgets: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() }) {
         self.session = session
         self.context = context
         self.clientOverride = client
+        self.reloadWidgets = reloadWidgets
         self.syncActor = SyncActor(modelContainer: context.container)
         self.historyHorizon = Calendar.current.date(
             byAdding: .day, value: -SyncEngine.defaultPullWindowDays, to: .now) ?? .now
@@ -523,6 +532,7 @@ final class SyncEngine {
             DemoData.seedIfNeeded(into: context)
             lastSyncDate = .now
             status = .idle
+            reloadWidgets()
             return false
         }
         #endif
@@ -538,6 +548,7 @@ final class SyncEngine {
         }
         lastSyncDate = .now
         status = .idle
+        reloadWidgets()
         return outcome.changed
     }
 

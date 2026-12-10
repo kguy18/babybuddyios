@@ -681,8 +681,9 @@ struct DashboardView: View {
                 metricLink(kind) {
                     MetricTile(kind: kind, label: TodayTiles.label(kind),
                                value: TodayTiles.value(kind, today: today, unit: unit),
+                               detail: TodayTiles.detail(kind, today: today),
                                footer: forecast.flatMap { tileFooter(kind, forecast: $0, now: now) },
-                               fillsRow: forecast != nil)
+                               fillsRow: true)
                 }
                 // Latest repeats the label ("Pumping, …"), so UI tests find tiles by id.
                 .accessibilityIdentifier("today-\(kind.rawValue)")
