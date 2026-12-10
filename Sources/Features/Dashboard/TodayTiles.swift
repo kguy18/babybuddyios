@@ -56,4 +56,18 @@ enum TodayTiles {
             return "\(records.count)"
         }
     }
+
+    /// Secondary stat shown beside the primary value when present (total liquid feeding volume
+    /// today). Solid food is left out: its amount isn't millilitres.
+    static func detail(_ kind: EntityKind, today: [LocalEntity]) -> String? {
+        guard kind == .feeding else { return nil }
+        let total = today.filter { $0.kind == .feeding }
+            .filter { e in
+                let type = (e.payloadObject["type"] as? String).flatMap(FeedingType.init(rawValue:))
+                return [.breastMilk, .formula, .fortifiedBreastMilk].contains(type)
+            }
+            .compactMap { $0.payloadObject["amount"] as? Double }
+            .reduce(0, +)
+        return total > 0 ? EntityFormatting.formatAmount(total) : nil
+    }
 }

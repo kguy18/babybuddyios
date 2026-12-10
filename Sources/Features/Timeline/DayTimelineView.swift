@@ -202,7 +202,13 @@ struct DayTimelineView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Today").font(.title3.weight(.semibold))
             Text([EntityKind.feeding, .change, .sleep]
-                .map { "\(TodayTiles.label($0)) \(TodayTiles.value($0, today: events, unit: .region))" }
+                .map { kind in
+                    let value = TodayTiles.value(kind, today: events, unit: .region)
+                    if let detail = TodayTiles.detail(kind, today: events) {
+                        return "\(TodayTiles.label(kind)) \(value) (\(detail))"
+                    }
+                    return "\(TodayTiles.label(kind)) \(value)"
+                }
                 .joined(separator: " · "))
                 .font(.footnote).foregroundStyle(.secondary)
         }

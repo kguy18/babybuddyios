@@ -7,7 +7,7 @@ final class DashboardTests: UITestCase {
     func testTodayTileDrillDown() {
         launch(["BB_TOAST_SECONDS": "30"])
         let tile = expect(element(labeled: "Feedings, "))
-        let count = Int(tile.label.components(separatedBy: ", ").last ?? "") ?? -1
+        let count = Int(tile.label.components(separatedBy: ", ").dropFirst().first ?? "") ?? -1
 
         tap(tile)
         expect(app.navigationBars["Feeding · Today"])
