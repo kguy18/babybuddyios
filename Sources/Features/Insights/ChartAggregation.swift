@@ -76,17 +76,13 @@ struct ChartAggregator {
 
     /// Daily average across completed days in a trailing series ending on today.
     /// Excludes the final (in-progress) day so partial-day totals do not pull the average
-    /// down each morning; falls back to today when no completed day in the window has data.
-    /// Returns `nil` when every day in the series is zero or the series is empty.
+    /// down each morning. Returns `nil` until a completed day in the window has data, so a
+    /// partial day is never shown as a daily average.
     static func dailyAverage(_ values: [Double]) -> Double? {
-        guard !values.isEmpty else { return nil }
         let completed = values.dropLast()
         let completedSum = completed.reduce(0, +)
-        if !completed.isEmpty, completedSum > 0 {
-            return completedSum / Double(completed.count)
-        }
-        guard let today = values.last, today > 0 else { return nil }
-        return today
+        guard completedSum > 0 else { return nil }
+        return completedSum / Double(completed.count)
     }
 
     /// Total logged sleep per day, in hours, from start/end intervals.

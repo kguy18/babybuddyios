@@ -140,7 +140,7 @@ struct InsightsView: View {
     private var sleepCard: some View {
         let series = aggregator.sleepHoursByDay(chartEntities, childID: selectedChildID, period: period)
         let avg = ChartAggregator.dailyAverage(series.map(\.hours))
-        let hasData = avg != nil
+        let hasData = series.contains { $0.hours > 0 }
         let title = String(localized: "Sleep")
         return ChartCard(title: title, icon: .sleep,
                          summary: avg.map { String(localized: "Avg \(oneDecimal($0))h / day") }) {
@@ -170,7 +170,7 @@ struct InsightsView: View {
     private var feedingCard: some View {
         let series = aggregator.feedingsByDay(chartEntities, childID: selectedChildID, period: period)
         let avgCount = ChartAggregator.dailyAverage(series.map { Double($0.count) })
-        let hasData = avgCount != nil
+        let hasData = series.contains { $0.count > 0 }
         let hasAmounts = series.contains { $0.totalAmount > 0 }
         return ChartCard(title: String(localized: "Feedings"), icon: .feeding,
                          summary: avgCount.map { String(localized: "Avg \(oneDecimal($0)) / day") }) {
@@ -268,7 +268,7 @@ struct InsightsView: View {
     private var tummyTimeCard: some View {
         let series = aggregator.tummyTimeMinutesByDay(chartEntities, childID: selectedChildID, period: period)
         let avg = ChartAggregator.dailyAverage(series.map(\.minutes))
-        let hasData = avg != nil
+        let hasData = series.contains { $0.minutes > 0 }
         let title = String(localized: "Tummy Time")
         return ChartCard(title: title, icon: .tummyTime,
                          summary: avg.map { String(localized: "Avg \(Int($0)) min / day") }) {

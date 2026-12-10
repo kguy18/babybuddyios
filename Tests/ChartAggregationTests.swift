@@ -198,9 +198,9 @@ final class ChartAggregationTests: XCTestCase {
         XCTAssertEqual(avg ?? -1, 6.0, accuracy: 0.001)
     }
 
-    func testDailyAverageFallsBackToTodayWhenPriorDaysAreEmpty() {
-        XCTAssertEqual(ChartAggregator.dailyAverage([0, 0, 0, 0, 0, 0, 5]), 5.0)
-        XCTAssertEqual(ChartAggregator.dailyAverage([5]), 5.0)
+    func testDailyAverageIsNilUntilACompletedDayHasData() {
+        XCTAssertNil(ChartAggregator.dailyAverage([0, 0, 0, 0, 0, 0, 5]))
+        XCTAssertNil(ChartAggregator.dailyAverage([5]))
     }
 
     func testDailyAverageReturnsNilWhenEmptyOrAllZero() {
