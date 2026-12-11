@@ -9,6 +9,9 @@ runs:
   steps:
     - name: Install XcodeGen
       shell: bash
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: "1"
+        HOMEBREW_NO_INSTALL_CLEANUP: "1"
       run: command -v xcodegen >/dev/null || brew install xcodegen
     # BabyBuddy.xcodeproj is gitignored — the project is generated from project.yml.
     - name: Generate project

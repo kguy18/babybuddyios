@@ -39,7 +39,7 @@ jobs:
           # The Duo UI shards run only when a PR changes what they test or how they run.
           # A version bump, release notes or a tooling change gets `duo (build)` and `duo (open)`.
           APP=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" \
-                | grep -E '^(Sources|Widgets|UITests)/|^scripts/ui-test\.sh$|^\.github/workflows/pr\.yml$' | head -1)
+                | grep -E '^(Sources|Widgets|UITests)/|^scripts/ui-test\.sh$|^\.github/(workflows/pr\.yml$|actions/)' | head -1)
           if [ -n "$APP" ]; then
             echo "duo-ui=true" >> "$GITHUB_OUTPUT"; echo "touches $APP (and maybe more): running the Duo UI shards"
           else
@@ -74,25 +74,24 @@ jobs:
           sys.exit(1 if failed else 0)
           PY
 
-  # The three macOS lanes below used to be one job that ran them in sequence, which took ~53
-  # minutes: 6 for the build and unit tests, 35 for the UI tests, 10 for the server ones. They
-  # depend only on `changes`, not on each other — a run that reports every failure at once is worth
-  # more than one that stops at the first, and runner minutes are free on a public repository.
+  # Build once on macos-26 (for both unit and UI tests) and upload Products, then run `unit`,
+  # `ui` (3 shards), and `server` via `test-without-building` in parallel so a unit failure never
+  # hides UI or server failures.
   #
   # macos-26 is pinned rather than macos-latest: the suite needs iOS 26+, and -latest moves to the
   # next major on GitHub's schedule, not ours. That image is Apple Silicon with Xcode 26.6 as
   # default and iOS 26.2/26.4/26.5 simulator runtimes.
 
-  unit:
-    name: unit
+  build:
+    name: build
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       # On iOS 26 SwiftUI shows a confirmationDialog as a popover and UIKit drops its
-      # cancel action — a destructive prompt with no way back shipped three times
+      # cancel action: a destructive prompt with no way back shipped three times
       # (#89, #90, #119). `git grep`, not grep: it behaves the same here and on a
       # dev Mac, where plain grep may be ugrep.
       - name: No confirmationDialog
@@ -111,46 +110,62 @@ jobs:
             exit 1
           fi
       - uses: ./.github/actions/ios-setup
-      - name: Pick a simulator
-        id: sim
-        run: |
-          UDID=$(python3 -c '
-          import json, subprocess, sys
-          NAME = "CI-BabyBuddy"
-          devs = json.loads(subprocess.check_output(
-              ["xcrun", "simctl", "list", "devices", "available", "--json"]))["devices"]
-          for rt, ds in sorted(devs.items(), reverse=True):
-              if "iOS" not in rt: continue
-              for d in ds:
-                  if d["name"] == NAME:
-                      print(d["udid"]); sys.exit()
-          for rt, ds in sorted(devs.items(), reverse=True):
-              if "iOS" not in rt: continue
-              for d in ds:
-                  if d["name"].startswith("iPhone"):
-                      print(subprocess.check_output(
-                          ["xcrun", "simctl", "create", NAME, d["deviceTypeIdentifier"], rt],
-                          text=True).strip())
-                      sys.exit()
-          sys.exit("no iPhone simulator available")
-          ')
-          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
-          xcrun simctl list devices | grep "$UDID"
-      # The scheme builds BabyBuddyWidgets as a dependency, so this also catches an
-      # app-only import sneaking into Sources/Shared or Sources/Persistence, which
-      # compile into the widget target too.
-      - name: Build and test
+      # Build both test schemes once into a shared DerivedData so BabyBuddy, BabyBuddyWidgets, and
+      # SwiftPM dependencies compile only once for unit, all UI shards, and server.
+      - name: Build for testing
         run: |
           xcodebuild -project BabyBuddy.xcodeproj -scheme BabyBuddy \
-            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/DerivedData \
             -clonedSourcePackagesDirPath build/SourcePackages \
+            build-for-testing CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet
+          xcodebuild -project BabyBuddy.xcodeproj -scheme BabyBuddyUITests \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/DerivedData \
+            -clonedSourcePackagesDirPath build/SourcePackages \
+            build-for-testing CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet
+          tar -C build/DerivedData/Build -cf build/macos-products.tar Products
+          ls -lh build/macos-products.tar
+      - name: Upload macOS test products
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-products
+          path: build/macos-products.tar
+          retention-days: 1
+
+  unit:
+    name: unit
+    needs: [changes, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - id: sim
+        uses: ./.github/actions/boot-sim
+        with:
+          name: CI-BabyBuddy
+          device-prefix: iPhone
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-products
+          path: build
+      - name: Unit tests
+        run: |
+          mkdir -p build/DerivedData/Build
+          tar -C build/DerivedData/Build -xf build/macos-products.tar
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b >/dev/null
+          XCTESTRUN=$(ls build/DerivedData/Build/Products/BabyBuddy_*.xctestrun | head -1)
+          xcodebuild -xctestrun "$XCTESTRUN" \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
             -resultBundlePath build/Tests.xcresult \
-            test CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet
+            test-without-building CODE_SIGNING_ALLOWED=NO -quiet
       # `-quiet` prints nothing on success, so a green run would otherwise never
-      # say how many tests ran — including if it ran none.
+      # say how many tests ran, including if it ran none.
       - name: Test summary
         if: always()
         run: |
+          [ -d build/Tests.xcresult ] || { echo "::error::no result bundle"; exit 1; }
           xcrun xcresulttool get test-results summary --path build/Tests.xcresult --format json \
             | python3 -c '
           import json, sys
@@ -163,8 +178,8 @@ jobs:
 
   # The XCUITest suite, in three shards of whole classes: xcodebuild has no sharding of its own, and
   # a class is the smallest unit `-only-testing` addresses that doesn't need a generated list kept
-  # in step with the source. A shard spends about 11 minutes on setup, the simulator's boot and the
-  # build before its first test, and a test takes about a minute on these runners.
+  # in step with the source. Each shard downloads the prebuilt products from `build` and runs
+  # `test-without-building`, starting simulator boot before downloading the artifact.
   #
   # Balanced by measured time, about 8 minutes of tests each on a dev Mac. Re-measure from a result
   # bundle (`xcresulttool get test-results tests`) if the balance drifts.
@@ -173,10 +188,10 @@ jobs:
   # these three fill them. A fourth would queue behind `unit` and finish later than three do.
   ui:
     name: ui (${{ matrix.shard }})
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
+    needs: [changes, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 45
     strategy:
       # One shard failing shouldn't hide the results of the others.
       fail-fast: false
@@ -190,21 +205,31 @@ jobs:
             classes: DialogTests SmokeTests SettingsTests SyncTests ReassignChildTests TodayTilesTests
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/ios-setup
+      - id: sim
+        uses: ./.github/actions/boot-sim
+        with:
+          name: BabyBuddy UI Tests
+          device-prefix: iPhone 17 Pro
+          erase-existing: "true"
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-products
+          path: build
       # Iterations are 2 so a test gets exactly one retry: one absorbs a simulator
       # hiccup; a test that needs it every run gets fixed, not retried.
-      #
-      # scripts/ui-test.sh creates and erases its own device, so each shard gets a clean one, and
-      # `-only-testing` with an unknown class name fails the run rather than passing with zero tests.
       - name: UI tests
         id: ui
+        env:
+          UI_TEST_UDID: ${{ steps.sim.outputs.udid }}
         run: |
+          mkdir -p build/DerivedData/Build
+          tar -C build/DerivedData/Build -xf build/macos-products.tar
+          export UI_TEST_XCTESTRUN=$(ls build/DerivedData/Build/Products/BabyBuddyUITests_*.xctestrun | head -1)
           ONLY=""
           for CLASS in ${{ matrix.classes }}; do
             ONLY="$ONLY -only-testing:BabyBuddyUITests/$CLASS"
           done
           scripts/ui-test.sh \
-            -clonedSourcePackagesDirPath build/SourcePackages \
             -retry-tests-on-failure -test-iterations 2 \
             $ONLY
       - name: Upload the UI test result bundle
@@ -236,8 +261,8 @@ jobs:
   # typed text — including the token the sign-in types.
   server:
     name: server
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
+    needs: [changes, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: macos-26
     timeout-minutes: 30
     concurrency:
@@ -249,15 +274,29 @@ jobs:
       HAS_DEMO_SERVER: ${{ secrets.BB_E2E_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/ios-setup
+      - id: sim
+        if: env.HAS_DEMO_SERVER == 'true'
+        uses: ./.github/actions/boot-sim
+        with:
+          name: BabyBuddy UI Tests
+          device-prefix: iPhone 17 Pro
+          erase-existing: "true"
+      - uses: actions/download-artifact@v4
+        if: env.HAS_DEMO_SERVER == 'true'
+        with:
+          name: macos-products
+          path: build
       - name: Server UI tests
         if: env.HAS_DEMO_SERVER == 'true'
         env:
           BB_E2E_SERVER_URL: ${{ secrets.BB_E2E_SERVER_URL }}
           BB_E2E_TOKEN: ${{ secrets.BB_E2E_TOKEN }}
+          UI_TEST_UDID: ${{ steps.sim.outputs.udid }}
         run: |
+          mkdir -p build/DerivedData/Build
+          tar -C build/DerivedData/Build -xf build/macos-products.tar
+          export UI_TEST_XCTESTRUN=$(ls build/DerivedData/Build/Products/BabyBuddyUITests_*.xctestrun | head -1)
           scripts/ui-test.sh --server \
-            -clonedSourcePackagesDirPath build/SourcePackages \
             -retry-tests-on-failure -test-iterations 2
 
   # The iPhone Duo lane, on GitHub's preview `xcode-27` image (Xcode 27.1 by default, with an
@@ -274,9 +313,9 @@ jobs:
   # shards run that build. A shard spends 7 to 10 minutes on setup and the simulator's erase and
   # boot before its first test.
   #
-  # The three shards run only on a PR that touches Sources/, Widgets/, UITests/, scripts/ui-test.sh
-  # or this file (`changes` sets `duo-ui`). Every other code PR still gets `duo (build)` and
-  # `duo (open)`.
+  # The three shards run only on a PR that touches Sources/, Widgets/, UITests/, scripts/ui-test.sh,
+  # this file or .github/actions/ (`changes` sets `duo-ui`). Every other code PR still gets
+  # `duo (build)` and `duo (open)`.
   duo-build:
     name: duo (build)
     needs: [changes, build-and-test]
@@ -297,12 +336,13 @@ jobs:
             -derivedDataPath build/DerivedData \
             -clonedSourcePackagesDirPath build/SourcePackages \
             build-for-testing CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet
-          tar -C build/DerivedData/Build -czf build/duo-products.tgz Products
-          ls -lh build/duo-products.tgz
-      - uses: actions/upload-artifact@v4
+          tar -C build/DerivedData/Build -cf build/duo-products.tar Products
+          ls -lh build/duo-products.tar
+      - name: Upload Duo test products
+        uses: actions/upload-artifact@v4
         with:
           name: duo-products
-          path: build/duo-products.tgz
+          path: build/duo-products.tar
           retention-days: 1
 
   duo:
@@ -323,33 +363,13 @@ jobs:
             classes: DialogTests SmokeTests SettingsTests SyncTests ReassignChildTests TodayTilesTests
     steps:
       - uses: actions/checkout@v4
-      # Clone the image's iPhone Duo (device type and runtime) into a device of our own name, which
-      # scripts/ui-test.sh then erases and boots in place of its iPhone 17 Pro.
-      - name: Pick an iPhone Duo simulator
-        id: sim
-        run: |
-          UDID=$(python3 -c '
-          import json, subprocess, sys
-          NAME = "BabyBuddy UI Tests Duo"
-          devs = json.loads(subprocess.check_output(
-              ["xcrun", "simctl", "list", "devices", "available", "--json"]))["devices"]
-          for rt, ds in sorted(devs.items(), reverse=True):
-              if "iOS-27" not in rt: continue
-              for d in ds:
-                  if d["name"] == NAME:
-                      print(d["udid"]); sys.exit()
-          for rt, ds in sorted(devs.items(), reverse=True):
-              if "iOS-27" not in rt: continue
-              for d in ds:
-                  if d["name"].startswith("iPhone Duo"):
-                      print(subprocess.check_output(
-                          ["xcrun", "simctl", "create", NAME, d["deviceTypeIdentifier"], rt],
-                          text=True).strip())
-                      sys.exit()
-          sys.exit("no iPhone Duo simulator on an iOS 27 runtime")
-          ')
-          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
-          xcrun simctl list devices | grep "$UDID"
+      - id: sim
+        uses: ./.github/actions/boot-sim
+        with:
+          name: BabyBuddy UI Tests Duo
+          device-prefix: iPhone Duo
+          runtime-filter: iOS-27
+          erase-existing: "true"
       - uses: actions/download-artifact@v4
         with:
           name: duo-products
@@ -358,11 +378,11 @@ jobs:
       - name: UI tests
         id: ui
         env:
-          UI_TEST_DEVICE: BabyBuddy UI Tests Duo
+          UI_TEST_UDID: ${{ steps.sim.outputs.udid }}
         run: |
           mkdir -p build/DerivedData/Build
-          tar -C build/DerivedData/Build -xzf build/duo-products.tgz
-          export UI_TEST_XCTESTRUN=$(ls build/DerivedData/Build/Products/*.xctestrun | head -1)
+          tar -C build/DerivedData/Build -xf build/duo-products.tar
+          export UI_TEST_XCTESTRUN=$(ls build/DerivedData/Build/Products/BabyBuddyUITests_*.xctestrun | head -1)
           ONLY=""
           for CLASS in ${{ matrix.classes }}; do
             ONLY="$ONLY -only-testing:BabyBuddyUITests/$CLASS"
@@ -387,6 +407,13 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - id: sim
+        uses: ./.github/actions/boot-sim
+        with:
+          name: BabyBuddy UI Tests Duo
+          device-prefix: iPhone Duo
+          runtime-filter: iOS-27
+          erase-existing: "true"
       - uses: actions/download-artifact@v4
         with:
           name: duo-products
@@ -399,10 +426,12 @@ jobs:
           key: duoctl-${{ hashFiles('scripts/duoctl') }}
       - name: UI tests on the open display
         id: ui
+        env:
+          UI_TEST_UDID: ${{ steps.sim.outputs.udid }}
         run: |
           mkdir -p build/DerivedData/Build
-          tar -C build/DerivedData/Build -xzf build/duo-products.tgz
-          export UI_TEST_XCTESTRUN=$(ls build/DerivedData/Build/Products/*.xctestrun | head -1)
+          tar -C build/DerivedData/Build -xf build/duo-products.tar
+          export UI_TEST_XCTESTRUN=$(ls build/DerivedData/Build/Products/BabyBuddyUITests_*.xctestrun | head -1)
           scripts/ui-test.sh --duo-open -retry-tests-on-failure -test-iterations 2
       - name: Upload the result bundle and a screenshot
         if: ${{ !cancelled() && steps.ui.outcome == 'failure' }}
@@ -427,7 +456,7 @@ jobs:
     # `changes` is here because a failure there skips every macOS lane, and `skipped` passes:
     # #197 went green with no tests run. It runs on every PR, docs-only ones included, so it
     # has to succeed; only the lanes it gates may be skipped.
-    needs: [changes, unit, ui, server, release-notes]
+    needs: [changes, build, unit, ui, server, release-notes]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -437,7 +466,8 @@ jobs:
             echo "::error::changes did not pass (${{ needs.changes.result }})"
             exit 1
           fi
-          for LANE in "unit=${{ needs.unit.result }}" \
+          for LANE in "build=${{ needs.build.result }}" \
+                      "unit=${{ needs.unit.result }}" \
                       "ui=${{ needs.ui.result }}" \
                       "server=${{ needs.server.result }}" \
                       "release-notes=${{ needs.release-notes.result }}"; do

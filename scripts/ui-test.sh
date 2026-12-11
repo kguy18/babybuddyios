@@ -80,9 +80,16 @@ if simlock_wanted; then
   else
     simlock_lease "iPhone 17 Pro" 26.5
   fi
+elif [ -n "${UI_TEST_UDID:-}" ]; then
+  # CI can create and start booting the simulator before downloading build artifacts, then pass
+  # UI_TEST_UDID here so boot overlaps with the download.
+  UDID="$UI_TEST_UDID"
+  trap 'xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true' EXIT
+  xcrun simctl bootstatus "$UDID" -b >/dev/null
 else
 # No simlock, as on CI: find or create the named device, then erase and boot it. Left unindented so
 # this path reads as it did before simlock.
+CREATED=""
 UDID=$(xcrun simctl list devices available --json | python3 -c '
 import json, sys
 for devs in json.load(sys.stdin)["devices"].values():
@@ -100,6 +107,7 @@ for rt, ds in sorted(json.load(sys.stdin)["devices"].items(), reverse=True):
             print(d["deviceTypeIdentifier"], rt); sys.exit()
 sys.exit("no iPhone Duo simulator installed: Xcode 27.1 or later ships one")')
   UDID=$(xcrun simctl create "$DEVICE" "$TYPE" "$RUNTIME")
+  CREATED=1
   echo "created simulator '$DEVICE' ($UDID)"
 elif [ -z "$UDID" ]; then
   RUNTIME=$(xcrun simctl list runtimes available --json | python3 -c '
@@ -108,12 +116,15 @@ rts = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS"]
 rts.sort(key=lambda r: [int(x) for x in r["version"].split(".")])
 print(rts[-1]["identifier"])')
   UDID=$(xcrun simctl create "$DEVICE" "iPhone 17 Pro" "$RUNTIME")
+  CREATED=1
   echo "created simulator '$DEVICE' ($UDID)"
 fi
 
 trap 'xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true' EXIT
-xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
-xcrun simctl erase "$UDID"
+if [ -z "$CREATED" ]; then
+  xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
+  xcrun simctl erase "$UDID"
+fi
 xcrun simctl boot "$UDID"
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 fi
@@ -190,7 +201,7 @@ if [ -n "${UI_TEST_XCTESTRUN:-}" ]; then
 else
   BUILD=(-project BabyBuddy.xcodeproj -scheme BabyBuddyUITests test)
 fi
-if [ -n "${UI_TEST_XCTESTRUN:-}" ] || [ -n "$DUO_OPEN" ] \
+if [ -n "$DUO_OPEN" ] \
   || "${SIMCTL[@]}" list devices "$UDID" --json | grep -q '"deviceTypeIdentifier" : ".*Duo"'; then
   ALLOWANCE=(-default-test-execution-time-allowance 420 -maximum-test-execution-time-allowance 600)
 else
