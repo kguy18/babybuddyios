@@ -35,6 +35,7 @@ struct BabyBuddyApp: App {
 
     init() {
         let container = LocalStore.makeContainer()
+        LocalStore.appContainer = container
         #if DEBUG
         // `BB_UITEST`: wipe to a clean install before anything below reads defaults or the store.
         DemoData.resetForUITests(container.mainContext)

@@ -44,7 +44,12 @@ struct RunningTimerLiveActivity: Widget {
                         .frame(maxWidth: .infinity)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    stopControl(context)
+                    HStack(spacing: 8) {
+                        if isFeeding(context) {
+                            sideButtons(context).layoutPriority(1)
+                        }
+                        stopControl(context).frame(maxWidth: isFeeding(context) ? 84 : .infinity)
+                    }
                 }
             } compactLeading: {
                 Image(systemName: icon).foregroundStyle(tint)
@@ -78,11 +83,7 @@ struct RunningTimerLiveActivity: Widget {
                     .foregroundStyle(tint)
             }
 
-        HStack(spacing: 0) {
-            Rectangle()
-                .fill(tint)
-                .frame(width: 4)
-
+        VStack(spacing: 8) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 11) {
                     glyph
@@ -104,9 +105,19 @@ struct RunningTimerLiveActivity: Widget {
                     }
                 }
             }
-            .padding(14)
+            if isFeeding(context) { sideButtons(context) }
         }
+        .padding(14)
         .widgetURL(bodyURL(context))
+    }
+
+    private func isFeeding(_ context: ActivityViewContext<RunningTimerAttributes>) -> Bool {
+        context.state.activity == .feeding
+    }
+
+    private func sideButtons(_ context: ActivityViewContext<RunningTimerAttributes>) -> some View {
+        FeedingSideButtons(timerLocalID: context.attributes.timerLocalID,
+                           sides: context.state.sides ?? FeedingSides(), start: context.state.start)
     }
 
     private func timerTitle(_ title: String) -> some View {

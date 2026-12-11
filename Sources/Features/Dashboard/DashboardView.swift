@@ -586,6 +586,7 @@ struct DashboardView: View {
                     String(localized: "\(timerTitle(timer)) after \(EntityFormatting.spokenDuration($0.timeIntervalSince(timer.timestamp))), started \(started)")
                 } ?? String(localized: "\(timerTitle(timer)), started \(started)"))
                 if timer.stoppedAt == nil {
+                    if TimerActivity(timer: timer) == .feeding { sideButtons(timer) }
                     Button { beginStop(timer) } label: {
                         Label("Stop", systemImage: "stop.fill")
                     }
@@ -597,6 +598,40 @@ struct DashboardView: View {
                     Button("Log timer") { stoppingTimer = timer }
                         .buttonStyle(.bbPrimary)
                 }
+            }
+        }
+    }
+
+    /// Left and Right on a running feeding: the side being timed, and a tap to switch.
+    private func sideButtons(_ timer: LocalEntity) -> some View {
+        let sides = timer.feedingSides
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            ForEach(FeedingSides.Side.allCases) { side in
+                let selected = sides.current == side
+                let hint = selected ? String(localized: "Timing now")
+                    : sides.current == nil ? String(localized: "Tap to start") : String(localized: "Tap to switch")
+                Button {
+                    LocalRepository(context: context).selectSide(side, for: timer)
+                    Task { await liveActivity.reconcile() }
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(side.label).font(.headline)
+                        FeedingSideTime(sides: sides, side: side, start: timer.timestamp)
+                            .font(.title2.weight(.semibold))
+                        Text(hint)
+                            .font(.footnote.weight(selected ? .semibold : .regular))
+                            .foregroundStyle(selected ? BBColor.successAccent : .secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(FeedingSideBackground(selected: selected, cornerRadius: BBRadius.tile))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(side.label)
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
     }

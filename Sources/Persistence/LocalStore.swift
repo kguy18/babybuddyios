@@ -11,6 +11,9 @@ enum LocalStore {
     /// here so a widget can read active timers and the App Intents can enqueue mutations.
     static let appGroupID = "group.com.kurtisguy.BabyBuddy"
 
+    /// The running app's container, for an intent that runs in its process. `nil` in the extension.
+    @MainActor static var appContainer: ModelContainer?
+
     /// On-disk location of the SwiftData store. Prefers the App Group container so the
     /// extension shares it; falls back to the app's Application Support directory when the
     /// App Group is unavailable — e.g. unsigned simulator builds (`CODE_SIGNING_ALLOWED=NO`),
