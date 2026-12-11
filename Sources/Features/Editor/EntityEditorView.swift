@@ -996,6 +996,11 @@ struct EntityEditorView: View {
             // Converting: inherit the timer's start, end the activity when Stop was tapped.
             if let s = timer.payloadObject["start"] as? String, let d = APIDate.parse(s) { start = d }
             end = timer.stoppedAt ?? Date()
+            if kind == .feeding, let sides = timer.feedingSides.summary(start: start, end: end) {
+                feedingType = .breastMilk // the only type Baby Buddy's breast methods go with here
+                feedingMethod = sides.method
+                notes = sides.note
+            }
             return
         }
         // A template (the dose a reminder was about) fills the form like an edit, but stays a new

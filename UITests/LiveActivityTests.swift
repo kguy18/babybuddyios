@@ -53,15 +53,22 @@ final class LiveActivityTests: UITestCase {
         tap(app.buttons["Feeding"])
         tap(app.buttons["Start feeding timer"])
         expect(element(labeled: "Feeding running"))
+        tap(app.buttons["Left"])
 
         showNotificationCenter()
         // The newest running timer is the one with the banner — the feeding just started.
         let activity = expect(liveActivity, timeout: bannerTimeout)
         XCTAssertTrue(activity.staticTexts["Maya · Feeding"].exists)
-        tap(activity.buttons["Stop"])
+        // Switching sides on the banner reaches Home, and both sides reach the form.
+        tap(activity.buttons["Right"])
+        returnToApp()
+        XCTAssertTrue(app.buttons["Right"].wait(for: \.isSelected, toEqual: true, timeout: 10))
+        showNotificationCenter()
+        tap(expect(liveActivity, timeout: bannerTimeout).buttons["Stop"])
 
         returnToApp()
         let editor = expect(app.navigationBars["Convert to Feeding"])
+        expect(app.staticTexts["Both Breasts"])
         tap(editor.buttons["Save"])
         expectGone(editor)
         expect(element(labeled: "Tummy time running")) // the seeded timer keeps running

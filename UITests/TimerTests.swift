@@ -23,6 +23,31 @@ final class TimerTests: UITestCase {
         XCTAssertFalse(app.buttons["Stop"].exists)
     }
 
+    /// Both sides of one feeding are timed, and the form opens with them filled in.
+    func testFeedingSidesFillInTheFeeding() {
+        launch(["BB_TOAST_SECONDS": "30"])
+        tap(app.buttons["Add"])
+        tap(app.buttons["Start timer"])
+        tap(app.buttons["Feeding"])
+        tap(app.buttons["Start feeding timer"])
+        expect(element(labeled: "Feeding running"))
+
+        tap(app.buttons["Left"])
+        XCTAssertTrue(app.buttons["Left"].wait(for: \.isSelected, toEqual: true, timeout: 10))
+        sleep(2) // a side counts once it has run a second
+        tap(app.buttons["Right"])
+        XCTAssertTrue(app.buttons["Right"].wait(for: \.isSelected, toEqual: true, timeout: 10))
+        sleep(2)
+
+        tap(app.buttons["Stop Feeding running"])
+        tap(app.buttons["Log feeding…"])
+        let editor = expect(app.navigationBars["Convert to Feeding"])
+        expect(app.staticTexts["Both Breasts"])
+        tap(editor.buttons["Save"])
+        expectGone(editor)
+        expect(app.otherElements["Logged Feeding"])
+    }
+
     func testStopTimerOneTapLogAndDiscard() {
         launch(["BB_TOAST_SECONDS": "30"])
         let tummy = expect(element(labeled: "Tummy time, "))

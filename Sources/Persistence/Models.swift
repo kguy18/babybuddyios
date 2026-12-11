@@ -42,6 +42,8 @@ final class LocalEntity {
     /// The stopped timer's DELETE found it already gone from the server: another device logged or
     /// discarded it first, so logging it here would likely be a duplicate.
     var stoppedTimerWasGone: Bool?
+    /// Encoded ``FeedingSides`` of a feeding timer. Local-only, like `timerActivityRaw`.
+    var feedingSidesData: Data?
 
     init(localID: UUID = UUID(), kind: EntityKind, serverID: Int?, childID: Int?,
          timestamp: Date, payload: Data, syncState: SyncState,
@@ -62,6 +64,12 @@ final class LocalEntity {
     /// A timer that is counting: not stopped, not being deleted. What the Live Activity, the
     /// widgets and the forgotten-timer alerts show.
     var isRunningTimer: Bool { kind == .timer && stoppedAt == nil && syncState != .pendingDelete }
+
+    /// The sides a feeding timer has been on; empty until one is chosen.
+    var feedingSides: FeedingSides {
+        get { feedingSidesData.flatMap { try? JSONDecoder().decode(FeedingSides.self, from: $0) } ?? FeedingSides() }
+        set { feedingSidesData = try? JSONEncoder().encode(newValue) }
+    }
 
     /// The `child`/`start`/`end` of the activity a timer logs as: its start to its Stop, or to now
     /// if nothing has stopped it.
