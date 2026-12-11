@@ -5,7 +5,7 @@
 # Baby Buddy Companion for iOS
 
 
-[![Download on the App Store](Docs/app-store-badge.svg)](https://apps.apple.com/app/id6788966667)
+[![Download on the App Store](Docs/app-store-badge.svg)](https://apps.apple.com/app/apple-store/id6788966667?pt=227719&ct=github-readme&mt=8)
 
 [![iOS 17+](https://img.shields.io/badge/iOS-17%2B-333333?style=flat-square&logo=apple&logoColor=white)](#build-it-for-your-own-iphone)
 [![License: BSD-2-Clause](https://img.shields.io/badge/License-BSD--2--Clause-4C9A5B?style=flat-square)](LICENSE.md)
@@ -22,11 +22,11 @@ Requires iOS 17+ and your own Baby Buddy server.
 
 <div align="center">
 
-<img src="Docs/screenshots/dashboard.png" width="155" alt="Dashboard with a running sleep timer and today's totals">
-<img src="Docs/screenshots/timeline.png" width="155" alt="Merged timeline of feedings, diapers, notes and sleep">
-<img src="Docs/screenshots/trends.png" width="155" alt="Trends tab charting daily sleep and feedings">
-<img src="Docs/screenshots/widgets.png" width="155" alt="Home Screen widgets: status, timer starter, and a running tummy-time timer with Stop">
-<img src="Docs/screenshots/settings.png" width="155" alt="Settings showing sync status, conflicts and Face ID controls">
+<img src="Docs/screenshots/dashboard.png" width="155" alt="Home with a running tummy-time timer and today's totals">
+<img src="Docs/screenshots/sick.png" width="155" alt="Sick mode with a temperature chart and the next dose of each medicine">
+<img src="Docs/screenshots/trends.png" width="155" alt="Trends with daily sleep and the Daily rhythm chart">
+<img src="Docs/screenshots/whats-next.png" width="155" alt="Home with What's next estimating the next feeding, nap and diaper">
+<img src="Docs/screenshots/timeline.png" width="155" alt="Timeline of feedings, diapers, notes and sleep">
 
 </div>
 
