@@ -30,10 +30,13 @@ The rest of the store listing (description, keywords, review information) lives 
 
 ```appstore
 #New
+- Time each side of a feeding. While a feeding timer runs, tap Left or Right on Home, the Lock Screen, or the Dynamic Island, and each side keeps its own time. When you stop, the feeding form fills in the method and a note like "Left 8 min, Right 12 min". The split stays on this iPhone until you save the feeding.
+- A medium Active timer widget, so you can switch sides from the Home Screen.
 - Milliliters or ounces. Settings ▸ Feedings ▸ Volume unit sets the unit shown for feeding and pumping amounts in the app and on the widgets. It only changes the label, so the numbers you already logged stay the same. Amount step, right below it, sets how much the + and - buttons change an amount.
 - Feeding volume. The Feedings tile on Home shows how much your baby has had today next to the number of feedings, and the Feedings card in Trends shows the average per day. Solid food is left out of both.
 
 #Improved
+- Long-press the Dynamic Island while a timer runs and you see its name and time above the buttons.
 - Daily averages in Trends no longer count today, so they don't drop every morning before the day is over. Today still has its bar on each chart.
 - Home shows "Updating…" with a spinning icon while it gets the latest from your server.
 - The Home Screen widgets update after the app syncs in the background. The Child status widget keeps its times current, resets its counts at midnight, and keeps an estimate up until its window ends.
@@ -47,9 +50,12 @@ Thanks to @Shraymonks for contributing feeding volume, the Trends averages, the 
 
 ```whatsnew
 #New
+- timer | Time Each Side | Tap Left or Right while a feeding runs, even from the Lock Screen.
+- widget | Active Timer Widget | Switch sides from the Home Screen with the medium size.
 - new | Milliliters or Ounces | Pick your unit and the + and - step in Settings ▸ Feedings.
 - new | Feeding Volume | Home shows today's total, and Trends shows your daily average.
 #Improved
+- timer | Clearer Dynamic Island | Long-press it to see the timer's name and time.
 - new | Steadier Trends Averages | Daily averages wait until today is over before counting it.
 - sync | See When Home Is Updating | Home shows a spinning icon while it syncs with your server.
 - widget | Fresher Widgets | Home Screen widgets update after a background sync.
