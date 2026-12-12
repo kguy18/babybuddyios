@@ -859,14 +859,14 @@ struct DashboardView: View {
     private func stop(_ timer: LocalEntity) {
         guard timer.stoppedAt == nil else { return }
         LocalRepository(context: context).stopTimer(timer)
-        Task { await sync.sync() }
+        Task { await sync.push() }
         Task { await liveActivity.reconcile() } // the Live Activity ends at Stop, not at Log
     }
 
     /// Stop was a mistake: the timer runs on from its original start.
     private func resumeTimer(_ timer: LocalEntity) {
         LocalRepository(context: context).resumeTimer(timer)
-        Task { await sync.sync() }
+        Task { await sync.push() }
         Task { await liveActivity.reconcile() }
     }
 
@@ -882,7 +882,7 @@ struct DashboardView: View {
         LocalRepository(context: context).convertTimer(timer, to: kind, payload: timer.stoppedTimerPayload())
         let activity = TimerActivity(convertKind: kind)?.rawValue ?? "other"
         Analytics.timerStopped(activity: activity, source: .app)
-        Task { await sync.sync() }
+        Task { await sync.push() }
         Task { await liveActivity.reconcile() } // end the Live Activity for the stopped timer
         stoppingTimer = nil
     }
@@ -890,7 +890,7 @@ struct DashboardView: View {
     /// Discard a stopped timer without logging anything.
     private func discardTimer(_ timer: LocalEntity) {
         LocalRepository(context: context).discardStoppedTimer(timer)
-        Task { await sync.sync() }
+        Task { await sync.push() }
         Task { await liveActivity.reconcile() } // end the Live Activity for the discarded timer
     }
 

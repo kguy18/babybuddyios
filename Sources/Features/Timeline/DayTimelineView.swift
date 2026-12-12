@@ -234,11 +234,11 @@ struct DayTimelineView: View {
     private func delete(_ entity: LocalEntity) {
         if selected?.localID == entity.localID { selected = nil }
         LocalRepository(context: context).delete(entity)
-        Task { await sync.sync() }
+        Task { await sync.push() }
     }
 
     private func repeatEvent(_ entity: LocalEntity) {
         LocalRepository(context: context).repeatEvent(entity)
-        Task { await sync.sync() }
+        Task { await sync.push() }
     }
 }

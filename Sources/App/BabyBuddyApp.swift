@@ -102,7 +102,7 @@ struct BabyBuddyApp: App {
             case .active:
                 lock.willEnterForeground()
                 router.openPendingTimer() // a running Quick start tile's OpenTimerIntent
-                if session.isAuthenticated && !lock.isLocked { Task { await sync.sync() } }
+                if session.isAuthenticated && !lock.isLocked { Task { await sync.syncIfStale() } }
                 // Sync the Live Activity to the current running timer — covers timers started or
                 // stopped from the widget/Siri, whose extension-process intents can't touch it.
                 Task { await liveActivity.reconcile() }

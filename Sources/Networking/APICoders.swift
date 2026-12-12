@@ -41,12 +41,6 @@ enum APIDate {
         return f
     }()
 
-    private static let isoFractional: ISO8601DateFormatter = {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f
-    }()
-
     /// `YYYY-MM-DD` (birth_date and measurement dates can be date-only). A calendar day on the
     /// phone's clock, not UTC: in UTC a weight logged after 7 PM on the US East Coast went up as
     /// tomorrow, and one read back showed at 7 PM the day before (#326).
@@ -58,10 +52,16 @@ enum APIDate {
         return f
     }()
 
+    /// Thread-safe value-type styles for concurrent parsing in `TaskGroup` pulls.
+    private static let isoStyle = Date.ISO8601FormatStyle()
+    private static let isoFractionalStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+
     static func parse(_ raw: String) -> Date? {
-        if let d = isoFractional.date(from: raw) { return d }
-        if let d = isoDateTime.date(from: raw) { return d }
-        if let d = dateOnly.date(from: raw) { return d }
+        if let d = try? isoFractionalStyle.parse(raw) { return d }
+        if let d = try? isoStyle.parse(raw) { return d }
+        let dateOnlyStyle = Date.ISO8601FormatStyle(timeZone: dateOnly.timeZone ?? .autoupdatingCurrent)
+            .year().month().day()
+        if let d = try? dateOnlyStyle.parse(raw) { return d }
         return nil
     }
 }

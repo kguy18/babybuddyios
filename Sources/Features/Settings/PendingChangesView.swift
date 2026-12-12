@@ -108,7 +108,7 @@ struct PendingChangesView: View {
     private func createWithoutTimer(_ mutation: PendingMutation) {
         LocalRepository(context: context).createWithoutTimer(mutation)
         creatingWithoutTimer = nil
-        Task { await sync.sync() }
+        Task { await sync.push() }
     }
 
     @ViewBuilder

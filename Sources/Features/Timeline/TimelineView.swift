@@ -539,13 +539,13 @@ struct TimelineView: View {
     private func delete(_ entity: LocalEntity) {
         if selected?.localID == entity.localID { selected = nil }
         LocalRepository(context: context).delete(entity)
-        Task { await sync.sync() }
+        Task { await sync.push() }
     }
 
     /// Re-log an event as a fresh record stamped to now (see ``LocalRepository/repeatEvent(_:now:)``).
     private func repeatEvent(_ entity: LocalEntity) {
         LocalRepository(context: context).repeatEvent(entity)
-        Task { await sync.sync() }
+        Task { await sync.push() }
     }
 }
 
