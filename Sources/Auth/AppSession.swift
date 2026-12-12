@@ -34,13 +34,18 @@ final class AppSession {
     /// which construct a session without a store.
     private let context: ModelContext?
 
+    /// Loads saved credentials from the Keychain. Injectable for unit tests.
+    private let loadCredentials: () -> ServerConfig?
+
     /// Which server the cache currently belongs to (see ``serverKey(for:)``). Deliberately in
     /// `UserDefaults` rather than the Keychain: it has to outlive ``signOut``, which clears the
     /// credentials, so a later sign-in can still tell "same server" from "different server".
     private static let cachedServerKey = "cachedServerURL"
 
-    init(context: ModelContext? = nil) {
+    init(context: ModelContext? = nil,
+         loadCredentials: @escaping () -> ServerConfig? = { KeychainStore.load() }) {
         self.context = context
+        self.loadCredentials = loadCredentials
         #if DEBUG
         isDemo = ProcessInfo.processInfo.environment["BB_DEMO"] == "1"
         #else
@@ -55,12 +60,21 @@ final class AppSession {
         // (OnboardingView); a real answer would have left the gate here too.
         if let raw = ProcessInfo.processInfo.environment["BB_GATE_PREVIEW"] { lastGate = AccessGate(rawValue: raw) }
         #endif
-        if let config = KeychainStore.load() {
+        if let config = loadCredentials() {
             state = .authenticated(config)
             client = APIClient(config: config)
         } else {
             state = .unauthenticated
         }
+    }
+
+    /// Re-checks the Keychain when currently unauthenticated. Recovers a process that cold-launched
+    /// in the background while Keychain items were still locked (before first unlock after reboot,
+    /// or before an older `WhenUnlockedThisDeviceOnly` item was migrated on first unlocked open).
+    func reloadFromKeychainIfNeeded() {
+        guard !isAuthenticated, let config = loadCredentials() else { return }
+        state = .authenticated(config)
+        client = APIClient(config: config)
     }
 
     var isAuthenticated: Bool {

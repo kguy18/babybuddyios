@@ -17,7 +17,7 @@ struct BabyBuddyApp: App {
     private let container: ModelContainer
     private let timerAlerts: TimerAlertDelegate
 
-    private static let refreshTaskID = "com.kurtisguy.BabyBuddy.sync"
+    static let refreshTaskID = "com.kurtisguy.BabyBuddy.sync"
 
     /// Whether this process is running the unit-test suite rather than serving a customer.
     ///
@@ -92,6 +92,7 @@ struct BabyBuddyApp: App {
         // customer on every fresh simulator, so a test host never starts purchases.
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase != .background else { return }
+            session.reloadFromKeychainIfNeeded()
             Analytics.start()
             if !Self.isHostingTests {
                 purchases.start()
@@ -115,7 +116,10 @@ struct BabyBuddyApp: App {
             }
         }
         .backgroundTask(.appRefresh(Self.refreshTaskID)) {
-            await MainActor.run { scheduleBackgroundSync() }
+            await MainActor.run {
+                scheduleBackgroundSync()
+                session.reloadFromKeychainIfNeeded()
+            }
             await sync.sync()
         }
     }
