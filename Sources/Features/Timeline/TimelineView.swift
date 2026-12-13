@@ -597,11 +597,15 @@ struct TimelineDetailPane: View {
         self.childID = childID
         self.onClose = onClose
         let pendingDelete = SyncState.pendingDelete.rawValue
-        let start = day?.start ?? .distantPast, end = day?.end ?? .distantFuture
-        if let selection {
+        if let selection, let day {
+            let start = day.start, end = day.end
             _selected = Query(filter: #Predicate<LocalEntity> {
                 $0.localID == selection && $0.childID == childID && $0.syncStateRaw != pendingDelete
                     && $0.timestamp >= start && $0.timestamp < end
+            })
+        } else if let selection {
+            _selected = Query(filter: #Predicate<LocalEntity> {
+                $0.localID == selection && $0.childID == childID && $0.syncStateRaw != pendingDelete
             })
         } else {
             _selected = Query(filter: #Predicate<LocalEntity> { _ in false })
@@ -609,13 +613,18 @@ struct TimelineDetailPane: View {
     }
 
     var body: some View {
-        if let entity = selected.first {
-            EntityEditorView(kind: entity.kind, childID: childID, entity: entity, onClose: onClose)
-                .id(entity.localID)
-        } else {
-            ContentUnavailableView("No activity open", systemImage: "list.bullet",
-                                   description: Text("Tap an activity on the left to edit it here."))
+        Group {
+            if let entity = selected.first {
+                EntityEditorView(kind: entity.kind, childID: childID, entity: entity, onClose: onClose)
+                    .id(entity.localID)
+            } else {
+                ContentUnavailableView("No activity open", systemImage: "list.bullet",
+                                       description: Text("Tap an activity on the left to edit it here."))
+            }
         }
+        // The record went (deleted, or moved out of reach): drop the selection too, so its row
+        // stops reading as open and a fold doesn't reopen it.
+        .onChange(of: selected.isEmpty) { _, gone in if gone { onClose() } }
     }
 }
 
