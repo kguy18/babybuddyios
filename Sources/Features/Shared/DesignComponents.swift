@@ -242,7 +242,7 @@ struct EventRow: View {
                             .font(.subheadline.weight(.semibold)).monospacedDigit()
                         // Formatted here against `now`: `Text(date, format: .relative…)` compares
                         // only the date and the style, so a redraw a minute later kept "3 minutes ago".
-                        Text(Self.relativeAge(recency.date, now: now))
+                        Text(ActivityRecency.age(recency.date, now: now))
                             .font(.caption2).foregroundStyle(.tertiary)
                     }
                 }
@@ -250,13 +250,6 @@ struct EventRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(EntityFormatting.accessibilityLabel(entity, recency: recency, now: now))
-    }
-
-    /// "3 minutes ago", "yesterday", relative to `now`.
-    static func relativeAge(_ date: Date, now: Date) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.dateTimeStyle = .named
-        return formatter.localizedString(for: date, relativeTo: now)
     }
 }
 
