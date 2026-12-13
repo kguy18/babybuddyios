@@ -128,13 +128,6 @@ struct KindStatus: Equatable {
     /// Short caregiver-facing label for the widget ("Fed", "Slept", "Changed").
     var shortLabel: String {
         if let label = timing?.widgetLabel { return label }
-        return kindLabel
-    }
-
-    /// The small widget's caption: `shortLabel`, with "Started" and "Stopped" for the long ones.
-    var smallLabel: String { timing?.smallWidgetLabel ?? kindLabel }
-
-    private var kindLabel: String {
         switch kind {
         case .feeding: return String(localized: "Fed")
         case .sleep: return String(localized: "Slept")

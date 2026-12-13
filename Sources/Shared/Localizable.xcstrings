@@ -15599,29 +15599,6 @@
         }
       }
     },
-    "Stopped": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stopped"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gestoppt"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parado"
-          }
-        }
-      }
-    },
     "Stopped after %@": {
       "extractionState": "manual",
       "localizations": {

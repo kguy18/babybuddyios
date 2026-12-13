@@ -97,15 +97,6 @@ struct ActivityRecency: Equatable {
         return String(localized: "\(span) ago")
     }
 
-    /// The small widget's caption, short enough for its narrow column at full size.
-    var smallWidgetLabel: String? {
-        switch basis {
-        case .feedStarted, .sleepStarted: return String(localized: "Started")
-        case .feedStopped, .sleepStopped: return String(localized: "Stopped")
-        default: return widgetLabel
-        }
-    }
-
     /// The whole sentence for VoiceOver, and for the inline widget while a timer runs.
     func spokenTime(now: Date = .now) -> String {
         let age = Self.age(date, now: now, spoken: true)
