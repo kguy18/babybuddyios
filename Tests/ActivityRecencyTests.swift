@@ -14,6 +14,17 @@ final class ActivityRecencyTests: XCTestCase {
         }
     }
 
+    /// The Settings choice shows a finished feeding or sleep by its start, and labels it Started.
+    func testShowsStartUsesTheStartOfACompletedSession() {
+        let start = now.addingTimeInterval(-5400), end = now.addingTimeInterval(-1800)
+        for (kind, basis) in [("sleep", ActivityRecency.Basis.sleepStarted), ("feeding", .feedStarted)] {
+            let time = ActivityRecency.event(kind: kind, timestamp: start, start: start, end: end, now: now,
+                                             showsStart: true)
+            XCTAssertEqual(time.date, start)
+            XCTAssertEqual(time.basis, basis)
+        }
+    }
+
     func testMissingReversedAndFutureEndsExplicitlyFallBackToStart() {
         let start = now.addingTimeInterval(-1200)
         for end in [nil, start.addingTimeInterval(-1), now.addingTimeInterval(1)] as [Date?] {

@@ -209,6 +209,9 @@ struct EventRow: View {
     private var recency: ActivityRecency { entity.activityRecency() }
     /// Watched so a temperature redraws in a unit picked in Settings.
     @AppStorage(TemperatureUnit.key, store: SharedDefaults.suite) private var unit: TemperatureUnit?
+    /// Watched so the row redraws with the start or end time picked in Settings.
+    @AppStorage(ActivityRecency.feedingShowsStartKey, store: SharedDefaults.suite) private var feedingShowsStart = false
+    @AppStorage(ActivityRecency.sleepShowsStartKey, store: SharedDefaults.suite) private var sleepShowsStart = false
     /// Watched so an amount relabels in a volume unit picked in Settings.
     @AppStorage(VolumeUnit.key, store: SharedDefaults.suite) private var volume: VolumeUnit = .ml
 

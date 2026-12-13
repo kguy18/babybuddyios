@@ -55,6 +55,8 @@ struct SettingsView: View {
     @AppStorage(SickMode.checkHoursKey, store: SharedDefaults.suite) private var checkHours = SickMode.defaultCheckHours
 
     @AppStorage(DailyRhythmPreferences.visibleKey) private var showDailyRhythm = true
+    @AppStorage(ActivityRecency.feedingShowsStartKey, store: SharedDefaults.suite) private var feedingShowsStart = false
+    @AppStorage(ActivityRecency.sleepShowsStartKey, store: SharedDefaults.suite) private var sleepShowsStart = false
 
     @State private var debugConflict: ConflictRecord?
     @State private var debugIcons = false
@@ -167,6 +169,11 @@ struct SettingsView: View {
         }
 
         settingsSection(String(localized: "Appearance")) { appearanceCard }
+
+        settingsSection(String(localized: "Latest")) {
+            latestCard
+            settingsFootnote("Which time Latest and the widgets show once a feeding or sleep has ended.")
+        }
 
         settingsSection(String(localized: "Feedings")) {
             settingsCard {
@@ -661,6 +668,29 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
             }
+        }
+    }
+
+    // MARK: Latest
+
+    private var latestCard: some View {
+        settingsCard {
+            latestTimeRow(.feeding, ended: String(localized: "Finished"), showsStart: $feedingShowsStart)
+            settingsRowDivider
+            latestTimeRow(.sleep, ended: String(localized: "Woke"), showsStart: $sleepShowsStart)
+        }
+    }
+
+    /// Ended or Started, worded as the Latest row's own label.
+    private func latestTimeRow(_ kind: EntityKind, ended: String, showsStart: Binding<Bool>) -> some View {
+        let started = String(localized: "Started")
+        return SettingsRow(symbol: kind.systemImage, tint: BBColor.activity(kind), title: kind.displayName) {
+            Menu {
+                Picker(kind.displayName, selection: showsStart) {
+                    Text(ended).tag(false)
+                    Text(started).tag(true)
+                }
+            } label: { settingsMenuValue(showsStart.wrappedValue ? started : ended) }
         }
     }
 
