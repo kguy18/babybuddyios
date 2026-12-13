@@ -73,7 +73,8 @@ final class NotificationTests: UITestCase {
         // The medication switch is its own, and doesn't bring the threshold rows with it.
         let doses = app.switches["Medication reminders"]
         toggle(doses, to: "1")
-        for row in rows { XCTAssertFalse(app.staticTexts[row].exists, "\(row) came back with doses") }
+        // By their header: Settings' Latest section has its own Feeding and Sleep rows.
+        XCTAssertFalse(app.staticTexts["ALERT AFTER"].exists, "The threshold rows came back with doses")
     }
 
     /// Regression: #116 — a tapped alert routed into the app off the main actor, and the app
