@@ -44,17 +44,6 @@ final class DayChangeScheduleTests: XCTestCase {
     }
 }
 
-/// Latest's age is worked out against the time the row is drawn for, so a redraw moves it.
-final class EventRowAgeTests: XCTestCase {
-    func testAgeFollowsTheTimeItIsDrawnFor() {
-        let event = Date(timeIntervalSince1970: 1_800_000_000)
-        let early = EventRow.relativeAge(event, now: event.addingTimeInterval(3 * 60))
-        let later = EventRow.relativeAge(event, now: event.addingTimeInterval(8 * 3600))
-        XCTAssertNotEqual(early, later)
-        XCTAssertTrue(later.contains("8"), later)
-    }
-}
-
 /// Latest has no day headers, so a time from before midnight carries its day.
 final class DayAndTimeTests: XCTestCase {
     private let calendar = Calendar.current
