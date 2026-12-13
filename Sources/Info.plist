@@ -43,5 +43,9 @@
 	<string>$(TELEMETRYDECK_APP_ID)</string>
 	<key>TelemetryDeckSalt</key>
 	<string>$(TELEMETRYDECK_SALT)</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
 </dict>
 </plist>
