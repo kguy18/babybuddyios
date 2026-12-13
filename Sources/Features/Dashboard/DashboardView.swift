@@ -151,7 +151,10 @@ struct DashboardView: View {
             .accessibilityIdentifier("screen-home")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: EntityKind.self) { kind in
-                DayTimelineView(kind: kind, childID: selectedChildID)
+                // Today's list, so it moves to the new day at midnight like the rest of Home.
+                SwiftUI.TimelineView(.dayChange) { timeline in
+                    DayTimelineView(kind: kind, childID: selectedChildID, day: max(timeline.date, Date.now))
+                }
             }
             .sheet(item: $addKind) { kind in
                 EntityEditorView(kind: kind, childID: selectedChildID)
@@ -347,8 +350,11 @@ struct DashboardView: View {
                     .padding(.bottom, 24)
             }
         } else {
-            DayTimelineView(kind: nil, childID: selectedChildID, onEdit: { editing = $0 })
-                .undoToastFooter()
+            SwiftUI.TimelineView(.dayChange) { timeline in
+                DayTimelineView(kind: nil, childID: selectedChildID, day: max(timeline.date, Date.now),
+                                onEdit: { editing = $0 })
+            }
+            .undoToastFooter()
         }
     }
 
@@ -684,7 +690,8 @@ struct DashboardView: View {
         let tiles = showsEstimates && estimatesOnTiles
         let section = showsEstimates && showsWhatsNext
         if tiles || section {
-            SwiftUI.TimelineView(.periodic(from: .now, by: 60)) { timeline in
+            // On the minute, not a minute after Home appeared, so the tiles turn over at midnight.
+            SwiftUI.TimelineView(.everyMinute) { timeline in
                 // A save can arrive between ticks. Its end time must not read as being in the
                 // future merely because the last scheduled date is a minute old.
                 let now = max(timeline.date, Date.now)

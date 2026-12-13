@@ -586,16 +586,24 @@ private struct TimelineEvents<Content: View>: View {
 
 /// The Duo's editor keeps its selection across searches and filters. Query that record directly
 /// so deletion and reassignment still close it even when it falls outside the list's query.
-private struct TimelineDetailPane: View {
+/// The editor right of the fold. It closes when its record is deleted, moves to another child, or,
+/// given `within`, moves out of that day: the list on the left no longer shows it.
+struct TimelineDetailPane: View {
     @Query private var selected: [LocalEntity]
     let childID: Int
     let onClose: () -> Void
 
-    init(childID: Int, selection: UUID?, onClose: @escaping () -> Void) {
+    init(childID: Int, selection: UUID?, within day: DateInterval? = nil, onClose: @escaping () -> Void) {
         self.childID = childID
         self.onClose = onClose
         let pendingDelete = SyncState.pendingDelete.rawValue
-        if let selection {
+        if let selection, let day {
+            let start = day.start, end = day.end
+            _selected = Query(filter: #Predicate<LocalEntity> {
+                $0.localID == selection && $0.childID == childID && $0.syncStateRaw != pendingDelete
+                    && $0.timestamp >= start && $0.timestamp < end
+            })
+        } else if let selection {
             _selected = Query(filter: #Predicate<LocalEntity> {
                 $0.localID == selection && $0.childID == childID && $0.syncStateRaw != pendingDelete
             })
@@ -605,13 +613,18 @@ private struct TimelineDetailPane: View {
     }
 
     var body: some View {
-        if let entity = selected.first {
-            EntityEditorView(kind: entity.kind, childID: childID, entity: entity, onClose: onClose)
-                .id(entity.localID)
-        } else {
-            ContentUnavailableView("No activity open", systemImage: "list.bullet",
-                                   description: Text("Tap an activity on the left to edit it here."))
+        Group {
+            if let entity = selected.first {
+                EntityEditorView(kind: entity.kind, childID: childID, entity: entity, onClose: onClose)
+                    .id(entity.localID)
+            } else {
+                ContentUnavailableView("No activity open", systemImage: "list.bullet",
+                                       description: Text("Tap an activity on the left to edit it here."))
+            }
         }
+        // The record went (deleted, or moved out of reach): drop the selection too, so its row
+        // stops reading as open and a fold doesn't reopen it.
+        .onChange(of: selected.isEmpty) { _, gone in if gone { onClose() } }
     }
 }
 
