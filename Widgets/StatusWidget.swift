@@ -192,11 +192,13 @@ struct StatusWidgetView: View {
                 relative(s).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
-            Spacer(minLength: 0)
+            // Priority over the count, so the labels take the width before they shrink.
+            .frame(maxWidth: .infinity, alignment: .leading).layoutPriority(1)
             VStack(alignment: .trailing, spacing: 0) {
                 Text("\(s.todayCount)").font(.system(size: 14, weight: .semibold)).monospacedDigit()
                 Text("today").font(.system(size: 9)).foregroundStyle(.secondary)
             }
+            .fixedSize()
         }
     }
 
