@@ -184,18 +184,21 @@ struct StatusWidgetView: View {
     }
 
     private func smallRow(_ s: KindStatus) -> some View {
-        HStack(spacing: 6) {
+        // 4 pt and 12 pt so "Sleep started" fits the small column without shrinking.
+        HStack(spacing: 4) {
             glyph(s, side: 24, icon: 12)
             VStack(alignment: .leading, spacing: 1) {
-                Text(s.shortLabel).font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.5)
+                Text(s.shortLabel).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.5)
                 relative(s).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
-            Spacer(minLength: 0)
+            // Priority over the count, so the labels take the width before they shrink.
+            .frame(maxWidth: .infinity, alignment: .leading).layoutPriority(1)
             VStack(alignment: .trailing, spacing: 0) {
                 Text("\(s.todayCount)").font(.system(size: 14, weight: .semibold)).monospacedDigit()
                 Text("today").font(.system(size: 9)).foregroundStyle(.secondary)
             }
+            .fixedSize()
         }
     }
 

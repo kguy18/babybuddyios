@@ -79,11 +79,27 @@ struct ActivityRecency: Equatable {
         }
     }
 
+    /// "1h 42m ago" under a day ("1 hour, 42 minutes ago" when `spoken`, for VoiceOver).
+    /// Under a minute and from a day on, the system's relative phrase: "now", "yesterday".
+    static func age(_ date: Date, now: Date, spoken: Bool = false) -> String {
+        let seconds = now.timeIntervalSince(date)
+        guard seconds >= 60, seconds < 86_400 else {
+            let formatter = RelativeDateTimeFormatter()
+            formatter.dateTimeStyle = .named
+            return formatter.localizedString(for: date, relativeTo: now)
+        }
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.hour, .minute]
+        formatter.unitsStyle = spoken ? .full : .abbreviated
+        formatter.zeroFormattingBehavior = .dropAll
+        // Whole minutes, so 59 m 59 s never rounds up to "1h".
+        let span = formatter.string(from: (seconds / 60).rounded(.down) * 60) ?? ""
+        return String(localized: "\(span) ago")
+    }
+
     /// The whole sentence for VoiceOver, and for the inline widget while a timer runs.
     func spokenTime(now: Date = .now) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.dateTimeStyle = .named
-        let age = formatter.localizedString(for: date, relativeTo: now)
+        let age = Self.age(date, now: now, spoken: true)
         switch basis {
         case .event: return age
         case .feedEnded: return String(localized: "Feeding finished \(age)")

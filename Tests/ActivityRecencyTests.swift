@@ -73,4 +73,22 @@ final class ActivityRecencyTests: XCTestCase {
         XCTAssertNil(ActivityRecency.timer(kind: "sleep", start: now, stoppedAt: now.addingTimeInterval(1), now: now))
         XCTAssertNil(ActivityRecency.timer(kind: "pumping", start: now, stoppedAt: nil, now: now))
     }
+
+    /// Latest reads hours and minutes under a day, and the system's phrase outside it (#330).
+    func testAgeIsPreciseUnderADay() {
+        func age(_ seconds: TimeInterval, spoken: Bool = false) -> String {
+            ActivityRecency.age(now.addingTimeInterval(-seconds), now: now, spoken: spoken)
+        }
+        let system = RelativeDateTimeFormatter()
+        system.dateTimeStyle = .named
+        XCTAssertEqual(age(59), system.localizedString(for: now.addingTimeInterval(-59), relativeTo: now))
+        XCTAssertEqual(age(59 * 60 + 59), "59m ago")
+        XCTAssertEqual(age(102 * 60 + 30), "1h 42m ago")
+        XCTAssertEqual(age(2 * 3600), "2h ago")
+        XCTAssertEqual(age(23 * 3600 + 59 * 60 + 59), "23h 59m ago")
+        XCTAssertEqual(age(86_400), system.localizedString(for: now.addingTimeInterval(-86_400), relativeTo: now))
+        XCTAssertEqual(age(102 * 60, spoken: true), "1 hour, 42 minutes ago")
+        XCTAssertEqual(ActivityRecency(date: now.addingTimeInterval(-102 * 60), basis: .woke).spokenTime(now: now),
+                       "Woke 1 hour, 42 minutes ago")
+    }
 }
