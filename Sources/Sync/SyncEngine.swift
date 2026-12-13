@@ -113,6 +113,11 @@ final class SyncEngine {
             // serverID (a multipart PATCH needs it).
             let uploads = await drainImageUploads()
             let pulledChanges = shouldPull ? await pullAll() : false
+            // A push-only pass skips /tags/, so a tag created with a write wouldn't show in
+            // autocomplete until the next full pull.
+            if !shouldPull, push.deliveredTags, let client = apiClient {
+                await syncActor.pullTags(client: client)
+            }
             // A dose or timer logged elsewhere reschedules its local notification, background syncs too.
             if pulledChanges { await LocalAlerts.shared.reconcile() }
             let changed = push.delivered > 0 || uploads.delivered > 0 || pulledChanges
@@ -153,6 +158,9 @@ final class SyncEngine {
         #endif
 
         if isSyncing {
+            // Always push once more: a write queued after this pass scanned the queue (a widget's
+            // push that failed) would otherwise wait for some later sync.
+            pendingPush = true
             if needsPull && !currentPassPulls { pendingPull = true }
             return
         }
@@ -181,6 +189,8 @@ final class SyncEngine {
         /// The pass stopped early on a retryable failure (offline / 5xx), so the rest of the queue
         /// was never attempted.
         var stoppedRetryable = false
+        /// A delivered create or update carried tags.
+        var deliveredTags = false
     }
 
     /// Emit `Sync.finished` for a sync that did something new: moved data, parked a row, or
@@ -311,8 +321,14 @@ final class SyncEngine {
                Date().timeIntervalSince(claimedAt) < TimerPush.claimWindow {
                 continue
             }
+            // Read before delivery deletes the row.
+            let carriesTags = mutation.op != .delete
+                && !(((try? JSONSerialization.jsonObject(with: mutation.payload)) as? [String: Any])?["tags"] as? [String] ?? []).isEmpty
             do {
-                if try await deliver(mutation, client: client) { run.delivered += 1 }
+                if try await deliver(mutation, client: client) {
+                    run.delivered += 1
+                    if carriesTags { run.deliveredTags = true }
+                }
             } catch let error as APIError {
                 // Reported here, once per real attempt. A row that blocks is skipped from now on,
                 // so this fires on the transition rather than on every sync that walks past it.

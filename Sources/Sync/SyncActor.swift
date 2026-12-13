@@ -164,6 +164,19 @@ actor SyncActor {
         return PullOutcome(error: nil, changed: changed)
     }
 
+    /// Refresh only the tag list, after a push delivered a write carrying tags, so a tag created
+    /// with it shows in autocomplete without waiting for a full pull. Best effort: a failure here
+    /// leaves the cache as it was, and the next full pull fetches the tags anyway.
+    func pullTags(client: APIClient) async {
+        guard case .tags(.success(let records)) = await Self.execute(.tags, client: client) else { return }
+        mergeTags(records)
+        do {
+            if modelContext.hasChanges { try modelContext.save() }
+        } catch {
+            modelContext.rollback()
+        }
+    }
+
     /// Report a pull failure and turn it into the outcome the caller surfaces. `endpoint` is the
     /// kind that failed (or `all` when every kind did), so a pull error says *what* couldn't be
     /// fetched rather than only that a pull failed.

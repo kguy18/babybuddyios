@@ -849,6 +849,27 @@ final class BlockedSyncStateTests: XCTestCase {
         XCTAssertFalse(engine.pendingSync)
     }
 
+    /// A push-only sync skips the full pull, so after a write that carries tags it fetches just
+    /// /tags/, and a tag created with the write shows in autocomplete.
+    func testPushOfATaggedWriteRefreshesTheTagList() async throws {
+        let payload = data(["child": 1, "time": iso, "note": "hi", "tags": ["growth spurt"]])
+        let entity = LocalEntity(kind: .note, serverID: nil, childID: 1, timestamp: .now,
+                                 payload: payload, syncState: .pendingCreate)
+        context.insert(entity)
+        context.insert(PendingMutation(localID: entity.localID, kind: .note, op: .create, payload: payload))
+        try context.save()
+        StubTransport.reset([
+            .init(status: 201, body: #"{"id":44,"child":1,"time":"2024-01-15T10:00:00-05:00","note":"hi","tags":["growth spurt"]}"#),
+            .init(status: 200, body: ##"{"results":[{"name":"growth spurt","slug":"growth-spurt","color":"#ff0000"}],"next":null}"##),
+        ])
+
+        await engine.push()
+
+        XCTAssertEqual(StubTransport.requests.map(\.method), ["POST", "GET"])
+        XCTAssertTrue(StubTransport.requests.last?.url.contains("/tags") ?? false)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<CachedTag>()).map(\.name), ["growth spurt"])
+    }
+
     func testPushDeliversMutationsWithoutPulling() async {
         queueCreate(createdAt: Date(timeIntervalSince1970: 1_000))
         StubTransport.reset([.init(status: 201, body: #"{"id":42,"child":1,"start":"2024-01-15T10:00:00-05:00"}"#)])

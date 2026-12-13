@@ -56,12 +56,15 @@ enum APIDate {
     private static let isoStyle = Date.ISO8601FormatStyle()
     private static let isoFractionalStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
 
+    /// `wholeMatch`, not `parse`: `parse` stops after a date prefix, so a note reading
+    /// "2026-12-13: slept well" would parse as a date and compare equal to any other note
+    /// with that prefix in `LocalStore.payloadsEquivalent`.
     static func parse(_ raw: String) -> Date? {
-        if let d = try? isoFractionalStyle.parse(raw) { return d }
-        if let d = try? isoStyle.parse(raw) { return d }
+        if let m = raw.wholeMatch(of: isoFractionalStyle) { return m.output }
+        if let m = raw.wholeMatch(of: isoStyle) { return m.output }
         let dateOnlyStyle = Date.ISO8601FormatStyle(timeZone: dateOnly.timeZone ?? .autoupdatingCurrent)
             .year().month().day()
-        if let d = try? dateOnlyStyle.parse(raw) { return d }
+        if let m = raw.wholeMatch(of: dateOnlyStyle) { return m.output }
         return nil
     }
 }

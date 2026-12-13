@@ -31,6 +31,17 @@ final class SyncChangeDetectionTests: XCTestCase {
         XCTAssertFalse(LocalStore.payloadsEquivalent(pacific, moved))
     }
 
+    /// Text that starts with a date is text: two notes sharing a date prefix are different notes,
+    /// or a server edit to one would be ignored and later overwritten without a conflict.
+    func testDatePrefixedTextIsNotEquivalent() {
+        let slept = json(["id": 1, "child": 2, "note": "2026-12-13: slept well"])
+        let woke = json(["id": 1, "child": 2, "note": "2026-12-13: woke early"])
+        let late = json(["id": 1, "child": 2, "note": "2026-12-13T10:30:00Z then fussed"])
+        let fussed = json(["id": 1, "child": 2, "note": "2026-12-13T10:30:00Z then slept"])
+        XCTAssertFalse(LocalStore.payloadsEquivalent(slept, woke))
+        XCTAssertFalse(LocalStore.payloadsEquivalent(late, fussed))
+    }
+
     // MARK: upsertFromServer change behavior
 
     func testChangedRepullDirtiesStore() throws {

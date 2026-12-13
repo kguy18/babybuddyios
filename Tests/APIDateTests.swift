@@ -10,6 +10,14 @@ final class APIDateTests: XCTestCase {
         XCTAssertNotNil(APIDate.parse("2024-01-15T10:30:00.123456-05:00"))
     }
 
+    func testParsesEveryServerFormatToItsInstant() {
+        let instant = Date(timeIntervalSince1970: 1_705_332_600) // 2024-01-15T15:30:00Z
+        XCTAssertEqual(APIDate.parse("2024-01-15T15:30:00Z"), instant)
+        XCTAssertEqual(APIDate.parse("2024-01-15T10:30:00-05:00"), instant)
+        XCTAssertEqual(APIDate.parse("2024-01-15T10:30:00.500000-05:00")?.timeIntervalSince1970 ?? 0,
+                       instant.timeIntervalSince1970 + 0.5, accuracy: 0.001)
+    }
+
     func testParsesDateOnly() {
         XCTAssertNotNil(APIDate.parse("2024-01-15"))
     }
@@ -35,6 +43,8 @@ final class APIDateTests: XCTestCase {
         XCTAssertNil(APIDate.parse("00:20:00"))
         XCTAssertNil(APIDate.parse("2024/01/15"))
         XCTAssertNil(APIDate.parse("formula"))
+        XCTAssertNil(APIDate.parse("2026-12-13: slept well"))
+        XCTAssertNil(APIDate.parse("2026-12-13T10:30:00Z woke early"))
     }
 
     func testConcurrentParsingIsThreadSafe() async {
