@@ -49,7 +49,7 @@ struct MainTabView: View {
             #endif
         }
         .task {
-            await sync.sync()
+            await sync.syncIfStale()
             ensureValidSelection()
         }
         .onChange(of: children.map(\.serverID)) { _, _ in ensureValidSelection() }

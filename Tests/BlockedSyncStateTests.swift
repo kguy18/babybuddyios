@@ -849,6 +849,102 @@ final class BlockedSyncStateTests: XCTestCase {
         XCTAssertFalse(engine.pendingSync)
     }
 
+    /// Opening the app mid-sync must not drop a push: a change queued after the running pass
+    /// scanned the queue still goes out in another pass.
+    func testSyncIfStaleMidSyncRunsAnotherPush() async {
+        queueCreate(createdAt: Date(timeIntervalSince1970: 1_000))
+        StubTransport.reset([.init(status: 201, body: #"{"id":42,"child":1,"start":"2024-01-15T10:00:00-05:00"}"#)])
+        StubTransport.onFirstRequest = {
+            self.queueCreate(createdAt: Date(timeIntervalSince1970: 2_000))
+            Task { await self.engine.syncIfStale() }
+        }
+        StubTransport.holdReplyUntil = { self.engine.pendingSync }
+
+        await engine.sync()
+
+        XCTAssertEqual(StubTransport.requests.map(\.method), ["POST", "POST"],
+                       "the change queued when the app came forward went out in a second pass")
+        XCTAssertTrue(mutations().isEmpty)
+    }
+
+    /// A push-only sync skips the full pull, so after a write that carries tags it fetches just
+    /// /tags/, and a tag created with the write shows in autocomplete.
+    func testPushOfATaggedWriteRefreshesTheTagList() async throws {
+        let payload = data(["child": 1, "time": iso, "note": "hi", "tags": ["growth spurt"]])
+        let entity = LocalEntity(kind: .note, serverID: nil, childID: 1, timestamp: .now,
+                                 payload: payload, syncState: .pendingCreate)
+        context.insert(entity)
+        context.insert(PendingMutation(localID: entity.localID, kind: .note, op: .create, payload: payload))
+        try context.save()
+        StubTransport.reset([
+            .init(status: 201, body: #"{"id":44,"child":1,"time":"2024-01-15T10:00:00-05:00","note":"hi","tags":["growth spurt"]}"#),
+            .init(status: 200, body: ##"{"results":[{"name":"growth spurt","slug":"growth-spurt","color":"#ff0000"}],"next":null}"##),
+        ])
+
+        await engine.push()
+
+        XCTAssertEqual(StubTransport.requests.map(\.method), ["POST", "GET"])
+        XCTAssertTrue(StubTransport.requests.last?.url.contains("/tags") ?? false)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<CachedTag>()).map(\.name), ["growth spurt"])
+    }
+
+    func testPushDeliversMutationsWithoutPulling() async {
+        queueCreate(createdAt: Date(timeIntervalSince1970: 1_000))
+        StubTransport.reset([.init(status: 201, body: #"{"id":42,"child":1,"start":"2024-01-15T10:00:00-05:00"}"#)])
+
+        await engine.push()
+
+        XCTAssertEqual(StubTransport.requests.map(\.method), ["POST"],
+                       "push() should deliver mutations without issuing GET pulls")
+        XCTAssertTrue(mutations().isEmpty)
+    }
+
+    func testSyncIfStaleStillPushes() async {
+        let previous = SharedDefaults.lastSyncDate
+        defer { SharedDefaults.lastSyncDate = previous }
+        SharedDefaults.lastSyncDate = .now
+        let freshEngine = SyncEngine(session: AppSession(), context: context, client: StubTransport.makeClient())
+
+        queueCreate(createdAt: Date(timeIntervalSince1970: 1_000))
+        StubTransport.reset([.init(status: 201, body: #"{"id":43,"child":1,"start":"2024-01-15T10:00:00-05:00"}"#)])
+
+        await freshEngine.syncIfStale(minInterval: 60)
+
+        XCTAssertEqual(StubTransport.requests.map(\.method), ["POST"],
+                       "fresh syncIfStale should push pending mutations without running a full pull")
+        XCTAssertTrue(mutations().isEmpty)
+    }
+
+    func testShouldPullOnLifecycleRules() {
+        let now = Date(timeIntervalSince1970: 1_720_000_000)
+        let serverA = URL(string: "https://a.example.com")!
+        let serverB = URL(string: "https://b.example.com")!
+
+        XCTAssertFalse(SyncEngine.shouldPullOnLifecycle(
+            currentServerURL: nil, lastPullServerURL: nil, lastSyncDate: nil, now: now, minInterval: 15),
+            "unauthenticated session should not pull")
+        XCTAssertTrue(SyncEngine.shouldPullOnLifecycle(
+            currentServerURL: serverA, lastPullServerURL: nil,
+            lastSyncDate: now.addingTimeInterval(-2), now: now, minInterval: 15),
+            "cold launch must pull even when persisted lastSyncDate is fresh")
+        XCTAssertTrue(SyncEngine.shouldPullOnLifecycle(
+            currentServerURL: serverB, lastPullServerURL: serverA,
+            lastSyncDate: now.addingTimeInterval(-2), now: now, minInterval: 15),
+            "switching servers must pull even within cooldown")
+        XCTAssertTrue(SyncEngine.shouldPullOnLifecycle(
+            currentServerURL: serverA, lastPullServerURL: serverA,
+            lastSyncDate: nil, now: now, minInterval: 15),
+            "wiped lastSyncDate must pull even for the same server")
+        XCTAssertFalse(SyncEngine.shouldPullOnLifecycle(
+            currentServerURL: serverA, lastPullServerURL: serverA,
+            lastSyncDate: now.addingTimeInterval(-5), now: now, minInterval: 15),
+            "same server within cooldown should skip redundant pull")
+        XCTAssertTrue(SyncEngine.shouldPullOnLifecycle(
+            currentServerURL: serverA, lastPullServerURL: serverA,
+            lastSyncDate: now.addingTimeInterval(-20), now: now, minInterval: 15),
+            "same server past cooldown should pull")
+    }
+
     // MARK: Sync outcome telemetry (Work Package 6)
 
     #if DEBUG
