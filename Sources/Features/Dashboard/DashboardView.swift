@@ -297,8 +297,13 @@ struct DashboardView: View {
                     }
 
                     todayAndNext
-                    let latest = latestEvents
-                    if !latest.isEmpty { latestSection(latest) }
+                    // "3 minutes ago" and which feed or sleep is newest change with the clock, so
+                    // Latest redraws each minute, as Today does with estimates on.
+                    SwiftUI.TimelineView(.everyMinute) { timeline in
+                        let now = max(timeline.date, Date.now)
+                        let latest = latestEvents(now: now)
+                        if !latest.isEmpty { latestSection(latest, now: now) }
+                    }
                 }
             }
             .padding(.horizontal)
@@ -458,8 +463,11 @@ struct DashboardView: View {
     private var header: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(PinnedDate.now, format: .dateTime.weekday(.wide).month().day())
-                    .font(.subheadline).foregroundStyle(.secondary)
+                // Turns over at midnight; nothing else redraws Home just because the date changed.
+                SwiftUI.TimelineView(.dayChange) { _ in
+                    Text(PinnedDate.now, format: .dateTime.weekday(.wide).month().day())
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
                 Text(currentChildName).font(.title.weight(.semibold))
                 freshnessStamp
             }
@@ -690,7 +698,9 @@ struct DashboardView: View {
                 }
             }
         } else {
-            todaySection(now: .now, forecast: nil)
+            SwiftUI.TimelineView(.dayChange) { timeline in
+                todaySection(now: max(timeline.date, Date.now), forecast: nil)
+            }
         }
     }
 
@@ -708,9 +718,9 @@ struct DashboardView: View {
 
     private func todayGrid(_ kinds: [EntityKind], now: Date, forecast: ForecastSnapshot?) -> some View {
         // `allEntities` is newest first, so today's rows are a prefix: no need to read the rest.
-        let startOfToday = Calendar.current.startOfDay(for: .now)
+        let startOfToday = Calendar.current.startOfDay(for: now)
         let today = allEntities.prefix { $0.timestamp >= startOfToday }.filter {
-            Calendar.current.isDateInToday($0.timestamp) && $0.childID == selectedChildID
+            Calendar.current.isDate($0.timestamp, inSameDayAs: now) && $0.childID == selectedChildID
                 && $0.syncState != .pendingDelete
         }
         // Two columns at the largest sizes broke the labels a syllable per line.
@@ -790,12 +800,12 @@ struct DashboardView: View {
 
     // MARK: Latest
 
-    private func latestSection(_ latestEvents: [LocalEntity]) -> some View {
+    private func latestSection(_ latestEvents: [LocalEntity], now: Date) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             SectionHeader(String(localized: "Latest"))
             VStack(spacing: 9) {
                 ForEach(latestEvents) { entity in
-                    Button { router.showTimelineKind = entity.kind } label: { EventRow(entity: entity) }
+                    Button { router.showTimelineKind = entity.kind } label: { EventRow(entity: entity, now: now) }
                         .buttonStyle(.plain)
                 }
             }
@@ -920,13 +930,14 @@ struct DashboardView: View {
 
     /// The newest record of each of `recentKinds`, newest first, from one pass over the history.
     /// Feedings and sleeps go by when they ended, so the newest start isn't always the one.
-    private var latestEvents: [LocalEntity] {
-        let now = Date.now
+    private func latestEvents(now: Date) -> [LocalEntity] {
         let byKind = Dictionary(grouping: childEntities, by: \.kind)
         return recentKinds.compactMap { kind -> LocalEntity? in
             guard let rows = byKind[kind] else { return nil }
             guard kind == .feeding || kind == .sleep else { return rows.first }
-            return rows.map { ($0, $0.activityRecency(now: now).date) }.max { $0.1 < $1.1 }?.0
+            // Rows are newest start first, and this runs every minute: only the newest few can have
+            // ended last, so don't decode the whole history's start and end each time.
+            return rows.prefix(5).map { ($0, $0.activityRecency(now: now).date) }.max { $0.1 < $1.1 }?.0
         }
             .map { ($0, $0.activityRecency(now: now).date) }
             .sorted { $0.1 > $1.1 }
