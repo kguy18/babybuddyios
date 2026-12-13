@@ -29,6 +29,8 @@ struct DayTimelineView: View {
     @State private var adding = false
     /// The record open right of the fold on iPhone Duo's open display.
     @State private var selected: LocalEntity?
+    /// The day `selected` was opened on: its editor stays open across midnight, while the list moves on.
+    @State private var selectedDay: DateInterval?
 
     init(kind: EntityKind?, childID: Int, day: Date = .now, onEdit: ((LocalEntity) -> Void)? = nil) {
         self.kind = kind
@@ -170,25 +172,20 @@ struct DayTimelineView: View {
     }
 
     private func open(_ entity: LocalEntity, split: Bool) {
-        if split { selected = entity } else { edit(entity) }
+        if split {
+            selected = entity
+            selectedDay = Calendar.current.dateInterval(of: .day, for: day)
+        } else { edit(entity) }
     }
 
     private func edit(_ entity: LocalEntity) {
         if let onEdit { onEdit(entity) } else { editing = entity }
     }
 
-    /// Right of the fold: the open record's editor, or a prompt to pick one. A record that has
-    /// gone, deleted here or by a sync, closes its editor. One that only left the list, as
-    /// yesterday's records do at midnight, keeps it, so unsaved edits stay.
-    @ViewBuilder private var detailPane: some View {
-        if let selected, !selected.isDeleted, selected.modelContext != nil,
-           selected.syncState != .pendingDelete {
-            EntityEditorView(kind: selected.kind, childID: childID, entity: selected,
-                             onClose: { self.selected = nil })
-                .id(selected.localID)
-        } else {
-            ContentUnavailableView("No activity open", systemImage: "list.bullet",
-                                   description: Text("Tap an activity on the left to edit it here."))
+    /// Right of the fold: the open record's editor, or a prompt to pick one.
+    private var detailPane: some View {
+        TimelineDetailPane(childID: childID, selection: selected?.localID, within: selectedDay) {
+            selected = nil
         }
     }
 

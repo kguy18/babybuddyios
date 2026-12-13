@@ -586,18 +586,22 @@ private struct TimelineEvents<Content: View>: View {
 
 /// The Duo's editor keeps its selection across searches and filters. Query that record directly
 /// so deletion and reassignment still close it even when it falls outside the list's query.
-private struct TimelineDetailPane: View {
+/// The editor right of the fold. It closes when its record is deleted, moves to another child, or,
+/// given `within`, moves out of that day: the list on the left no longer shows it.
+struct TimelineDetailPane: View {
     @Query private var selected: [LocalEntity]
     let childID: Int
     let onClose: () -> Void
 
-    init(childID: Int, selection: UUID?, onClose: @escaping () -> Void) {
+    init(childID: Int, selection: UUID?, within day: DateInterval? = nil, onClose: @escaping () -> Void) {
         self.childID = childID
         self.onClose = onClose
         let pendingDelete = SyncState.pendingDelete.rawValue
+        let start = day?.start ?? .distantPast, end = day?.end ?? .distantFuture
         if let selection {
             _selected = Query(filter: #Predicate<LocalEntity> {
                 $0.localID == selection && $0.childID == childID && $0.syncStateRaw != pendingDelete
+                    && $0.timestamp >= start && $0.timestamp < end
             })
         } else {
             _selected = Query(filter: #Predicate<LocalEntity> { _ in false })
