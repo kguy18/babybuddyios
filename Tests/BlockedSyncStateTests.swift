@@ -849,6 +849,24 @@ final class BlockedSyncStateTests: XCTestCase {
         XCTAssertFalse(engine.pendingSync)
     }
 
+    /// Opening the app mid-sync must not drop a push: a change queued after the running pass
+    /// scanned the queue still goes out in another pass.
+    func testSyncIfStaleMidSyncRunsAnotherPush() async {
+        queueCreate(createdAt: Date(timeIntervalSince1970: 1_000))
+        StubTransport.reset([.init(status: 201, body: #"{"id":42,"child":1,"start":"2024-01-15T10:00:00-05:00"}"#)])
+        StubTransport.onFirstRequest = {
+            self.queueCreate(createdAt: Date(timeIntervalSince1970: 2_000))
+            Task { await self.engine.syncIfStale() }
+        }
+        StubTransport.holdReplyUntil = { self.engine.pendingSync }
+
+        await engine.sync()
+
+        XCTAssertEqual(StubTransport.requests.map(\.method), ["POST", "POST"],
+                       "the change queued when the app came forward went out in a second pass")
+        XCTAssertTrue(mutations().isEmpty)
+    }
+
     /// A push-only sync skips the full pull, so after a write that carries tags it fetches just
     /// /tags/, and a tag created with the write shows in autocomplete.
     func testPushOfATaggedWriteRefreshesTheTagList() async throws {
@@ -881,7 +899,7 @@ final class BlockedSyncStateTests: XCTestCase {
         XCTAssertTrue(mutations().isEmpty)
     }
 
-    func testSyncIfStaleSkipsPullWithinCooldownButStillPushes() async {
+    func testSyncIfStaleStillPushes() async {
         let previous = SharedDefaults.lastSyncDate
         defer { SharedDefaults.lastSyncDate = previous }
         SharedDefaults.lastSyncDate = .now

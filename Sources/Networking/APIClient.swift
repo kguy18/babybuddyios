@@ -305,13 +305,13 @@ final class APIClient {
     /// **That tolerance is opt-in per call rather than generic**, because a bare array carries no
     /// `next` marker to distinguish "this is everything" from "this is page one". If a server did
     /// paginate one, we would read the first page as the whole collection — and
-    /// ``SyncActor/pull(kind:client:windowDays:)`` reconciles deletions against exactly that set,
+    /// ``SyncActor``'s kind merge reconciles deletions against exactly that set,
     /// so every cached record past the first page would be deleted. Tags are low-volume, not
     /// windowed, and the one endpoint observed answering this way, so only that path opts in.
     ///
     /// Every other shape stays a decoding failure. An unrecognized object must not be read as an
     /// empty list: a proxy or captive-portal page would then look like a server with no tags, and
-    /// ``SyncActor/pullTags(client:)`` would delete the cached ones.
+    /// the tag merge would delete the cached ones.
     ///
     /// The thrown detail is a ``Analytics/ListShape`` raw value — a closed category, never any
     /// part of the body — so the failure is diagnosable without collecting response content.
