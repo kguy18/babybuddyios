@@ -10,6 +10,7 @@ import XCTest
 /// — relative to launch time, so assert before/after changes, never absolute times or "Today" totals.
 @MainActor
 class UITestCase: XCTestCase {
+    private static var checkedPrewarm = false
     let app = XCUIApplication()
 
     override func setUp() {
@@ -59,12 +60,14 @@ class UITestCase: XCTestCase {
         // iOS prewarms app processes, and a prewarmed one starts *without* the launch environment:
         // no `BB_DEMO`, so the app comes up signed out on onboarding, as if no hook had been
         // passed. It only ever hits the first launch of a run, and only on a simulator the app has
-        // run on before, which is why an erased one never shows it. Replacing that instance costs
-        // one relaunch.
-        guard let language else { return }
+        // run on before, which is why an erased one never shows it. Check once per test process,
+        // and skip the wait when Home is already on screen.
+        guard let language, demo, !Self.checkedPrewarm else { return }
+        Self.checkedPrewarm = true
         let onboardingTitle = language.hasPrefix("de") ? "Mit deinem eigenen Server verbinden"
             : language.hasPrefix("pt") ? "Conecte ao seu servidor próprio" : "Connect to your self-hosted server"
-        if demo, app.staticTexts[onboardingTitle].waitForExistence(timeout: 3) {
+        if app.staticTexts[onboardingTitle].exists
+            || (!tab("Home").exists && app.staticTexts[onboardingTitle].waitForExistence(timeout: 3)) {
             app.terminate()
             app.launch()
             XCTAssertTrue(tab("Home").waitForExistence(timeout: 60),
