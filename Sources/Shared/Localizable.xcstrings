@@ -7772,6 +7772,12 @@
             "state": "translated",
             "value": "Beendet"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminou"
+          }
         }
       }
     },
@@ -18798,6 +18804,12 @@
             "state": "translated",
             "value": "Aufgewacht"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acordou"
+          }
         }
       }
     },
@@ -20395,6 +20407,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lado"
+          }
+        }
+      }
+    },
+    "Which time Latest and the widgets show once a feeding or sleep has ended.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which time Latest and the widgets show once a feeding or sleep has ended."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Uhrzeit „Zuletzt“ und die Widgets zeigen, sobald eine Mahlzeit oder ein Schlaf beendet ist."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qual horário Recentes e os widgets mostram depois que uma alimentação ou um sono termina."
           }
         }
       }

@@ -75,6 +75,9 @@ struct DashboardView: View {
     @AppStorage(TemperatureUnit.key, store: SharedDefaults.suite) private var storedUnit: TemperatureUnit?
     // Watched so amounts on the Today tiles relabel in a volume unit picked in Settings.
     @AppStorage(VolumeUnit.key, store: SharedDefaults.suite) private var volume: VolumeUnit = .ml
+    /// Watched so Latest re-sorts when Settings switches a feeding or sleep to its start time.
+    @AppStorage(ActivityRecency.feedingShowsStartKey, store: SharedDefaults.suite) private var feedingShowsStart = false
+    @AppStorage(ActivityRecency.sleepShowsStartKey, store: SharedDefaults.suite) private var sleepShowsStart = false
     @AppStorage(SickMode.feverLineKey, store: SharedDefaults.suite) private var feverLineCelsius = SickMode.defaultFeverLine
     @AppStorage(SickMode.suggestKey, store: SharedDefaults.suite) private var suggestsSickMode = true
     // Settings ▸ Today tiles; `nil` until changed, which is the default four (``TodayTiles``).

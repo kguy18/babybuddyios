@@ -11,10 +11,20 @@ struct ActivityRecency: Equatable {
     let date: Date
     let basis: Basis
 
-    static func event(kind: String, timestamp: Date, start: Date?, end: Date?, now: Date) -> Self {
+    /// Settings choices: show a finished feeding or sleep by when it started, not when it ended.
+    /// In the App Group suite so the widgets show the same time as Home.
+    static let feedingShowsStartKey = "latestFeedingShowsStart"
+    static let sleepShowsStartKey = "latestSleepShowsStart"
+
+    static func showsStart(kind: String) -> Bool {
+        SharedDefaults.suite.bool(forKey: kind == "sleep" ? sleepShowsStartKey : feedingShowsStartKey)
+    }
+
+    static func event(kind: String, timestamp: Date, start: Date?, end: Date?, now: Date,
+                      showsStart: Bool = false) -> Self {
         guard kind == "feeding" || kind == "sleep" else { return Self(date: timestamp, basis: .event) }
         // An absent, reversed or future end must never imply a completed session.
-        if let start, let end, end >= start, end <= now {
+        if !showsStart, let start, let end, end >= start, end <= now {
             return Self(date: end, basis: kind == "feeding" ? .feedEnded : .woke)
         }
         return Self(date: timestamp, basis: kind == "feeding" ? .feedStarted : .sleepStarted)
