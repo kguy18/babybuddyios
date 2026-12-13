@@ -932,7 +932,9 @@ struct DashboardView: View {
         return recentKinds.compactMap { kind -> LocalEntity? in
             guard let rows = byKind[kind] else { return nil }
             guard kind == .feeding || kind == .sleep else { return rows.first }
-            return rows.map { ($0, $0.activityRecency(now: now).date) }.max { $0.1 < $1.1 }?.0
+            // Rows are newest start first, and this runs every minute: only the newest few can have
+            // ended last, so don't decode the whole history's start and end each time.
+            return rows.prefix(5).map { ($0, $0.activityRecency(now: now).date) }.max { $0.1 < $1.1 }?.0
         }
             .map { ($0, $0.activityRecency(now: now).date) }
             .sorted { $0.1 > $1.1 }
