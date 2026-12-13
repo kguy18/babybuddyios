@@ -43,7 +43,10 @@ struct SickHomeView<Timers: View>: View {
         // time, not up to a minute late.
         SwiftUI.TimelineView(.periodic(from: minuteAnchor, by: 60)) { _ in
             SwiftUI.TimelineView(.explicit(dueTimes)) { _ in
-                content(now: .now)
+                // Today's totals turn over at midnight, not on the next dose-aligned minute.
+                SwiftUI.TimelineView(.dayChange) { _ in
+                    content(now: .now)
+                }
             }
         }
     }

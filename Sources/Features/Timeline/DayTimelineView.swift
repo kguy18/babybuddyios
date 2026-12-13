@@ -35,8 +35,10 @@ struct DayTimelineView: View {
         self.childID = childID
         self.day = day
         self.onEdit = onEdit
-        let dayStart = Calendar.current.startOfDay(for: day)
-        let dayEnd = Calendar.current.date(byAdding: .day, value: 1, to: dayStart) ?? day
+        // The day's own bounds: a day that starts at 01:00 after a DST jump still ends at the next midnight.
+        let bounds = Calendar.current.dateInterval(of: .day, for: day)
+        let dayStart = bounds?.start ?? Calendar.current.startOfDay(for: day)
+        let dayEnd = bounds?.end ?? day
         let kinds = (kind.map { [$0] } ?? EntityKind.timelineKinds).map(\.rawValue)
         let pendingDelete = SyncState.pendingDelete.rawValue
         let predicate = #Predicate<LocalEntity> { entity in
@@ -176,9 +178,11 @@ struct DayTimelineView: View {
     }
 
     /// Right of the fold: the open record's editor, or a prompt to pick one. A record that has
-    /// gone, deleted here or by a sync, closes its editor.
+    /// gone, deleted here or by a sync, closes its editor. One that only left the list, as
+    /// yesterday's records do at midnight, keeps it, so unsaved edits stay.
     @ViewBuilder private var detailPane: some View {
-        if let selected, events.contains(where: { $0.localID == selected.localID }) {
+        if let selected, !selected.isDeleted, selected.modelContext != nil,
+           selected.syncState != .pendingDelete {
             EntityEditorView(kind: selected.kind, childID: childID, entity: selected,
                              onClose: { self.selected = nil })
                 .id(selected.localID)
