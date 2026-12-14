@@ -221,7 +221,7 @@ final class LocalAlerts {
     func reconcile() async {
         let timersOn = ForgottenTimerPolicy.isEnabled, dosesOn = MedicationReminderPolicy.isEnabled
         let checksOn = SickMode.checkHours > 0 && !SickModeStore.shared.active.isEmpty
-        let wanted = timersOn || dosesOn || checksOn ? wantedRequests() : (timers: [], doses: [], checks: [])
+        let wanted = timersOn || dosesOn || checksOn ? wantedRequests(dosesOn: dosesOn) : (timers: [], doses: [], checks: [])
         // The setting can arrive on before permission was ever asked (a restored App Group
         // default); ask now rather than schedule alerts that can never show. Temperature checks are
         // on by default, so they ask the first time one is due: sick mode on, with a fever.
@@ -273,7 +273,7 @@ final class LocalAlerts {
     /// Every running timer, the newest dose of each medication, and the newest reading of each child
     /// in sick mode, in the shared store as wanted requests. Opens its own container, like the Live
     /// Activity manager, so widget-started timers are seen too.
-    private func wantedRequests() -> (timers: [ForgottenTimerPolicy.Request], doses: [ForgottenTimerPolicy.Request],
+    private func wantedRequests(dosesOn: Bool) -> (timers: [ForgottenTimerPolicy.Request], doses: [ForgottenTimerPolicy.Request],
                                       checks: [ForgottenTimerPolicy.Request]) {
         guard let container = try? ModelContainer(
             for: LocalStore.schema,
@@ -291,9 +291,10 @@ final class LocalAlerts {
         let timers = fetch("timer").filter(\.isRunningTimer).map {
             ForgottenTimerPolicy.request(for: $0, childName: firstName($0.childID))
         }
-        let doses = MedicationReminderPolicy.latestDoses(fetch("medication")).compactMap {
+        // reconcile() drops doses when reminders are off, so don't decode the whole dose history.
+        let doses = dosesOn ? MedicationReminderPolicy.latestDoses(fetch("medication")).compactMap {
             MedicationReminderPolicy.request(for: $0, childName: firstName($0.childID))
-        }
+        } : []
         let hours = SickMode.checkHours, sick = SickModeStore.shared.active
         let unit = TemperatureUnit.current, line = SickMode.feverLine(in: unit)
         let readings = hours == 0 || sick.isEmpty ? [] : fetch("temperature").filter { $0.syncState != .pendingDelete }
