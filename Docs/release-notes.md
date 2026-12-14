@@ -56,6 +56,7 @@ Thanks to @Shraymonks for contributing faster sync and background refresh, and t
 #Fixed
 - Home and the Timeline move to the new day at midnight
 - Latest's "minutes ago" keeps counting
+- The medium status widget fits with estimates on
 ```
 
 ## 1.6.1
