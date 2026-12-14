@@ -40,6 +40,7 @@ The rest of the store listing (description, keywords, review information) lives 
 
 #Fixed
 - Left open across midnight, Home, the Timeline, and a day's list now move to the new day. Before, they kept yesterday's date and Today counts until you reopened the app.
+- With estimates on, the medium Child status widget no longer cuts off the child's name and the "Updated" line.
 - Latest's "minutes ago" keeps counting while the app is open and after you come back to it, and times from last evening say Yesterday.
 
 Thanks to @Shraymonks for contributing faster sync and background refresh, and to @nlwstein for contributing the midnight fixes.
