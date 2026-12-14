@@ -218,11 +218,16 @@ struct StatusWidgetView: View {
                     }
                 }
                 .frame(maxHeight: .infinity)   // tiles flex to fill the height below the header
-                if let estimate = entry.forecast?.ready.first {
-                    Text("\(forecastText("Estimate")): \(estimate.kind.title) · \(ForecastFormat.window(estimate.window, now: entry.date))")
-                        .font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                // The estimate shares the stamp's line: a row of its own pushed the name and stamp out of the widget.
+                HStack(spacing: 6) {
+                    freshnessStamp
+                    if let estimate = entry.forecast?.ready.first {
+                        Spacer(minLength: 0)
+                        Text("\(forecastText("Estimate")): \(estimate.kind.title) · \(ForecastFormat.window(estimate.window, now: entry.date))")
+                            .font(.system(size: 9, weight: .medium)).foregroundStyle(.secondary)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                    }
                 }
-                freshnessStamp
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .widgetURL(homeURL)
