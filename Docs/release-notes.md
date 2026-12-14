@@ -26,6 +26,37 @@ trimming is the whole parser.
 The rest of the store listing (description, keywords, review information) lives in
 `app_store_listing.md`, which is gitignored because it stages the reviewer's demo credentials.
 
+## 1.6.2
+
+```appstore
+#New
+- Choose which time Latest shows. In Settings ▸ Latest, set Feeding to Finished or Started, and Sleep to Woke or Started. Home's Latest rows and the Child status widget follow your choice. It only changes what's shown, so the times you logged stay the same.
+
+#Improved
+- Latest shows how long ago in hours and minutes, like "1h 42m ago" instead of "2 hours ago".
+- Sync is faster. Pull to refresh brings in changes from your other devices several times faster, and logging, editing, or deleting an entry now sends just that change instead of reloading everything.
+- The Home Screen widgets can update while your iPhone is locked. Baby Buddy now appears under Background App Refresh in Settings, so it can sync in the background and keep the widgets current.
+- The small Child status widget says "Started" or "Stopped" next to the feeding or sleep icon, so its captions stay full size.
+
+#Fixed
+- Left open across midnight, Home, the Timeline, and a day's list now move to the new day. Before, they kept yesterday's date and Today counts until you reopened the app.
+- Latest's "minutes ago" keeps counting while the app is open and after you come back to it, and times from last evening say Yesterday.
+
+Thanks to @Shraymonks for contributing faster sync and background refresh, and to @nlwstein for contributing the midnight fixes.
+```
+
+```whatsnew
+#New
+- new | Started or Finished in Latest | Pick which time Latest shows for feedings and sleep in Settings.
+#Improved
+- new | Hours and Minutes in Latest | Latest reads "1h 42m ago" instead of rounding to the hour.
+- speed | Faster Sync | Changes from your other devices come in several times faster.
+- widget | Widgets Update While Locked | Background refresh keeps your Home Screen widgets current.
+#Fixed
+- Home and the Timeline move to the new day at midnight
+- Latest's "minutes ago" keeps counting
+```
+
 ## 1.6.1
 
 ```appstore
