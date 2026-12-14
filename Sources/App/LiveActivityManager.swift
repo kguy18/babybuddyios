@@ -95,10 +95,7 @@ final class LiveActivityManager {
     /// not found. Used to prefix the Live Activity header (e.g. "Patrick · Sleep").
     private func childFirstName(for childID: Int?, in context: ModelContext) -> String? {
         guard let childID else { return nil }
-        var descriptor = FetchDescriptor<LocalEntity>(
-            predicate: #Predicate { $0.kindRaw == "child" && $0.serverID == childID })
-        descriptor.fetchLimit = 1
-        guard let child = try? context.fetch(descriptor).first else { return nil }
+        guard let child = LocalStore.fetch(kind: .child, serverID: childID, in: context) else { return nil }
         let payload = child.payloadObject
         let first = (payload["first_name"] as? String) ?? ""
         if !first.isEmpty { return first }
