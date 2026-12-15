@@ -10,12 +10,18 @@ Two blocks per release, newest first.
   not derived from the block above: the store text is far too long for a card. Kept for every
   release so the app can show any of them, not only the current one.
 
-The `whatsnew` block uses the same `#New` / `#Fixed` headers as the store block, one item per line:
+The `whatsnew` block uses the same `#New` / `#Improved` / `#Fixed` headers as the store block, one
+item per line:
 
     #New
     - <icon> | <title> | <body>
+    #Improved
+    - <icon> | <title> | <body>
     #Fixed
     - <one line>
+
+`#Improved` rows take the same form as `#New` and the card shows them in the same list, under no
+heading of their own. Only `#Fixed` gets a separate group.
 
 `<icon>` is one of `sync`, `alert`, `photo`, `guard`, `timer`, `widget`, `speed`, `new` — `new`
 is the neutral brand glyph, for anything the others do not fit. Keep `<title>` under about 32
