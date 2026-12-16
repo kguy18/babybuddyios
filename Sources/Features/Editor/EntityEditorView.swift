@@ -57,6 +57,7 @@ struct EntityEditorView: View {
         let feeding = FeedingDefaults.choices()
         _feedingType = State(initialValue: feeding.type)
         _feedingMethod = State(initialValue: feeding.method)
+        if kind == .feeding, entity == nil, template == nil, let amount = feeding.amount { _amount = State(initialValue: Self.trimmed(amount)) }
     }
 
     // Common fields
@@ -70,6 +71,7 @@ struct EntityEditorView: View {
     @State private var feedingType: FeedingType = .breastMilk
     @State private var feedingMethod: FeedingMethod = .leftBreast
     @State private var amount = ""
+    @FocusState private var amountFocused: Bool
     // Diaper
     @State private var wet = true
     @State private var solid = false
@@ -752,6 +754,7 @@ struct EntityEditorView: View {
             HStack(spacing: 6) {
                 TextField("0", text: $amount)
                     .keyboardType(.decimalPad)
+                    .focused($amountFocused)
                     .font(.title3.weight(.semibold)).monospacedDigit()
                     .fixedSize()
                 Text(VolumeUnit.current.symbol).font(.subheadline).foregroundStyle(.secondary)
@@ -759,6 +762,9 @@ struct EntityEditorView: View {
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // The field itself is only as wide as its digits: a tap anywhere on the box opens the number pad.
+            .contentShape(Rectangle())
+            .onTapGesture { amountFocused = true }
             .background(BBColor.nested, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 11, style: .continuous)
@@ -785,7 +791,7 @@ struct EntityEditorView: View {
     }
 
     private func adjustAmount(up: Bool) {
-        amount = trimmed(VolumeUnit.current.stepped(ActivityDraft.number(amount) ?? 0, up: up))
+        amount = Self.trimmed(VolumeUnit.current.stepped(ActivityDraft.number(amount) ?? 0, up: up))
     }
 
     // MARK: Tags & notes cards
@@ -1017,7 +1023,7 @@ struct EntityEditorView: View {
         tagNames = (p["tags"] as? [String]) ?? []
         if let t = p["type"] as? String, let ft = FeedingType(rawValue: t) { feedingType = ft }
         if let m = p["method"] as? String, let fm = FeedingMethod(rawValue: m) { feedingMethod = fm }
-        if let a = p["amount"] as? Double { amount = trimmed(a) }
+        if let a = p["amount"] as? Double { amount = Self.trimmed(a) }
         wet = p["wet"] as? Bool ?? wet
         solid = p["solid"] as? Bool ?? solid
         if let c = p["color"] as? String { color = DiaperColor(rawValue: c) }
@@ -1027,15 +1033,15 @@ struct EntityEditorView: View {
         imageURL = (p["image"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         populateMedication(p)
         for key in ["weight", "height", "head_circumference", "bmi", "temperature"] {
-            if let v = p[key] as? Double { value = trimmed(v) }
+            if let v = p[key] as? Double { value = Self.trimmed(v) }
         }
         // A reading logged on a phone in the other unit opens in this one, as it's shown everywhere.
-        if let t = p["temperature"] as? Double, unit.unit(ofStored: t) != unit { value = trimmed(unit.reading(t)) }
+        if let t = p["temperature"] as? Double, unit.unit(ofStored: t) != unit { value = Self.trimmed(unit.reading(t)) }
     }
 
     private func populateMedication(_ p: [String: Any]) {
         medName = p["name"] as? String ?? ""
-        dosage = (p["dosage"] as? Double).map(trimmed) ?? ""
+        dosage = (p["dosage"] as? Double).map(Self.trimmed) ?? ""
         dosageUnit = p["dosage_unit"] as? String ?? ""
         doseInterval = .none
         customDoseHours = ""
@@ -1071,7 +1077,7 @@ struct EntityEditorView: View {
             repo.enqueueImageUpload(for: target, imageData: pickedImageData)
         }
         if target != nil, kind == .feeding, entity == nil {
-            FeedingDefaults.remember(type: feedingType, method: feedingMethod)
+            FeedingDefaults.remember(type: feedingType, method: feedingMethod, amount: ActivityDraft.number(amount))
         }
         Task { await sync.push() }
         // Converting a source timer ends the Live Activity for that timer; a plain log is a no-op.
@@ -1170,7 +1176,7 @@ struct EntityEditorView: View {
         }
     }
 
-    private func trimmed(_ value: Double) -> String {
+    private static func trimmed(_ value: Double) -> String {
         value == value.rounded() ? String(Int(value)) : String(value)
     }
 }
