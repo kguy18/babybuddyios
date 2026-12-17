@@ -13617,25 +13617,25 @@
         }
       }
     },
-    "Saving a new feeding updates these choices. Amounts and times are not remembered.": {
+    "Saving a new feeding updates these choices and the amount. Times are not remembered.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saving a new feeding updates these choices. Amounts and times are not remembered."
+            "value": "Saving a new feeding updates these choices and the amount. Times are not remembered."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beim Speichern einer neuen Mahlzeit wird diese Auswahl aktualisiert. Mengen und Zeiten werden nicht übernommen."
+            "value": "Beim Speichern einer neuen Mahlzeit werden diese Auswahl und die Menge aktualisiert. Zeiten werden nicht übernommen."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salvar uma nova alimentação atualiza estas opções. Quantidades e horários não são reutilizados."
+            "value": "Salvar uma nova alimentação atualiza estas opções e a quantidade. Horários não são reutilizados."
           }
         }
       }

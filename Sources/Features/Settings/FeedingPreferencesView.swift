@@ -43,7 +43,7 @@ struct FeedingPreferencesView: View {
                 }
             }
             if feedingDefaultsMode == .remember {
-                settingsFootnote("Saving a new feeding updates these choices. Amounts and times are not remembered.")
+                settingsFootnote("Saving a new feeding updates these choices and the amount. Times are not remembered.")
             } else {
                 settingsFootnote("Used when you add a feeding with + ▸ Feeding. You can change them before saving.")
             }
