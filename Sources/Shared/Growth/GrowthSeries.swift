@@ -11,8 +11,12 @@ enum GrowthPeriod: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
 }
 
+/// The unit growth records are logged in. Baby Buddy stores a bare number, so like `VolumeUnit`
+/// this only labels the records: they are never converted. Only the WHO curves, published in kg
+/// and cm, are converted into it.
 enum GrowthWeightUnit: String, Codable, CaseIterable {
     case kilograms, grams, pounds
+    static let key = "growthWeightUnit"
     var symbol: String {
         switch self {
         case .kilograms: return "kg"
@@ -20,14 +24,7 @@ enum GrowthWeightUnit: String, Codable, CaseIterable {
         case .pounds: return "lb"
         }
     }
-    func kilograms(_ value: Double) -> Double {
-        switch self {
-        case .kilograms: return value
-        case .grams: return value / 1000
-        case .pounds: return value * 0.45359237
-        }
-    }
-    func display(_ kilograms: Double) -> Double {
+    func fromKilograms(_ kilograms: Double) -> Double {
         switch self {
         case .kilograms: return kilograms
         case .grams: return kilograms * 1000
@@ -36,10 +33,12 @@ enum GrowthWeightUnit: String, Codable, CaseIterable {
     }
 }
 
+/// The unit length and head circumference are logged in. See `GrowthWeightUnit`.
 enum GrowthLengthUnit: String, Codable, CaseIterable {
     case centimeters, inches
+    static let key = "growthLengthUnit"
     var symbol: String { self == .centimeters ? "cm" : "in" }
-    func centimeters(_ value: Double) -> Double { self == .centimeters ? value : value * 2.54 }
+    func fromCentimeters(_ centimeters: Double) -> Double { self == .centimeters ? centimeters : centimeters / 2.54 }
 }
 
 struct GrowthSample: Identifiable, Equatable {
@@ -47,9 +46,8 @@ struct GrowthSample: Identifiable, Equatable {
     let childID: Int
     let metric: GrowthMetric
     let date: Date
-    /// The unmodified server value, not presumed to be metric until units are confirmed.
+    /// The server value as logged, in the unit the user picked.
     let value: Double
-    var excluded = false
 }
 
 /// Date-only API fields are calendar dates, never UTC instants shifted into yesterday.
@@ -89,7 +87,7 @@ struct GrowthSeries {
         let start = period == .all ? Date.distantPast
             : calendar.date(byAdding: .day, value: 1 - period.rawValue, to: today)!
         return samples.filter {
-            $0.childID == childID && $0.metric == metric && !$0.excluded
+            $0.childID == childID && $0.metric == metric
                 && $0.value.isFinite && $0.value > 0 && $0.date >= start && $0.date <= today
         }.sorted {
             $0.date == $1.date ? $0.id.uuidString < $1.id.uuidString : $0.date < $1.date
@@ -99,7 +97,10 @@ struct GrowthSeries {
     /// One visible point per actual record. Missing days are never zero-filled or averaged.
     func xDomain(_ samples: [GrowthSample], period: GrowthPeriod, now: Date = .now) -> ClosedRange<Date> {
         let today = calendar.startOfDay(for: now)
-        let first = period == .all ? samples.first?.date ?? today
+        let month = calendar.date(byAdding: .day, value: -29, to: today)!
+        // All starts at the first record, but spans a month at least: one recent reading alone
+        // would otherwise get a one-day axis.
+        let first = period == .all ? min(samples.first?.date ?? today, month)
             : calendar.date(byAdding: .day, value: 1 - period.rawValue, to: today)!
         let end = calendar.date(byAdding: .day, value: 1, to: today)!
         return first...end

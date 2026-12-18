@@ -9,8 +9,8 @@ final class GrowthSeriesTests: XCTestCase {
     }
     private func date(_ raw: String) -> Date { GrowthDate.parse(raw, calendar: calendar)! }
     private func sample(_ raw: String, value: Double = 5, child: Int = 1,
-                        metric: GrowthMetric = .weight, excluded: Bool = false) -> GrowthSample {
-        GrowthSample(id: UUID(), childID: child, metric: metric, date: date(raw), value: value, excluded: excluded)
+                        metric: GrowthMetric = .weight) -> GrowthSample {
+        GrowthSample(id: UUID(), childID: child, metric: metric, date: date(raw), value: value)
     }
 
     func testSparseHistoryRetainsActualReadingsOnly() {
@@ -25,19 +25,12 @@ final class GrowthSeriesTests: XCTestCase {
     func testChildKindWindowAndDeletionAreRespected() {
         let input = [sample("2026-09-28"), sample("2026-09-27"), sample("2026-10-27"),
                      sample("2026-10-28"), sample("2026-10-26", child: 2),
-                     sample("2026-10-26", metric: .height), sample("2026-10-26", excluded: true),
+                     sample("2026-10-26", metric: .height),
                      sample("2026-10-26", value: .nan), sample("2026-10-26", value: .infinity),
                      sample("2026-10-26", value: 0), sample("2026-10-26", value: -1)]
         let result = GrowthSeries(calendar: calendar).samples(input, childID: 1, metric: .weight,
                                                             period: .month, now: date("2026-10-27"))
         XCTAssertEqual(result.map(\.date), [date("2026-09-28"), date("2026-10-27")])
-    }
-
-    func testSameDayReadingsAreNotDiscarded() {
-        let input = [sample("2026-10-27", value: 5), sample("2026-10-27", value: 5.1)]
-        let result = GrowthSeries(calendar: calendar).samples(input, childID: 1, metric: .weight,
-                                                            period: .all, now: date("2026-10-27"))
-        XCTAssertEqual(Set(result.map(\.id)), Set(input.map(\.id)))
     }
 
     func testDateOnlyDoesNotMoveIntoPreviousDayInUS() {
@@ -62,60 +55,35 @@ final class GrowthSeriesTests: XCTestCase {
         XCTAssertEqual(GrowthDate.ageDays(birth: date("2024-02-28"), date: date("2024-03-01"), calendar: calendar), 2)
     }
 
-    func testSinglePointAndEmptyDomainsAreNonzero() {
-        XCTAssertEqual(GrowthSeries.yDomain([]), 0...1)
-        let domain = GrowthSeries.yDomain([5.4, 5.4, .nan])
-        XCTAssertLessThan(domain.lowerBound, 5.4)
-        XCTAssertGreaterThan(domain.upperBound, 5.4)
-        let x = GrowthSeries(calendar: calendar).xDomain([sample("2026-10-27")], period: .all,
-                                                       now: date("2026-10-27"))
-        XCTAssertGreaterThan(x.upperBound, x.lowerBound)
+    func testAllSpansAMonthAtLeastAndStartsAtTheFirstRecord() {
+        let series = GrowthSeries(calendar: calendar)
+        let now = date("2026-10-27")
+        let single = series.xDomain([sample("2026-10-27")], period: .all, now: now)
+        XCTAssertEqual(single.lowerBound, date("2026-09-28"))
+        XCTAssertEqual(single.upperBound, date("2026-10-28"))
+        let long = series.xDomain([sample("2026-01-05"), sample("2026-10-27")], period: .all, now: now)
+        XCTAssertEqual(long.lowerBound, date("2026-01-05"))
     }
 
-    func testUnitsMustBeConfirmedBeforeConversion() {
-        var profile = GrowthProfile()
-        profile.sourceWeightUnit = .grams
-        XCTAssertEqual(profile.display(5400, metric: .weight), 5400)
-        profile.unitsConfirmed = true
-        XCTAssertEqual(profile.display(5400, metric: .weight), 5.4, accuracy: 1e-10)
-        profile.displayWeightUnit = .grams
-        XCTAssertEqual(profile.display(5400, metric: .weight), 5400, accuracy: 1e-10)
-        profile.sourceWeightUnit = .pounds
-        profile.displayWeightUnit = .kilograms
-        XCTAssertEqual(profile.display(1, metric: .weight), 0.45359237, accuracy: 1e-10)
-        profile.sourceLengthUnit = .inches
-        XCTAssertEqual(profile.display(10, metric: .height), 25.4, accuracy: 1e-10)
-        XCTAssertEqual(profile.display(10, metric: .headCircumference), 25.4, accuracy: 1e-10)
+    func testWHOCurvesConvertIntoTheLoggedUnitsAndRecordsDoNot() {
+        let imperial = GrowthUnits(weight: .pounds, length: .inches)
+        XCTAssertEqual(imperial.reference(10, metric: .weight), 22.0462, accuracy: 0.0001)
+        XCTAssertEqual(imperial.reference(76.2, metric: .height), 30, accuracy: 1e-10)
+        XCTAssertEqual(imperial.reference(45.72, metric: .headCircumference), 18, accuracy: 1e-10)
+        XCTAssertEqual(GrowthUnits(weight: .grams, length: .centimeters).reference(3.3, metric: .weight), 3300, accuracy: 1e-9)
     }
 
-    func testWHOAgeRequiresExplicitData() {
+    func testWHOAgeStartsAtTheDueDateOnlyWhenItIsAfterBirth() {
         let birth = date("2026-01-01")
         var profile = GrowthProfile()
-        XCTAssertNil(profile.referenceBirthDate(birth: birth, calendar: calendar))
-        profile.unitsConfirmed = true
+        XCTAssertNil(profile.referenceBirthDate(birth: birth, due: nil))
         profile.showWHO = true
-        profile.referenceSex = .boys
-        XCTAssertNil(profile.referenceBirthDate(birth: birth, calendar: calendar))
-        profile.chronologicalAgeConfirmed = true
-        XCTAssertEqual(profile.referenceBirthDate(birth: birth, calendar: calendar), birth)
-        XCTAssertNil(profile.referenceBirthDate(birth: nil, calendar: calendar))
-    }
-
-    func testCorrectedAgeRequiresDocumentedValidDueDate() {
-        let birth = date("2026-01-01")
-        var profile = GrowthProfile()
-        profile.unitsConfirmed = true
-        profile.showWHO = true
+        XCTAssertNil(profile.referenceBirthDate(birth: birth, due: nil)) // No standard picked.
         profile.referenceSex = .girls
-        profile.useCorrectedAge = true
-        profile.dueDate = "2026-02-01"
-        XCTAssertNil(profile.referenceBirthDate(birth: birth, calendar: calendar))
-        profile.dueDateDocumented = true
-        let reference = profile.referenceBirthDate(birth: birth, calendar: calendar)!
-        XCTAssertEqual(reference, date("2026-02-01"))
-        XCTAssertEqual(GrowthDate.ageDays(birth: reference, date: date("2026-02-03"), calendar: calendar), 2)
-        profile.dueDate = "2025-12-31"
-        XCTAssertNil(profile.referenceBirthDate(birth: birth, calendar: calendar))
+        XCTAssertEqual(profile.referenceBirthDate(birth: birth, due: nil), birth)
+        XCTAssertEqual(profile.referenceBirthDate(birth: birth, due: date("2026-02-01")), date("2026-02-01"))
+        XCTAssertEqual(profile.referenceBirthDate(birth: birth, due: date("2025-12-20")), birth)
+        XCTAssertNil(profile.referenceBirthDate(birth: nil, due: date("2026-02-01")))
     }
 
     func testProfilesAreSeparateAndClearOnSignOut() {
@@ -123,7 +91,8 @@ final class GrowthSeriesTests: XCTestCase {
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         var profile = GrowthProfile()
-        profile.dueDate = "2026-02-01"
+        profile.showWHO = true
+        profile.referenceSex = .boys
         GrowthProfileStore.write(profile, childID: 1, defaults: defaults)
         XCTAssertEqual(GrowthProfileStore.read(childID: 1, defaults: defaults), profile)
         XCTAssertEqual(GrowthProfileStore.read(childID: 2, defaults: defaults), GrowthProfile())

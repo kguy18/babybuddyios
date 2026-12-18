@@ -622,6 +622,29 @@
         }
       }
     },
+    "%@: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@"
+          }
+        }
+      }
+    },
     "%@: %@ to %@": {
       "extractionState": "manual",
       "localizations": {
@@ -2438,6 +2461,12 @@
             "state": "translated",
             "value": "1 Jahr"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 ano"
+          }
         }
       }
     },
@@ -2478,6 +2507,12 @@
             "state": "translated",
             "value": "30 Tage"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 dias"
+          }
         }
       }
     },
@@ -2517,6 +2552,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "90 Tage"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 dias"
           }
         }
       }
@@ -2678,6 +2719,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "Um token de API errado agora é informado como tal, em vez de \"sem permissão\""
+          }
+        }
+      }
+    },
+    "Adds the 3rd, 15th, 50th, 85th and 97th percentiles of the WHO Child Growth Standards, from birth to 5 years. When the child has a due date after their birth date, ages count from the due date. For reference only, not a diagnosis.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds the 3rd, 15th, 50th, 85th and 97th percentiles of the WHO Child Growth Standards, from birth to 5 years. When the child has a due date after their birth date, ages count from the due date. For reference only, not a diagnosis."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die 3., 15., 50., 85. und 97. Perzentile der WHO-Wachstumsstandards für Kinder, von der Geburt bis 5 Jahre. Liegt der errechnete Geburtstermin nach dem Geburtsdatum, zählt das Alter ab dem Termin. Nur zur Orientierung, keine Diagnose."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adiciona os percentis 3, 15, 50, 85 e 97 dos Padrões de Crescimento Infantil da OMS, do nascimento aos 5 anos. Quando a data prevista do parto é posterior à data de nascimento, a idade conta a partir da data prevista. Apenas para referência, não é um diagnóstico."
+          }
+        }
+      }
+    },
+    "Ages count from the due date.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ages count from the due date."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Alter zählt ab dem errechneten Geburtstermin."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A idade conta a partir da data prevista do parto."
+          }
+        }
+      }
+    },
+    "All": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tudo"
           }
         }
       }
@@ -3207,23 +3317,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alertar após"
-          }
-        }
-      }
-    },
-    "All": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle"
           }
         }
       }
@@ -3889,6 +3982,29 @@
         }
       }
     },
+    "Baby Buddy saves measurements without a unit. Pick the ones you log in. Your records are not converted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy saves measurements without a unit. Pick the ones you log in. Your records are not converted."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy speichert Messwerte ohne Einheit. Wähle die Einheiten, in denen du einträgst. Deine Einträge werden nicht umgerechnet."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Baby Buddy salva as medidas sem unidade. Escolha as unidades em que você registra. Seus registros não são convertidos."
+          }
+        }
+      }
+    },
     "BMI": {
       "extractionState": "manual",
       "localizations": {
@@ -4293,6 +4409,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jungen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meninos"
           }
         }
       }
@@ -4941,19 +5063,48 @@
         }
       }
     },
-    "Choose a reference": {
+    "Choose": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a reference"
+            "value": "Choose"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Referenz auswählen"
+            "value": "Auswählen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher"
+          }
+        }
+      }
+    },
+    "Choose a growth standard in Growth settings to show the WHO curves.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a growth standard in Growth settings to show the WHO curves."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle in den Wachstumseinstellungen einen Wachstumsstandard, um die WHO-Kurven zu sehen."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolha um padrão de crescimento nos Ajustes de crescimento para mostrar as curvas da OMS."
           }
         }
       }
@@ -4977,23 +5128,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escolha um tipo para registrar"
-          }
-        }
-      }
-    },
-    "Choose the units used for existing records on your server. Only the display changes; saved values stay the same.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose the units used for existing records on your server. Only the display changes; saved values stay the same."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wähle die Einheiten der vorhandenen Einträge auf deinem Server. Nur die Anzeige wird umgerechnet; gespeicherte Werte bleiben gleich."
           }
         }
       }
@@ -5527,23 +5661,6 @@
         }
       }
     },
-    "Corrected age uses the documented due date instead of birth date. Curves stay hidden before that date or when required information is missing.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Corrected age uses the documented due date instead of birth date. Curves stay hidden before that date or when required information is missing."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Für das korrigierte Alter wird der dokumentierte Geburtstermin statt des Geburtsdatums verwendet. Vor diesem Termin oder bei fehlenden Pflichtangaben bleiben die Kurven ausgeblendet."
-          }
-        }
-      }
-    },
     "Couldn't change the app icon. Please try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -5908,6 +6025,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cabeçalhos personalizados"
+          }
+        }
+      }
+    },
+    "Dashed lines: WHO percentiles 3, 15, 50, 85 and 97 (%@).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dashed lines: WHO percentiles 3, 15, 50, 85 and 97 (%@)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestrichelte Linien: WHO-Perzentilen 3, 15, 50, 85 und 97 (%@)."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linhas tracejadas: percentis 3, 15, 50, 85 e 97 da OMS (%@)."
           }
         }
       }
@@ -7315,23 +7455,6 @@
         }
       }
     },
-    "Expected due date": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expected due date"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Errechneter Geburtstermin"
-          }
-        }
-      }
-    },
     "Fahrenheit": {
       "extractionState": "manual",
       "localizations": {
@@ -8049,6 +8172,29 @@
         }
       }
     },
+    "For reference only, not a diagnosis.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For reference only, not a diagnosis."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur zur Orientierung, keine Diagnose."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apenas para referência, não é um diagnóstico."
+          }
+        }
+      }
+    },
     "Forced off": {
       "extractionState": "manual",
       "localizations": {
@@ -8454,6 +8600,12 @@
             "state": "translated",
             "value": "Mädchen"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meninas"
+          }
         }
       }
     },
@@ -8540,6 +8692,58 @@
             "state": "translated",
             "value": "Wachstum"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crescimento"
+          }
+        }
+      }
+    },
+    "Growth period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Growth period"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wachstumszeitraum"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Período de crescimento"
+          }
+        }
+      }
+    },
+    "Growth period: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Growth period: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wachstumszeitraum: %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Período de crescimento: %@"
+          }
         }
       }
     },
@@ -8557,22 +8761,34 @@
             "state": "translated",
             "value": "Wachstumseinstellungen"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes de crescimento"
+          }
         }
       }
     },
-    "Growth time period": {
+    "Growth standard": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Growth time period"
+            "value": "Growth standard"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeitraum für Wachstum"
+            "value": "Wachstumsstandard"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padrão de crescimento"
           }
         }
       }
@@ -8987,23 +9203,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eu leio tudo e tento responder a todo mundo."
-          }
-        }
-      }
-    },
-    "I have checked the stored units": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I have checked the stored units"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ich habe die gespeicherten Einheiten geprüft"
           }
         }
       }
@@ -9658,58 +9857,36 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Körperlänge / Größe"
+            "value": "Länge / Größe"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprimento / altura"
           }
         }
       }
     },
-    "Length measurement method confirmed": {
+    "Length unit": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Length measurement method confirmed"
+            "value": "Length unit"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Messmethode für Körperlänge / Größe bestätigt"
-          }
-        }
-      }
-    },
-    "Length references are hidden until the measurement method is confirmed.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Length references are hidden until the measurement method is confirmed."
+            "value": "Längeneinheit"
           }
         },
-        "de": {
+        "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Längenreferenzen bleiben ausgeblendet, bis die Messmethode bestätigt ist."
-          }
-        }
-      }
-    },
-    "Lines connect recorded measurements. Days without measurements are not zero. WHO curves show P3, P15, P50, P85 and P97 for ages 0–1856 days.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lines connect recorded measurements. Days without measurements are not zero. WHO curves show P3, P15, P50, P85 and P97 for ages 0–1856 days."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Linien verbinden erfasste Messwerte. Tage ohne Messung entsprechen nicht null. WHO-Kurven zeigen P3, P15, P50, P85 und P97 für ein Alter von 0–1856 Tagen."
+            "value": "Unidade de comprimento"
           }
         }
       }
@@ -11002,6 +11179,29 @@
         }
       }
     },
+    "No measurements in this period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No measurements in this period"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Messwerte in diesem Zeitraum"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma medida neste período"
+          }
+        }
+      }
+    },
     "No Results": {
       "extractionState": "manual",
       "localizations": {
@@ -11251,23 +11451,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sem febre há 24 horas"
-          }
-        }
-      }
-    },
-    "No measurements in this period": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No measurements in this period"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine Messwerte in diesem Zeitraum"
           }
         }
       }
@@ -12238,23 +12421,6 @@
         }
       }
     },
-    "Optional WHO comparison": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optional WHO comparison"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optionaler WHO-Vergleich"
-          }
-        }
-      }
-    },
     "Ounces (oz)": {
       "extractionState": "manual",
       "localizations": {
@@ -13189,22 +13355,11 @@
             "state": "translated",
             "value": "Erfasste Messwerte"
           }
-        }
-      }
-    },
-    "Recorded value": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recorded value"
-          }
         },
-        "de": {
+        "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gespeicherter Wert"
+            "value": "Medidas registradas"
           }
         }
       }
@@ -13251,57 +13406,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vermelho"
-          }
-        }
-      }
-    },
-    "Reference age: chronological age": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reference age: chronological age"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Referenzalter: Alter seit der Geburt"
-          }
-        }
-      }
-    },
-    "Reference age: corrected age from documented due date": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reference age: corrected age from documented due date"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Referenzalter: korrigiertes Alter ab dokumentiertem Geburtstermin"
-          }
-        }
-      }
-    },
-    "Reference curves describe a population. They do not diagnose a condition or replace an individual assessment.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reference curves describe a population. They do not diagnose a condition or replace an individual assessment."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Referenzkurven beschreiben eine Bevölkerungsgruppe. Sie stellen keine Diagnose und ersetzen keine individuelle Beurteilung."
           }
         }
       }
@@ -14686,40 +14790,6 @@
         }
       }
     },
-    "Show WHO reference curves": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show WHO reference curves"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "WHO-Referenzkurven anzeigen"
-          }
-        }
-      }
-    },
-    "Show weight in": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show weight in"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gewicht anzeigen in"
-          }
-        }
-      }
-    },
     "Show values": {
       "extractionState": "manual",
       "localizations": {
@@ -14739,6 +14809,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar valores"
+          }
+        }
+      }
+    },
+    "Show WHO curves": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show WHO curves"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WHO-Kurven anzeigen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar curvas da OMS"
           }
         }
       }
@@ -15552,23 +15645,6 @@
         }
       }
     },
-    "Source: WHO Child Growth Standards. Reference curves are for context, not a diagnosis.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Source: WHO Child Growth Standards. Reference curves are for context, not a diagnosis."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quelle: WHO-Wachstumsstandards. Referenzkurven dienen der Einordnung und stellen keine Diagnose."
-          }
-        }
-      }
-    },
     "Stale after": {
       "extractionState": "manual",
       "localizations": {
@@ -16209,40 +16285,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "App Store"
-          }
-        }
-      }
-    },
-    "Stored length unit": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stored length unit"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einheit gespeicherter Längen"
-          }
-        }
-      }
-    },
-    "Stored weight unit": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stored weight unit"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einheit gespeicherter Gewichte"
           }
         }
       }
@@ -17167,23 +17209,6 @@
         }
       }
     },
-    "The API does not provide reference sex or gestational age. Choose the appropriate reference and age basis with your care team. Nothing is inferred.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The API does not provide reference sex or gestational age. Choose the appropriate reference and age basis with your care team. Nothing is inferred."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die API liefert weder das Referenzgeschlecht noch die Schwangerschaftsdauer. Stimme die passende Referenz und Altersgrundlage mit deinem Behandlungsteam ab. Es werden keine Angaben geschätzt."
-          }
-        }
-      }
-    },
     "The Dashboard and status widget show when data was last updated.": {
       "extractionState": "manual",
       "localizations": {
@@ -17782,23 +17807,6 @@
         }
       }
     },
-    "This due date comes from a medical record": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This due date comes from a medical record"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Termin stammt aus einer medizinischen Unterlage"
-          }
-        }
-      }
-    },
     "This record was changed on the server.": {
       "extractionState": "manual",
       "localizations": {
@@ -18299,23 +18307,6 @@
         }
       }
     },
-    "Try All, or add a measurement from Home.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Try All, or add a measurement from Home."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wähle „Alle“ oder füge auf der Startseite eine Messung hinzu."
-          }
-        }
-      }
-    },
     "Try again": {
       "extractionState": "manual",
       "localizations": {
@@ -18560,6 +18551,12 @@
             "state": "translated",
             "value": "Einheiten"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unidades"
+          }
         }
       }
     },
@@ -18770,23 +18767,6 @@
         }
       }
     },
-    "Use a documented due date for corrected age": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use a documented due date for corrected age"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Korrigiertes Alter anhand des dokumentierten Geburtstermins verwenden"
-          }
-        }
-      }
-    },
     "Use a password instead": {
       "extractionState": "manual",
       "localizations": {
@@ -18829,23 +18809,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar código por e-mail"
-          }
-        }
-      }
-    },
-    "Use chronological age": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use chronological age"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alter seit der Geburt verwenden"
           }
         }
       }
@@ -18988,23 +18951,6 @@
         }
       }
     },
-    "Values are shown as recorded. Confirm the stored units in Growth settings to show kg, g and cm.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Values are shown as recorded. Confirm the stored units in Growth settings to show kg, g and cm."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Werte werden wie gespeichert angezeigt. Bestätige die Einheiten in den Wachstumseinstellungen, um kg, g und cm anzuzeigen."
-          }
-        }
-      }
-    },
     "Version %@": {
       "extractionState": "manual",
       "localizations": {
@@ -19040,7 +18986,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Messwerte ansehen"
+            "value": "Messwerte anzeigen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver medidas"
           }
         }
       }
@@ -19064,91 +19016,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "O VoiceOver lê botões e chaves pelo nome"
-          }
-        }
-      }
-    },
-    "WHO Child Growth Standards": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "WHO Child Growth Standards"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "WHO-Wachstumsstandards"
-          }
-        }
-      }
-    },
-    "WHO curves need confirmed units, a reference and a valid age basis. Check Growth settings.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "WHO curves need confirmed units, a reference and a valid age basis. Check Growth settings."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "WHO-Kurven benötigen bestätigte Einheiten, eine Referenz und eine gültige Altersgrundlage. Prüfe die Wachstumseinstellungen."
-          }
-        }
-      }
-    },
-    "WHO length references use recumbent length through day 730 and standing height from day 731. Enable length references only when recorded measurements follow that method.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "WHO length references use recumbent length through day 730 and standing height from day 731. Enable length references only when recorded measurements follow that method."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "WHO-Längenreferenzen verwenden bis Tag 730 die im Liegen gemessene Länge und ab Tag 731 die im Stehen gemessene Größe. Aktiviere diese Referenzen nur, wenn die Einträge so gemessen wurden."
-          }
-        }
-      }
-    },
-    "WHO reference": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "WHO reference"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "WHO-Referenz"
-          }
-        }
-      }
-    },
-    "WHO reference percentiles: 3, 15, 50, 85 and 97": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "WHO reference percentiles: 3, 15, 50, 85 and 97"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "WHO-Referenzperzentile: 3, 15, 50, 85 und 97"
           }
         }
       }
@@ -19241,6 +19108,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Peso"
+          }
+        }
+      }
+    },
+    "Weight unit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight unit"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewichtseinheit"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unidade de peso"
           }
         }
       }
@@ -19494,6 +19384,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Com o modo doença ligado e a medição mais recente acima do limite de febre, um lembrete chega depois deste tempo."
+          }
+        }
+      }
+    },
+    "WHO Child Growth Standards": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WHO Child Growth Standards"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WHO-Wachstumsstandards für Kinder"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padrões de Crescimento Infantil da OMS"
+          }
+        }
+      }
+    },
+    "WHO percentiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WHO percentiles"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WHO-Perzentilen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Percentis da OMS"
           }
         }
       }

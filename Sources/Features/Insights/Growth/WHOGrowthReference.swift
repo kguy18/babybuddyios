@@ -2,8 +2,8 @@ import Foundation
 
 /// WHO Child Growth Standards, expanded daily tables, ages 0...1856 days.
 /// Rows: day, L, M, S, P3, P15, P50, P85, P97. Curves use the published centiles directly.
-struct WHOGrowthReference: Decodable {
-    struct Table: Decodable {
+struct WHOGrowthReference: Decodable, Sendable {
+    struct Table: Decodable, Sendable {
         let metric: GrowthMetric
         let sex: GrowthReferenceSex
         let source: String

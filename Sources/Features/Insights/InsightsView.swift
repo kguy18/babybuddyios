@@ -60,7 +60,8 @@ struct InsightsView: View {
                     tummyTimeCard
                     pumpingCard
                     temperatureCard
-                    GrowthChartsView(entities: chartEntities, childID: selectedChildID, birthDate: growthBirthDate)
+                    GrowthChartsView(entities: chartEntities, childID: selectedChildID,
+                                     birthDate: growthDate("birth_date"), dueDate: growthDate("due_date"))
                         .id(selectedChildID)
                 }
                 .padding(.horizontal)
@@ -508,9 +509,10 @@ struct InsightsView: View {
             .compactMap { $0 }.joined(separator: ", ")
     }
 
-    private var growthBirthDate: Date? {
+    /// The selected child's `birth_date` or `due_date`. Older servers send no due date.
+    private func growthDate(_ field: String) -> Date? {
         guard let raw = children.first(where: { $0.serverID == selectedChildID })?
-            .payloadObject["birth_date"] as? String else { return nil }
+            .payloadObject[field] as? String else { return nil }
         return GrowthDate.parse(raw)
     }
 

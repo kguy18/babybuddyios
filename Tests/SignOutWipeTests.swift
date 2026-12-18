@@ -38,7 +38,7 @@ final class SignOutWipeTests: XCTestCase {
         SharedDefaults.selectedChildID = 1
         var growth = GrowthProfile()
         growth.showWHO = true
-        growth.dueDate = "2025-01-01"
+        growth.referenceSex = .girls
         GrowthProfileStore.write(growth, childID: 1)
 
         let filename = try XCTUnwrap(

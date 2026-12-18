@@ -4,40 +4,18 @@ enum GrowthReferenceSex: String, Codable, CaseIterable {
     case none, girls, boys
 }
 
-/// Optional display settings belong to one child on one device, not the API child schema.
+/// The WHO curve choices for one child on this phone. The API has no field for a child's sex, so
+/// the reference is picked here. The due date comes from the server.
 struct GrowthProfile: Codable, Equatable {
-    var sourceWeightUnit: GrowthWeightUnit = .kilograms
-    var sourceLengthUnit: GrowthLengthUnit = .centimeters
-    var displayWeightUnit: GrowthWeightUnit = .kilograms
-    var unitsConfirmed = false
-    var referenceSex: GrowthReferenceSex = .none
     var showWHO = false
-    var chronologicalAgeConfirmed = false
-    var useCorrectedAge = false
-    var dueDateDocumented = false
-    var dueDate = ""
-    var lengthMethodConfirmed = false
+    var referenceSex: GrowthReferenceSex = .none
 
-    /// Corrected age is date minus a documented expected due date. Never inferred from weight,
-    /// name, appearance, or age. Before that date there is no matching WHO reference age.
-    func referenceBirthDate(birth: Date?, calendar: Calendar = .current) -> Date? {
-        guard unitsConfirmed, showWHO, referenceSex != .none, let birth else { return nil }
-        if useCorrectedAge {
-            guard dueDateDocumented, let due = GrowthDate.parse(dueDate, calendar: calendar),
-                  due > birth else { return nil }
-            return due
-        }
-        return chronologicalAgeConfirmed ? birth : nil
-    }
-
-    func display(_ value: Double, metric: GrowthMetric) -> Double {
-        guard unitsConfirmed else { return value }
-        return metric == .weight ? displayWeightUnit.display(sourceWeightUnit.kilograms(value))
-            : sourceLengthUnit.centimeters(value)
-    }
-
-    func referenceDisplay(_ value: Double, metric: GrowthMetric) -> Double {
-        metric == .weight ? displayWeightUnit.display(value) : value
+    /// The day WHO age 0 falls on: the due date when the child came early, as the server's own
+    /// growth reports do, else the birth date. Nil while curves are off or no reference is picked.
+    func referenceBirthDate(birth: Date?, due: Date?) -> Date? {
+        guard showWHO, referenceSex != .none, let birth else { return nil }
+        if let due, due > birth { return due }
+        return birth
     }
 }
 

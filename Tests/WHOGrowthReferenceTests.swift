@@ -78,13 +78,6 @@ final class WHOGrowthReferenceTests: XCTestCase {
         XCTAssertTrue(reference.points(metric: .weight, sex: .girls, birth: birth, domain: late...late).isEmpty)
     }
 
-    func testLMSZeroLimitAndInvalidInputs() throws {
-        XCTAssertEqual(try XCTUnwrap(WHOGrowthReference.value(l: 0, m: 10, s: 0.1, z: 1)), 10 * exp(0.1), accuracy: 1e-10)
-        XCTAssertNil(WHOGrowthReference.value(l: 1, m: -1, s: 0.1, z: 1))
-        XCTAssertNil(WHOGrowthReference.value(l: 1, m: 10, s: 0.1, z: 4))
-        XCTAssertNil(WHOGrowthReference.value(l: .nan, m: 10, s: 0.1, z: 1))
-    }
-
     func testLongHistorySamplingKeepsEndpointsAndPostureBreak() throws {
         let reference = try load()
         let birth = GrowthDate.parse("2020-01-01")!

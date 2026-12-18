@@ -2,70 +2,61 @@ import SwiftUI
 
 struct GrowthSettingsView: View {
     @Binding var profile: GrowthProfile
-    let birthDate: Date?
+    @AppStorage(GrowthWeightUnit.key) private var weightUnit: GrowthWeightUnit = .kilograms
+    @AppStorage(GrowthLengthUnit.key) private var lengthUnit: GrowthLengthUnit = .centimeters
 
     var body: some View {
-        Form {
-            Section {
-                Picker(growthText("Stored weight unit"), selection: $profile.sourceWeightUnit) {
-                    ForEach(GrowthWeightUnit.allCases, id: \.self) { Text($0.symbol).tag($0) }
+        ScrollView {
+            settingsPane {
+                settingsSection(String(localized: "Units")) {
+                    settingsCard {
+                        SettingsRow(symbol: "scalemass", tint: BBColor.brand, title: String(localized: "Weight unit")) {
+                            Menu {
+                                Picker("Weight unit", selection: $weightUnit) {
+                                    ForEach(GrowthWeightUnit.allCases, id: \.self) { Text($0.symbol).tag($0) }
+                                }
+                            } label: { settingsMenuValue(weightUnit.symbol) }
+                        }
+                        settingsRowDivider
+                        SettingsRow(symbol: "ruler", tint: BBColor.brand, title: String(localized: "Length unit")) {
+                            Menu {
+                                Picker("Length unit", selection: $lengthUnit) {
+                                    ForEach(GrowthLengthUnit.allCases, id: \.self) { Text($0.symbol).tag($0) }
+                                }
+                            } label: { settingsMenuValue(lengthUnit.symbol) }
+                        }
+                    }
+                    settingsFootnote("Baby Buddy saves measurements without a unit. Pick the ones you log in. Your records are not converted.")
                 }
-                .onChange(of: profile.sourceWeightUnit) { _, _ in profile.unitsConfirmed = false }
-                Picker(growthText("Stored length unit"), selection: $profile.sourceLengthUnit) {
-                    ForEach(GrowthLengthUnit.allCases, id: \.self) { Text($0.symbol).tag($0) }
+                settingsSection(String(localized: "WHO percentiles")) {
+                    settingsCard {
+                        SettingsRow(symbol: "chart.line.uptrend.xyaxis", tint: BBColor.brand,
+                                    title: String(localized: "Show WHO curves")) {
+                            Toggle("Show WHO curves", isOn: $profile.showWHO)
+                                .labelsHidden()
+                                .tint(BBColor.primary)
+                        }
+                        if profile.showWHO {
+                            settingsRowDivider
+                            SettingsRow(symbol: "person", tint: BBColor.brand, title: String(localized: "Growth standard")) {
+                                Menu {
+                                    Picker("Growth standard", selection: $profile.referenceSex) {
+                                        ForEach(GrowthReferenceSex.allCases, id: \.self) { Text($0.label).tag($0) }
+                                    }
+                                } label: { settingsMenuValue(profile.referenceSex.label) }
+                            }
+                        }
+                    }
+                    settingsFootnote("Adds the 3rd, 15th, 50th, 85th and 97th percentiles of the WHO Child Growth Standards, from birth to 5 years. When the child has a due date after their birth date, ages count from the due date. For reference only, not a diagnosis.")
+                    Link("WHO Child Growth Standards",
+                         destination: URL(string: "https://www.who.int/tools/child-growth-standards/standards")!)
+                        .font(.footnote)
+                        .padding(.horizontal, 4)
                 }
-                .onChange(of: profile.sourceLengthUnit) { _, _ in profile.unitsConfirmed = false }
-                Toggle(growthText("I have checked the stored units"), isOn: $profile.unitsConfirmed)
-                    .accessibilityIdentifier("growth-units-confirmed")
-                Picker(growthText("Show weight in"), selection: $profile.displayWeightUnit) {
-                    Text("kg").tag(GrowthWeightUnit.kilograms)
-                    Text("g").tag(GrowthWeightUnit.grams)
-                }
-            } header: {
-                Text(growthText("Units"))
-            } footer: {
-                Text(growthText("Choose the units used for existing records on your server. Only the display changes; saved values stay the same."))
-            }
-
-            Section {
-                Toggle(growthText("Show WHO reference curves"), isOn: $profile.showWHO)
-                    .accessibilityIdentifier("growth-who-enabled")
-                Picker(growthText("WHO reference"), selection: $profile.referenceSex) {
-                    Text(growthText("Choose a reference")).tag(GrowthReferenceSex.none)
-                    Text(growthText("Girls")).tag(GrowthReferenceSex.girls)
-                    Text(growthText("Boys")).tag(GrowthReferenceSex.boys)
-                }
-                Toggle(growthText("Use chronological age"), isOn: $profile.chronologicalAgeConfirmed)
-                    .disabled(profile.useCorrectedAge)
-                Toggle(growthText("Use a documented due date for corrected age"), isOn: $profile.useCorrectedAge)
-                if profile.useCorrectedAge {
-                    DatePicker(growthText("Expected due date"), selection: dueDate,
-                               in: (birthDate ?? .now)...Date.distantFuture, displayedComponents: .date)
-                    Toggle(growthText("This due date comes from a medical record"), isOn: $profile.dueDateDocumented)
-                }
-                Toggle(growthText("Length measurement method confirmed"), isOn: $profile.lengthMethodConfirmed)
-            } header: {
-                Text(growthText("Optional WHO comparison"))
-            } footer: {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(growthText("The API does not provide reference sex or gestational age. Choose the appropriate reference and age basis with your care team. Nothing is inferred."))
-                    Text(growthText("WHO length references use recumbent length through day 730 and standing height from day 731. Enable length references only when recorded measurements follow that method."))
-                    Text(growthText("Corrected age uses the documented due date instead of birth date. Curves stay hidden before that date or when required information is missing."))
-                }
-            }
-
-            Section {
-                Link(growthText("WHO Child Growth Standards"),
-                     destination: URL(string: "https://www.who.int/tools/child-growth-standards/standards")!)
-                Text(growthText("Reference curves describe a population. They do not diagnose a condition or replace an individual assessment."))
             }
         }
-        .navigationTitle(growthText("Growth settings"))
+        .background(BBColor.surface)
+        .navigationTitle("Growth settings")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var dueDate: Binding<Date> {
-        Binding(get: { GrowthDate.parse(profile.dueDate) ?? birthDate ?? .now },
-                set: { profile.dueDate = GrowthDate.string($0) })
     }
 }
