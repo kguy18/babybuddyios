@@ -19,7 +19,6 @@ final class GrowthSeriesTests: XCTestCase {
         let result = GrowthSeries(calendar: calendar).samples(input, childID: 1, metric: .weight,
                                                             period: .all, now: date("2026-10-27"))
         XCTAssertEqual(result.map(\.value), [4.5, 5.1, 5.4])
-        XCTAssertEqual(result.count, 3) // No fake zero-filled or averaged days.
     }
 
     func testChildKindWindowAndDeletionAreRespected() {

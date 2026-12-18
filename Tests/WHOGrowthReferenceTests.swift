@@ -3,11 +3,7 @@ import XCTest
 
 final class WHOGrowthReferenceTests: XCTestCase {
     private func load() throws -> WHOGrowthReference {
-        #if SWIFT_PACKAGE
-        return try XCTUnwrap(WHOGrowthReference.load(bundle: .module))
-        #else
-        return try XCTUnwrap(WHOGrowthReference.load())
-        #endif
+        try XCTUnwrap(WHOGrowthReference.load())
     }
 
     func testEveryPublishedDailyCentileAgainstLMS() throws {
@@ -21,7 +17,7 @@ final class WHOGrowthReferenceTests: XCTestCase {
             XCTAssertEqual(table.rows.count, 1857)
             for row in table.rows {
                 for (index, quantile) in z.enumerated() {
-                    let value = try XCTUnwrap(WHOGrowthReference.value(l: row[1], m: row[2], s: row[3], z: quantile))
+                    let value = try XCTUnwrap(lms(l: row[1], m: row[2], s: row[3], z: quantile))
                     XCTAssertEqual(value, row[index + 4], accuracy: 0.001,
                                    "\(table.metric) \(table.sex) day \(row[0]) P\(WHOGrowthReference.percentiles[index])")
                     count += 1
@@ -90,5 +86,15 @@ final class WHOGrowthReferenceTests: XCTestCase {
         for point in median {
             XCTAssertEqual(point.value, reference.row(metric: .height, sex: .girls, day: point.day)?[6])
         }
+    }
+
+    /// WHO's LMS formula, to check the published centiles against their coefficients.
+    private func lms(l: Double, m: Double, s: Double, z: Double) -> Double? {
+        guard [l, m, s, z].allSatisfy(\.isFinite), m > 0, s > 0, abs(z) <= 3 else { return nil }
+        if abs(l) < 1e-10 { return m * exp(s * z) }
+        let base = 1 + l * s * z
+        guard base > 0 else { return nil }
+        let result = m * pow(base, 1 / l)
+        return result.isFinite ? result : nil
     }
 }

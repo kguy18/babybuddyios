@@ -75,15 +75,4 @@ struct WHOGrowthReference: Decodable, Sendable {
         }
         return points
     }
-
-    /// Used to independently verify the published centiles against their LMS coefficients.
-    /// Only central centiles are needed; no tail extrapolation or individual classification.
-    static func value(l: Double, m: Double, s: Double, z: Double) -> Double? {
-        guard [l, m, s, z].allSatisfy(\.isFinite), m > 0, s > 0, abs(z) <= 3 else { return nil }
-        if abs(l) < 1e-10 { return m * exp(s * z) }
-        let base = 1 + l * s * z
-        guard base > 0 else { return nil }
-        let result = m * pow(base, 1 / l)
-        return result.isFinite ? result : nil
-    }
 }
