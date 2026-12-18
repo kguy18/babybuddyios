@@ -18,7 +18,8 @@
 //                                    group, submit it for Beta App Review once
 //   status <version> [--json]        the App Store version's state and attached build
 //   version <version>                find or create the iOS App Store version (manual release)
-//   whats-new <version>              set its en-US What's New from the notes file (1.0 has none)
+//   whats-new <version>              set What's New in every language the version has, all from the
+//                                    notes file's English text (1.0 has none)
 //   attach <version> [build]         attach a build; default the newest processed one of the version
 //   submit <version>                 submit the version for App Review
 //   review-attachment <version> <file>    upload a file to App Review Information's attachments,
@@ -434,13 +435,13 @@ async function requireVersion(marketing) {
   return found
 }
 
-/// The en-US localization of the App Store version, which holds What's New.
-async function enLocalization(marketing) {
+/// Every language of the App Store version. Each holds its own What's New, and Apple refuses to
+/// submit an update while any of them is empty.
+async function localizations(marketing) {
   const { id } = await requireVersion(marketing)
   const { data } = await asc(`/v1/appStoreVersions/${id}/appStoreVersionLocalizations?limit=200`)
-  const en = data.find((l) => l.attributes.locale === 'en-US')
-  if (!en) throw new Error(`${marketing} has no en-US localization in App Store Connect`)
-  return en
+  if (!data.some((l) => l.attributes.locale === 'en-US')) throw new Error(`${marketing} has no en-US localization in App Store Connect`)
+  return data
 }
 
 /// Apple's 403 and 409 on an edit to the version, said so a person knows what to do.
@@ -603,16 +604,18 @@ export const commands = {
   async 'whats-new'(marketing) {
     if (isFirstVersion(marketing)) return console.log(`${marketing}: the first version has no What's New in App Store Connect. Nothing was sent.`)
     const whatsNew = appStoreNotes(readNotes(), marketing, notesOptions())
-    const en = await enLocalization(marketing)
-    try {
-      await asc(`/v1/appStoreVersionLocalizations/${en.id}`, {
-        method: 'PATCH',
-        body: { data: { type: 'appStoreVersionLocalizations', id: en.id, attributes: { whatsNew } } },
-      })
-    } catch (error) {
-      throw refusal(error, marketing, "What's New")
+    // shortcut: every language gets the English notes; add translated blocks to the notes file if a language should get its own.
+    for (const { id, attributes: { locale } } of await localizations(marketing)) {
+      try {
+        await asc(`/v1/appStoreVersionLocalizations/${id}`, {
+          method: 'PATCH',
+          body: { data: { type: 'appStoreVersionLocalizations', id, attributes: { whatsNew } } },
+        })
+      } catch (error) {
+        throw refusal(error, marketing, `${locale} What's New`)
+      }
+      console.log(`${marketing}: ${locale} What's New updated, ${[...whatsNew].length} characters`)
     }
-    console.log(`${marketing}: What's New updated, ${[...whatsNew].length} characters`)
   },
 
   async attach(marketing, build) {
