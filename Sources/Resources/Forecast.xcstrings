@@ -21,6 +21,30 @@
             "state": "translated",
             "value": "%1$@ por volta de %2$@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ hacia %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ vers %2$@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ rond %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 前后 %2$@"
+          }
         }
       }
     },
@@ -43,6 +67,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estimativas de atividades"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimaciones de actividades"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimations d’activité"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schattingen voor activiteiten"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "活动预估"
           }
         }
       }
@@ -67,6 +115,30 @@
             "state": "translated",
             "value": "Uma atividade está em andamento ou aguardando registro."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay una actividad en curso o pendiente de registrar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une activité est en cours ou en attente d’enregistrement."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er loopt een activiteit of er wacht er een om geregistreerd te worden."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有活动正在进行，或等待记录。"
+          }
         }
       }
     },
@@ -89,6 +161,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Com base nas rotinas registradas, não nas necessidades atuais do seu bebê. Siga os sinais do seu bebê e o seu plano de cuidados; não espere uma estimativa para alimentar ou verificar a fralda."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se basan en las rutinas registradas, no en lo que tu bebé necesita ahora. Sigue las señales de tu bebé y tu plan de cuidados; no esperes a una estimación para dar de comer o revisar el pañal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basées sur les routines enregistrées, pas sur les besoins actuels de votre bébé. Suivez les signes de votre bébé et votre plan de soins ; n’attendez pas une estimation pour nourrir votre bébé ou vérifier sa couche."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebaseerd op geregistreerde routines, niet op wat je baby nu nodig heeft. Volg de signalen van je baby en je zorgplan; wacht niet op een schatting om te voeden of een luier te controleren."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预估基于已记录的作息，并不代表宝宝当下的需求。请留意宝宝的信号，并遵循你们的护理计划；喂奶或查看尿布时不必等预估。"
           }
         }
       }
@@ -113,6 +209,30 @@
             "state": "translated",
             "value": "Verifique registros incompletos ou conflitos de sincronização."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisa los registros incompletos o los conflictos de sincronización."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifiez les entrées incomplètes ou les conflits de synchronisation."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controleer onvolledige registraties of synchronisatieconflicten."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查未完成的记录或同步冲突。"
+          }
         }
       }
     },
@@ -135,6 +255,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dias"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Días"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jours"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天数"
           }
         }
       }
@@ -159,6 +303,30 @@
             "state": "translated",
             "value": "Fralda"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pañal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couche"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luier"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尿布"
+          }
         }
       }
     },
@@ -181,6 +349,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Padrão de registro de fraldas"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patrón de registro de pañales"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rythme des changes"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patroon van luierregistraties"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尿布记录规律"
           }
         }
       }
@@ -205,6 +397,30 @@
             "state": "translated",
             "value": "Os intervalos exibidos resumem registros anteriores. Não são uma rotina prescrita, uma probabilidade nem uma previsão validada para uso médico."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las ventanas mostradas resumen registros pasados. No son un horario prescrito, una probabilidad ni una predicción validada para uso médico."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les fenêtres affichées résument des entrées passées. Ce n’est ni un horaire prescrit, ni une probabilité, ni une prédiction validée pour un usage médical."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De getoonde vensters vatten eerdere registraties samen. Het is geen voorgeschreven schema, geen kans en geen voorspelling die voor medisch gebruik is gevalideerd."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示的时间段只是对过往记录的汇总，不是规定的日程、概率，也不是经医学验证的预测。"
+          }
         }
       }
     },
@@ -227,6 +443,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estimativa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimation"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schatting"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预估"
           }
         }
       }
@@ -251,6 +491,30 @@
             "state": "translated",
             "value": "Janela estimada"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventana estimada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fenêtre estimée"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschat tijdvenster"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预估时间段"
+          }
         }
       }
     },
@@ -273,6 +537,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mamada"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repas"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeding"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喂养"
           }
         }
       }
@@ -297,6 +585,30 @@
             "state": "translated",
             "value": "Os intervalos de alimentação vão do início ao início. Os intervalos de soneca vão do fim de um sono ao início de uma soneca registrada. As estimativas de despertar usam durações de sono anteriores quando um cronômetro de sono está ativo."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los intervalos entre tomas van de inicio a inicio. Los intervalos entre siestas van del final de un sueño al inicio de una siesta registrada. Las estimaciones de despertar usan la duración de sueños anteriores cuando hay un cronómetro de sueño en marcha."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les intervalles entre repas vont du début d’un repas au début du suivant. Les intervalles de sieste vont de la fin d’un sommeil au début d’une sieste enregistrée. Les estimations de réveil s’appuient sur les durées de sommeil précédentes lorsqu’un chronomètre de sommeil est en cours."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voedingsintervallen lopen van start tot start. Dutjesintervallen lopen van het einde van de ene slaap tot het begin van een geregistreerd dutje. Schattingen voor wakker worden gebruiken eerdere slaapduur als er een slaaptimer loopt."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喂养间隔按开始到开始计算。小睡间隔按上一次睡眠结束到下一次已记录小睡开始计算。睡眠计时器运行时，预计醒来时间会参考以往的睡眠时长。"
+          }
         }
       }
     },
@@ -319,6 +631,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Como funciona"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo funciona"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment ça marche"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoe het werkt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计算方式"
           }
         }
       }
@@ -343,6 +679,30 @@
             "state": "translated",
             "value": "São necessários mais registros semelhantes em pelo menos três dias."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacen falta más registros similares en al menos tres días."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il faut davantage d’entrées similaires sur au moins trois jours."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er zijn meer vergelijkbare registraties over minstens drie dagen nodig."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要至少三天内有更多相似的记录。"
+          }
         }
       }
     },
@@ -365,6 +725,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Soneca"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siesta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sieste"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dutje"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小睡"
           }
         }
       }
@@ -389,6 +773,30 @@
             "state": "translated",
             "value": "soneca por volta de %@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "siesta hacia %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sieste vers %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dutje rond %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小睡约在 %@"
+          }
         }
       }
     },
@@ -411,6 +819,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Próxima"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivant"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volgende"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一次"
           }
         }
       }
@@ -435,6 +867,30 @@
             "state": "translated",
             "value": "próxima por volta de %@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "siguiente hacia %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "suivant vers %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "volgende rond %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一次约在 %@"
+          }
         }
       }
     },
@@ -457,6 +913,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Próxima mamada"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próxima toma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prochain repas"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volgende voeding"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次喂养"
           }
         }
       }
@@ -481,6 +961,30 @@
             "state": "translated",
             "value": "Próxima soneca"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próxima siesta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prochaine sieste"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volgend dutje"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次小睡"
+          }
         }
       }
     },
@@ -503,6 +1007,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nos blocos de Hoje"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En los mosaicos de Hoy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur les tuiles Aujourd’hui"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op de tegels voor Vandaag"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“今天”磁贴上"
           }
         }
       }
@@ -527,6 +1055,30 @@
             "state": "translated",
             "value": "Estimativas opcionais no Início e no widget médio de status. Usam apenas os registros em cache da criança selecionada, sem nenhuma solicitação de rede."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimaciones opcionales en Inicio y en el widget de estado mediano. Usan solo los registros en caché del niño seleccionado, sin conexión a la red."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimations facultatives sur Accueil et dans le widget d’état moyen. Elles utilisent uniquement les données en cache de l’enfant sélectionné, sans requête réseau."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optionele schattingen op Home en de middelgrote statuswidget. Ze gebruiken alleen de opgeslagen registraties van het gekozen kind, zonder netwerkverzoek."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首页和中号状态小组件上的可选预估。仅使用所选孩子已缓存的记录，不会发起网络请求。"
+          }
         }
       }
     },
@@ -549,6 +1101,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Possível despertar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posible despertar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réveil probable"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mogelijk wakker worden"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可能醒来"
           }
         }
       }
@@ -573,6 +1149,30 @@
             "state": "translated",
             "value": "Os intervalos recentes variam demais para uma estimativa útil."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los intervalos recientes varían demasiado para una estimación útil."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les intervalles récents varient trop pour donner une estimation utile."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De recente intervallen lopen te sterk uiteen voor een bruikbare schatting."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近期间隔变化太大，无法给出有用的预估。"
+          }
         }
       }
     },
@@ -595,6 +1195,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Atualize seus registros antes de usar as estimativas."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiza tus registros antes de usar las estimaciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualisez vos données avant d’utiliser les estimations."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ververs je registraties voordat je schattingen gebruikt."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用预估前，请先刷新记录。"
           }
         }
       }
@@ -619,6 +1243,30 @@
             "state": "translated",
             "value": "Mostrar estimativas de atividades"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar estimaciones de actividades"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les estimations d’activité"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schattingen voor activiteiten tonen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示活动预估"
+          }
         }
       }
     },
@@ -641,6 +1289,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Intervalos semelhantes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervalos similares"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervalles similaires"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergelijkbare intervallen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相似间隔"
           }
         }
       }
@@ -665,6 +1337,30 @@
             "state": "translated",
             "value": "Widget de status"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget de estado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget d’état"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statuswidget"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状态小组件"
+          }
         }
       }
     },
@@ -687,6 +1383,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "A janela habitual já passou. Não há estimativa atual."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ventana habitual ya pasó. No hay una estimación actual."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La fenêtre habituelle est passée. Il n’y a pas d’estimation en cours."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het gebruikelijke tijdvenster is voorbij. Er is nu geen schatting."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常规时间段已过，目前没有预估。"
           }
         }
       }
@@ -711,6 +1431,30 @@
             "state": "translated",
             "value": "Os blocos mostram um horário cada. O que vem a seguir abre no Início com as janelas completas e como cada uma foi calculada."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los mosaicos muestran una hora cada uno. Lo que sigue se abre desde Inicio con las ventanas completas y cómo se calculó cada una."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque tuile n’affiche qu’une heure. « À suivre » s’ouvre depuis Accueil avec les fenêtres complètes et la façon dont chacune a été calculée."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op elke tegel staat één tijdstip. Onder 'Wat komt er straks?' op Home zie je de volledige tijdvensters en hoe elk is berekend."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁贴只显示一个时间。在首页打开“接下来”，可查看完整时间段和计算方式。"
+          }
         }
       }
     },
@@ -733,6 +1477,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usa os últimos 14 dias e até dez intervalos semelhantes perto do mesmo horário. São necessários pelo menos quatro intervalos em três dias. Dados escassos, irregulares, incompletos ou desatualizados não geram estimativa."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa los últimos 14 días y hasta diez intervalos similares a la misma hora del día. Hacen falta al menos cuatro intervalos en tres días. Con datos escasos, irregulares, incompletos o desactualizados no se genera una estimación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilise les 14 derniers jours et jusqu’à dix intervalles similaires à la même heure de la journée. Il faut au moins quatre intervalles sur trois jours. Des données rares, irrégulières, incomplètes ou périmées ne donnent aucune estimation."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebruikt de laatste 14 dagen en maximaal tien vergelijkbare intervallen rond hetzelfde tijdstip van de dag. Er zijn minstens vier intervallen over drie dagen nodig. Weinig, onregelmatige, onvolledige of verouderde gegevens geven geen schatting."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用最近 14 天，以及同一时段附近最多十个相似间隔。至少需要三天内的四个间隔。数据稀少、不规律、不完整或过时时，不会给出预估。"
           }
         }
       }
@@ -757,6 +1525,30 @@
             "state": "translated",
             "value": "Duração habitual da soneca"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duración habitual de la siesta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durée habituelle de sieste"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebruikelijke duur van een dutje"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常见小睡时长"
+          }
         }
       }
     },
@@ -779,6 +1571,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Acorda"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Despierta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réveils"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wordt wakker"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "醒来"
           }
         }
       }
@@ -803,6 +1619,30 @@
             "state": "translated",
             "value": "acorda por volta de %@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "despierta hacia %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "réveil vers %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wordt wakker rond %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "约在 %@ 醒来"
+          }
         }
       }
     },
@@ -826,6 +1666,30 @@
             "state": "translated",
             "value": "O que vem a seguir"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que sigue"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À suivre"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat komt er straks?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接下来"
+          }
         }
       }
     },
@@ -848,6 +1712,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seção O que vem a seguir"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sección Lo que sigue"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Section À suivre"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sectie 'Wat komt er straks?'"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“接下来”部分"
           }
         }
       }

@@ -21,6 +21,30 @@
             "state": "translated",
             "value": "O Baby Buddy usa o Face ID para manter os dados do seu bebê privados."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy usa Face ID para mantener privados los datos de tu bebé."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy utilise Face ID pour protéger les données de votre bébé."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy gebruikt Face ID om de gegevens van je baby privé te houden."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy 使用面容 ID 保护宝宝的数据隐私。"
+          }
         }
       }
     },
@@ -43,6 +67,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "O Baby Buddy usa a câmera para escanear o QR code de login da página Add a Device do seu servidor."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy usa la cámara para escanear el código QR de inicio de sesión de la página Add a Device de tu servidor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy utilise l’appareil photo pour scanner le QR code de connexion affiché sur la page « Ajouter un appareil » de votre serveur."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy gebruikt de camera om de inlog-QR-code op de pagina 'Add a Device' van je server te scannen."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy 使用相机扫描你服务器“Add a Device”页面上的登录二维码。"
           }
         }
       }
