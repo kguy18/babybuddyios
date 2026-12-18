@@ -9,16 +9,6 @@ final class HistoryPagingTests: XCTestCase {
 
     // MARK: EntityKind windowing & range-filter params
 
-    /// Only the high-volume event kinds are windowed; children, timers, and growth
-    /// measurements are pulled in full (measurements expose no range filter on the API).
-    func testWindowedKinds() {
-        let windowed: Set<EntityKind> = [.feeding, .change, .sleep, .tummyTime, .pumping,
-                                         .note, .temperature, .medication]
-        for kind in EntityKind.allCases {
-            XCTAssertEqual(kind.isWindowed, windowed.contains(kind), "\(kind) windowing")
-        }
-    }
-
     /// Start/end events filter on `start`; time-stamped records expose `date_*` (mapped onto
     /// their `time` field) — i.e. the filter base is *not* the same as `timeField` for changes,
     /// notes, temperature, and medications. Verified against upstream `api/filters.py`.

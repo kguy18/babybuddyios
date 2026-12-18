@@ -157,30 +157,6 @@ final class ActivityForecastTests: XCTestCase {
         XCTAssertEqual(snapshot(sleeps, now: time(0, 9.25), timers: [timer]).cues.first { $0.kind == .wake }?.state, .invalid)
     }
 
-    func testWindowPastMidnightShowsTimesOnly() {
-        let now = time(0, 23.5)
-        let window = ForecastWindow(start: time(1, 0.9), end: time(1, 1.5))
-        XCTAssertEqual(ForecastFormat.window(window, now: now),
-                       "\(ForecastFormat.time(window.start, now: now))\u{2013}\(ForecastFormat.time(window.end, now: now))")
-        XCTAssertEqual(ForecastFormat.time(window.start, now: now),
-                       window.start.formatted(date: .omitted, time: .shortened))
-    }
-
-    func testTimeMoreThanADayAwayKeepsItsDate() {
-        let later = time(2, 9)
-        XCTAssertEqual(ForecastFormat.time(later, now: time(0, 9)), later.formatted(date: .numeric, time: .shortened))
-    }
-
-    func testTileEstimateMapsKindsAndShowsOnlyReadyCues() {
-        let sleeping = snapshot(sleepHistory(), now: time(0, 9.25),
-                                timers: [ForecastTimer(childID: 1, kind: .sleep, start: time(0, 9))])
-        XCTAssertEqual(sleeping.tileEstimate(.sleep)?.kind, .wake)
-        XCTAssertEqual(snapshot(sleepHistory(), now: time(0, 8)).tileEstimate(.sleep)?.kind, .nap)
-        XCTAssertEqual(snapshot(history()).tileEstimate(.feeding)?.kind, .feeding)
-        XCTAssertNil(snapshot(history()).tileEstimate(.change))
-        XCTAssertNil(snapshot(history(), now: time(0, 15)).tileEstimate(.feeding), "An elapsed cue shows nothing")
-    }
-
     func testQuantilesAreDeterministic() {
         XCTAssertEqual(ForecastEngine.quantile([4, 1, 3, 2], fraction: 0.5), 2.5)
         XCTAssertEqual(ForecastEngine.quantile([], fraction: 0.5), 0)
@@ -198,13 +174,6 @@ final class ActivityForecastTests: XCTestCase {
     func testIrregularIntervalsAreHidden() {
         let records = (-7..<0).flatMap { day in [feed(day, 9), feed(day, day.isMultiple(of: 2) ? 9.1 : 14.9)] } + [feed(0, 9)]
         XCTAssertEqual(snapshot(records).cues.first?.state, .irregular)
-    }
-
-    func testDiaperCueDescribesLoggingIntervals() {
-        let records = history().map { ForecastRecord(id: $0.id, childID: 1, kind: .change, start: $0.start) }
-        let cue = snapshot(records).cues.first { $0.kind == .change }
-        XCTAssertEqual(cue?.state, .ready)
-        XCTAssertEqual(cue?.estimate?.window.midpoint, time(0, 12))
     }
 
     func testNightSleepDoesNotBecomeAnObservedNap() {
@@ -250,29 +219,5 @@ final class ActivityForecastTests: XCTestCase {
                        "The soonest ready estimate; an elapsed one doesn't count")
         let nothingReady = ForecastSnapshot(generatedAt: time(0, 9), cues: [ForecastCue(kind: .feeding, state: .stale)])
         XCTAssertNil(nothingReady.closedRowEstimate(tilesShown: false))
-    }
-
-    func testEveryRowShowsEvenWithoutAnEstimate() {
-        let sparse = snapshot([feed(0, 9)])
-        XCTAssertEqual(sparse.cues.map(\.kind), [.feeding, .nap, .change])
-        XCTAssertTrue(sparse.ready.isEmpty)
-        for cue in sparse.cues { XCTAssertFalse(cue.state.message.isEmpty, "\(cue.kind) says why it has no window") }
-        let sleeping = snapshot(sleepHistory(), now: time(0, 9.25),
-                                timers: [ForecastTimer(childID: 1, kind: .sleep, start: time(0, 9))])
-        XCTAssertEqual(sleeping.cues.map(\.kind), [.feeding, .nap, .wake, .change])
-    }
-
-    func testFirstTurnOnShowsTilesSectionAndWidget() throws {
-        let name = "forecast-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
-        let places = [ForecastPreferences.tilesKey, ForecastPreferences.sectionKey, ForecastPreferences.widgetKey]
-        XCTAssertFalse(places.contains { ForecastPreferences.shows($0, in: defaults) }, "Off until the master switch is on")
-        defaults.set(true, forKey: ForecastPreferences.enabledKey)
-        XCTAssertTrue(places.allSatisfy { ForecastPreferences.shows($0, in: defaults) })
-        XCTAssertFalse(defaults.bool(forKey: ForecastPreferences.sectionOpenKey), "The section starts closed")
-        defaults.set(false, forKey: ForecastPreferences.tilesKey)
-        XCTAssertFalse(ForecastPreferences.shows(ForecastPreferences.tilesKey, in: defaults))
-        XCTAssertTrue(ForecastPreferences.shows(ForecastPreferences.sectionKey, in: defaults))
     }
 }

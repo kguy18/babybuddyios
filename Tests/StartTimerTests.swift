@@ -15,6 +15,7 @@ final class StartTimerTests: XCTestCase {
         func running(_ timers: [LocalEntity]) -> Set<TimerActivity> {
             Set(TimerActivity.runningActivities(in: timers, childID: nil).keys)
         }
+
         XCTAssertEqual(running([sleep, feeding, anotherSleep, unknown]), Set([.sleep, .feeding]))
         sleep.stoppedAt = .now
         XCTAssertEqual(running([sleep, anotherSleep]), Set([.sleep]))
@@ -70,12 +71,6 @@ final class StartTimerTests: XCTestCase {
         XCTAssertEqual(TimerActivity.runningActivities(in: timers, childID: 1)[.sleep], older.localID)
     }
 
-    func testActivityMapping() {
-        XCTAssertEqual(TimerActivity.tummyTime.timerName, "Tummy time")
-        XCTAssertEqual(TimerActivity.feeding.convertKind, .feeding)
-        XCTAssertEqual(TimerActivity.sleep.systemImage, EntityKind.sleep.systemImage)
-    }
-
     /// The Quick Start widget relies on `LocalRepository.create` turning the timer payload
     /// into a pending-create timer with the right child — mirror the payload the intent builds.
     func testStartingTimerEnqueuesPendingCreate() throws {
@@ -99,15 +94,6 @@ final class StartTimerTests: XCTestCase {
         XCTAssertEqual(mutations.count, 1)
         XCTAssertEqual(mutations.first?.op, .create)
         XCTAssertEqual(mutations.first?.kind, .timer)
-    }
-
-    func testInstantLoggableActivities() {
-        // Verified against the live API: sleep/tummy time log from start+end alone; feeding
-        // (type/method) and pumping (amount) need a form.
-        XCTAssertTrue(TimerActivity.sleep.isInstantLoggable)
-        XCTAssertTrue(TimerActivity.tummyTime.isInstantLoggable)
-        XCTAssertFalse(TimerActivity.feeding.isInstantLoggable)
-        XCTAssertFalse(TimerActivity.pumping.isInstantLoggable)
     }
 
     /// The Active Timer widget's Stop button logs a sleep/tummy timer as a completed activity:

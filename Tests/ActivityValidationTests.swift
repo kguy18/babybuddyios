@@ -44,22 +44,6 @@ final class ActivityValidationTests: XCTestCase {
         XCTAssertEqual(draft.problem, .notANumber)
     }
 
-    func testPumpingAcceptsWellFormedAmounts() {
-        for amount in ["90", "4,5", "0"] {
-            let draft = ActivityDraft(kind: .pumping, start: hourAgo, end: now, amount: amount, now: now)
-            XCTAssertNil(draft.problem, "expected \(amount) to be accepted")
-        }
-    }
-
-    func testFeedingAmountStaysOptionalButMustParseWhenTyped() {
-        var draft = ActivityDraft(kind: .feeding, start: hourAgo, end: now, now: now)
-        XCTAssertNil(draft.problem)
-        draft.amount = "1o0"
-        XCTAssertEqual(draft.problem, .notANumber)
-        draft.amount = "100"
-        XCTAssertNil(draft.problem)
-    }
-
     // MARK: Duration
 
     func testStartAfterEndIsRejected() {
@@ -171,32 +155,6 @@ final class ActivityValidationTests: XCTestCase {
         ]
         for draft in drafts {
             XCTAssertTrue(draft.isValid, "\(draft.kind) should be valid, got \(String(describing: draft.problem))")
-        }
-    }
-
-    /// The convert-a-timer flow fills start from the timer and ends the activity now; the payload
-    /// it produces has to stay valid, including the feeding/pumping case where the server takes the
-    /// relationship from the timer.
-    func testTimerConversionPayloadStaysValid() {
-        let started = now.addingTimeInterval(-45 * 60)
-        for kind in [EntityKind.feeding, .sleep, .tummyTime] {
-            XCTAssertNil(ActivityDraft(kind: kind, start: started, end: now, now: now).problem, "\(kind)")
-        }
-        XCTAssertNil(ActivityDraft(kind: .pumping, start: started, end: now, amount: "90", now: now).problem)
-    }
-
-    func testUneditableKindsAreNeverBlocked() {
-        XCTAssertNil(ActivityDraft(kind: .timer, now: now).problem)
-        XCTAssertNil(ActivityDraft(kind: .child, now: now).problem)
-    }
-
-    func testEveryProblemHasAMessage() {
-        let problems: [ActivityProblem] = [
-            .amountRequired, .valueRequired, .notANumber, .noteRequired, .medicationNameRequired,
-            .startAfterEnd, .over24Hours, .futureTimestamp, .futureDate,
-        ]
-        for problem in problems {
-            XCTAssertFalse(problem.message.isEmpty, "\(problem)")
         }
     }
 

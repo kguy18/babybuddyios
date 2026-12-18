@@ -41,25 +41,30 @@ enum APIDate {
         return f
     }()
 
-    private static let isoFractional: ISO8601DateFormatter = {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f
-    }()
-
-    /// `YYYY-MM-DD` (birth_date and measurement dates can be date-only).
+    /// `YYYY-MM-DD` (birth_date and measurement dates can be date-only). A calendar day on the
+    /// phone's clock, not UTC: in UTC a weight logged after 7 PM on the US East Coast went up as
+    /// tomorrow, and one read back showed at 7 PM the day before (#326).
     static let dateOnly: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(secondsFromGMT: 0)
+        f.timeZone = .autoupdatingCurrent
         f.dateFormat = "yyyy-MM-dd"
         return f
     }()
 
+    /// Thread-safe value-type styles for concurrent parsing in `TaskGroup` pulls.
+    private static let isoStyle = Date.ISO8601FormatStyle()
+    private static let isoFractionalStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+
+    /// `wholeMatch`, not `parse`: `parse` stops after a date prefix, so a note reading
+    /// "2026-12-13: slept well" would parse as a date and compare equal to any other note
+    /// with that prefix in `LocalStore.payloadsEquivalent`.
     static func parse(_ raw: String) -> Date? {
-        if let d = isoFractional.date(from: raw) { return d }
-        if let d = isoDateTime.date(from: raw) { return d }
-        if let d = dateOnly.date(from: raw) { return d }
+        if let m = raw.wholeMatch(of: isoFractionalStyle) { return m.output }
+        if let m = raw.wholeMatch(of: isoStyle) { return m.output }
+        let dateOnlyStyle = Date.ISO8601FormatStyle(timeZone: dateOnly.timeZone ?? .autoupdatingCurrent)
+            .year().month().day()
+        if let m = raw.wholeMatch(of: dateOnlyStyle) { return m.output }
         return nil
     }
 }

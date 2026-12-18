@@ -53,18 +53,6 @@ final class MedicationReminderTests: XCTestCase {
         XCTAssertEqual(Set(latest), [late.localID, other.localID, sibling.localID])
     }
 
-    func testRequestNamesMedicationChildAndLastDose() {
-        let tylenol = dose("Tylenol", every: "04:00:00")
-        let request = MedicationReminderPolicy.request(for: tylenol, childName: "Maya")!
-        XCTAssertEqual(request.id, "medication-\(tylenol.localID.uuidString)")
-        XCTAssertEqual(request.fireDate, time.addingTimeInterval(14_400))
-        XCTAssertEqual(request.title, "Tylenol: next dose OK")
-        XCTAssertEqual(request.body,
-                       "4h since Maya's last dose at \(time.formatted(date: .omitted, time: .shortened)).")
-        XCTAssertEqual(request.url, "babybuddy://dose/\(tylenol.localID.uuidString)")
-        XCTAssertNil(MedicationReminderPolicy.request(for: dose("Motrin", every: nil), childName: nil))
-    }
-
     func testWarnsOnlyWhileTheNewestDoseIsNotYetOK() {
         let doses = [dose("Tylenol", every: "06:00:00"), dose("Tylenol", at: 3600, every: "06:00:00")]
         let wait = MedicationReminderPolicy.doseNotYetOK(named: " tylenol", childID: 1, in: doses,

@@ -24,6 +24,10 @@ final class ScreenshotTests: UITestCase {
         Shot(name: "08_estimates", environment: [
             "BB_SEED_FORECAST": "1", "BB_FORECAST_OPEN": "1", "BB_HOME_SCROLL": "today",
         ], waitFor: "today-feeding"),
+        // The same routine with What's next at the top, so each window and its evidence shows.
+        Shot(name: "09_whats_next", environment: [
+            "BB_SEED_FORECAST": "1", "BB_FORECAST_OPEN": "1", "BB_HOME_SCROLL": "next",
+        ], waitFor: "whats-next"),
     ]
 
     /// How many screens also go on iPhone Duo's folded display.

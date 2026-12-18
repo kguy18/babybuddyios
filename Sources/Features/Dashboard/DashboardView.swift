@@ -73,6 +73,11 @@ struct DashboardView: View {
     @State private var sickMode = SickModeStore.shared
     // Watched so Home follows Settings ▸ Sick mode; the keys and defaults are the ones SickMode reads.
     @AppStorage(TemperatureUnit.key, store: SharedDefaults.suite) private var storedUnit: TemperatureUnit?
+    // Watched so amounts on the Today tiles relabel in a volume unit picked in Settings.
+    @AppStorage(VolumeUnit.key, store: SharedDefaults.suite) private var volume: VolumeUnit = .ml
+    /// Watched so Latest re-sorts when Settings switches a feeding or sleep to its start time.
+    @AppStorage(ActivityRecency.feedingShowsStartKey, store: SharedDefaults.suite) private var feedingShowsStart = false
+    @AppStorage(ActivityRecency.sleepShowsStartKey, store: SharedDefaults.suite) private var sleepShowsStart = false
     @AppStorage(SickMode.feverLineKey, store: SharedDefaults.suite) private var feverLineCelsius = SickMode.defaultFeverLine
     @AppStorage(SickMode.suggestKey, store: SharedDefaults.suite) private var suggestsSickMode = true
     // Settings ▸ Today tiles; `nil` until changed, which is the default four (``TodayTiles``).
@@ -129,12 +134,13 @@ struct DashboardView: View {
                 sidePane
             } main: { split in
                 #if DEBUG
-                // `BB_HOME_SCROLL=today`: start with Today at the top, for the estimates screenshot.
+                // `BB_HOME_SCROLL=today|next`: start with Today or What's next at the top, for the
+                // estimates screenshots.
                 ScrollViewReader { proxy in
                     mainPane(split: split).task {
-                        guard ProcessInfo.processInfo.environment["BB_HOME_SCROLL"] == "today" else { return }
+                        guard let target = ProcessInfo.processInfo.environment["BB_HOME_SCROLL"] else { return }
                         try? await Task.sleep(for: .milliseconds(300))
-                        proxy.scrollTo("home-today", anchor: .top)
+                        proxy.scrollTo("home-\(target)", anchor: .top)
                     }
                 }
                 #else
@@ -145,7 +151,10 @@ struct DashboardView: View {
             .accessibilityIdentifier("screen-home")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: EntityKind.self) { kind in
-                DayTimelineView(kind: kind, childID: selectedChildID)
+                // Today's list, so it moves to the new day at midnight like the rest of Home.
+                SwiftUI.TimelineView(.dayChange) { timeline in
+                    DayTimelineView(kind: kind, childID: selectedChildID, day: max(timeline.date, Date.now))
+                }
             }
             .sheet(item: $addKind) { kind in
                 EntityEditorView(kind: kind, childID: selectedChildID)
@@ -291,8 +300,13 @@ struct DashboardView: View {
                     }
 
                     todayAndNext
-                    let latest = latestEvents
-                    if !latest.isEmpty { latestSection(latest) }
+                    // "3 minutes ago" and which feed or sleep is newest change with the clock, so
+                    // Latest redraws each minute, as Today does with estimates on.
+                    SwiftUI.TimelineView(.everyMinute) { timeline in
+                        let now = max(timeline.date, Date.now)
+                        let latest = latestEvents(now: now)
+                        if !latest.isEmpty { latestSection(latest, now: now) }
+                    }
                 }
             }
             .padding(.horizontal)
@@ -336,8 +350,11 @@ struct DashboardView: View {
                     .padding(.bottom, 24)
             }
         } else {
-            DayTimelineView(kind: nil, childID: selectedChildID, onEdit: { editing = $0 })
-                .undoToastFooter()
+            SwiftUI.TimelineView(.dayChange) { timeline in
+                DayTimelineView(kind: nil, childID: selectedChildID, day: max(timeline.date, Date.now),
+                                onEdit: { editing = $0 })
+            }
+            .undoToastFooter()
         }
     }
 
@@ -452,8 +469,11 @@ struct DashboardView: View {
     private var header: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(PinnedDate.now, format: .dateTime.weekday(.wide).month().day())
-                    .font(.subheadline).foregroundStyle(.secondary)
+                // Turns over at midnight; nothing else redraws Home just because the date changed.
+                SwiftUI.TimelineView(.dayChange) { _ in
+                    Text(PinnedDate.now, format: .dateTime.weekday(.wide).month().day())
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
                 Text(currentChildName).font(.title.weight(.semibold))
                 freshnessStamp
             }
@@ -462,19 +482,30 @@ struct DashboardView: View {
         }
     }
 
-    /// "Updated 4m ago" — how fresh the cache is, since every "last fed" below is only as true as
-    /// the last pull. Warning colour once it's older than the Settings threshold. Re-evaluated
-    /// each minute by `TimelineView` so the age and the colour keep up without a sync.
+    /// "Updated 4m ago" (or "Updating…" while a pull is in flight) — how fresh the cache is, since
+    /// every "last fed" below is only as true as the last pull. Warning colour once it's older than
+    /// the Settings threshold. Re-evaluated each minute by `TimelineView` so the age and the colour
+    /// keep up without a sync.
     private var freshnessStamp: some View {
         SwiftUI.TimelineView(.periodic(from: .now, by: 60)) { context in
-            let stale = SyncFreshness.isStale(
-                lastSync: sync.lastSyncDate, now: context.date,
-                thresholdMinutes: stalenessThresholdMinutes)
-            Label(SyncFreshness.label(lastSync: sync.lastSyncDate, now: context.date),
-                  systemImage: stale ? "exclamationmark.arrow.triangle.2.circlepath"
-                                     : "arrow.triangle.2.circlepath")
+            if sync.status == .syncing {
+                Label {
+                    Text("Updating…")
+                } icon: {
+                    SpinningRefreshIcon()
+                }
                 .font(.caption.weight(.medium))
-                .foregroundStyle(stale ? BBColor.warning : .secondary)
+                .foregroundStyle(.secondary)
+            } else {
+                let stale = SyncFreshness.isStale(
+                    lastSync: sync.lastSyncDate, now: context.date,
+                    thresholdMinutes: stalenessThresholdMinutes)
+                Label(SyncFreshness.label(lastSync: sync.lastSyncDate, now: context.date),
+                      systemImage: stale ? "exclamationmark.arrow.triangle.2.circlepath"
+                                         : "arrow.triangle.2.circlepath")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(stale ? BBColor.warning : .secondary)
+            }
         }
     }
 
@@ -572,6 +603,7 @@ struct DashboardView: View {
                     String(localized: "\(timerTitle(timer)) after \(EntityFormatting.spokenDuration($0.timeIntervalSince(timer.timestamp))), started \(started)")
                 } ?? String(localized: "\(timerTitle(timer)), started \(started)"))
                 if timer.stoppedAt == nil {
+                    if TimerActivity(timer: timer) == .feeding { sideButtons(timer) }
                     Button { beginStop(timer) } label: {
                         Label("Stop", systemImage: "stop.fill")
                     }
@@ -583,6 +615,40 @@ struct DashboardView: View {
                     Button("Log timer") { stoppingTimer = timer }
                         .buttonStyle(.bbPrimary)
                 }
+            }
+        }
+    }
+
+    /// Left and Right on a running feeding: the side being timed, and a tap to switch.
+    private func sideButtons(_ timer: LocalEntity) -> some View {
+        let sides = timer.feedingSides
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            ForEach(FeedingSides.Side.allCases) { side in
+                let selected = sides.current == side
+                let hint = selected ? String(localized: "Timing now")
+                    : sides.current == nil ? String(localized: "Tap to start") : String(localized: "Tap to switch")
+                Button {
+                    LocalRepository(context: context).selectSide(side, for: timer)
+                    Task { await liveActivity.reconcile() }
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(side.label).font(.headline)
+                        FeedingSideTime(sides: sides, side: side, start: timer.timestamp)
+                            .font(.title2.weight(.semibold))
+                        Text(hint)
+                            .font(.footnote.weight(selected ? .semibold : .regular))
+                            .foregroundStyle(selected ? BBColor.successAccent : .secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(FeedingSideBackground(selected: selected, cornerRadius: BBRadius.tile))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(side.label)
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
     }
@@ -624,7 +690,8 @@ struct DashboardView: View {
         let tiles = showsEstimates && estimatesOnTiles
         let section = showsEstimates && showsWhatsNext
         if tiles || section {
-            SwiftUI.TimelineView(.periodic(from: .now, by: 60)) { timeline in
+            // On the minute, not a minute after Home appeared, so the tiles turn over at midnight.
+            SwiftUI.TimelineView(.everyMinute) { timeline in
                 // A save can arrive between ticks. Its end time must not read as being in the
                 // future merely because the last scheduled date is a minute old.
                 let now = max(timeline.date, Date.now)
@@ -633,12 +700,14 @@ struct DashboardView: View {
                 VStack(spacing: 18) {
                     todaySection(now: now, forecast: tiles ? forecast : nil)
                     if section {
-                        WhatsNextSection(snapshot: forecast, tilesShown: tiles, now: now)
+                        WhatsNextSection(snapshot: forecast, tilesShown: tiles, now: now).id("home-next")
                     }
                 }
             }
         } else {
-            todaySection(now: .now, forecast: nil)
+            SwiftUI.TimelineView(.dayChange) { timeline in
+                todaySection(now: max(timeline.date, Date.now), forecast: nil)
+            }
         }
     }
 
@@ -656,9 +725,9 @@ struct DashboardView: View {
 
     private func todayGrid(_ kinds: [EntityKind], now: Date, forecast: ForecastSnapshot?) -> some View {
         // `allEntities` is newest first, so today's rows are a prefix: no need to read the rest.
-        let startOfToday = Calendar.current.startOfDay(for: .now)
+        let startOfToday = Calendar.current.startOfDay(for: now)
         let today = allEntities.prefix { $0.timestamp >= startOfToday }.filter {
-            Calendar.current.isDateInToday($0.timestamp) && $0.childID == selectedChildID
+            Calendar.current.isDate($0.timestamp, inSameDayAs: now) && $0.childID == selectedChildID
                 && $0.syncState != .pendingDelete
         }
         // Two columns at the largest sizes broke the labels a syllable per line.
@@ -667,8 +736,9 @@ struct DashboardView: View {
                 metricLink(kind) {
                     MetricTile(kind: kind, label: TodayTiles.label(kind),
                                value: TodayTiles.value(kind, today: today, unit: unit),
+                               detail: TodayTiles.detail(kind, today: today),
                                footer: forecast.flatMap { tileFooter(kind, forecast: $0, now: now) },
-                               fillsRow: forecast != nil)
+                               fillsRow: true)
                 }
                 // Latest repeats the label ("Pumping, …"), so UI tests find tiles by id.
                 .accessibilityIdentifier("today-\(kind.rawValue)")
@@ -737,12 +807,12 @@ struct DashboardView: View {
 
     // MARK: Latest
 
-    private func latestSection(_ latestEvents: [LocalEntity]) -> some View {
+    private func latestSection(_ latestEvents: [LocalEntity], now: Date) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             SectionHeader(String(localized: "Latest"))
             VStack(spacing: 9) {
                 ForEach(latestEvents) { entity in
-                    Button { router.showTimelineKind = entity.kind } label: { EventRow(entity: entity) }
+                    Button { router.showTimelineKind = entity.kind } label: { EventRow(entity: entity, now: now) }
                         .buttonStyle(.plain)
                 }
             }
@@ -809,14 +879,14 @@ struct DashboardView: View {
     private func stop(_ timer: LocalEntity) {
         guard timer.stoppedAt == nil else { return }
         LocalRepository(context: context).stopTimer(timer)
-        Task { await sync.sync() }
+        Task { await sync.push() }
         Task { await liveActivity.reconcile() } // the Live Activity ends at Stop, not at Log
     }
 
     /// Stop was a mistake: the timer runs on from its original start.
     private func resumeTimer(_ timer: LocalEntity) {
         LocalRepository(context: context).resumeTimer(timer)
-        Task { await sync.sync() }
+        Task { await sync.push() }
         Task { await liveActivity.reconcile() }
     }
 
@@ -832,7 +902,7 @@ struct DashboardView: View {
         LocalRepository(context: context).convertTimer(timer, to: kind, payload: timer.stoppedTimerPayload())
         let activity = TimerActivity(convertKind: kind)?.rawValue ?? "other"
         Analytics.timerStopped(activity: activity, source: .app)
-        Task { await sync.sync() }
+        Task { await sync.push() }
         Task { await liveActivity.reconcile() } // end the Live Activity for the stopped timer
         stoppingTimer = nil
     }
@@ -840,7 +910,7 @@ struct DashboardView: View {
     /// Discard a stopped timer without logging anything.
     private func discardTimer(_ timer: LocalEntity) {
         LocalRepository(context: context).discardStoppedTimer(timer)
-        Task { await sync.sync() }
+        Task { await sync.push() }
         Task { await liveActivity.reconcile() } // end the Live Activity for the discarded timer
     }
 
@@ -867,13 +937,14 @@ struct DashboardView: View {
 
     /// The newest record of each of `recentKinds`, newest first, from one pass over the history.
     /// Feedings and sleeps go by when they ended, so the newest start isn't always the one.
-    private var latestEvents: [LocalEntity] {
-        let now = Date.now
+    private func latestEvents(now: Date) -> [LocalEntity] {
         let byKind = Dictionary(grouping: childEntities, by: \.kind)
         return recentKinds.compactMap { kind -> LocalEntity? in
             guard let rows = byKind[kind] else { return nil }
             guard kind == .feeding || kind == .sleep else { return rows.first }
-            return rows.map { ($0, $0.activityRecency(now: now).date) }.max { $0.1 < $1.1 }?.0
+            // Rows are newest start first, and this runs every minute: only the newest few can have
+            // ended last, so don't decode the whole history's start and end each time.
+            return rows.prefix(5).map { ($0, $0.activityRecency(now: now).date) }.max { $0.1 < $1.1 }?.0
         }
             .map { ($0, $0.activityRecency(now: now).date) }
             .sorted { $0.1 > $1.1 }
@@ -1132,5 +1203,24 @@ private struct AllActivitiesSheet: View {
                 }
             }
         }
+    }
+}
+
+/// Continuously rotating refresh glyph shown in the header while a sync pull is in flight.
+/// Respects Reduce Motion by staying static when enabled.
+private struct SpinningRefreshIcon: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var spinning = false
+
+    var body: some View {
+        Image(systemName: "arrow.triangle.2.circlepath")
+            .rotationEffect(.degrees(spinning ? 360 : 0))
+            .animation(
+                reduceMotion ? nil : .linear(duration: 1).repeatForever(autoreverses: false),
+                value: spinning
+            )
+            .onAppear {
+                if !reduceMotion { spinning = true }
+            }
     }
 }

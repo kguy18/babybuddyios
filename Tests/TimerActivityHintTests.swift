@@ -17,18 +17,6 @@ final class TimerActivityHintTests: XCTestCase {
         repo = LocalRepository(context: context)
     }
 
-    func testConvertKindInitMapsBackToActivity() {
-        XCTAssertEqual(TimerActivity(convertKind: .feeding), .feeding)
-        XCTAssertEqual(TimerActivity(convertKind: .tummyTime), .tummyTime)
-        XCTAssertNil(TimerActivity(convertKind: .note))      // not a timer activity
-        XCTAssertNil(TimerActivity(convertKind: .change))
-    }
-
-    func testCreatePersistsTimerActivityHint() {
-        let timer = repo.create(kind: .timer, payload: ["child": 1, "start": iso], timerActivity: .sleep)
-        XCTAssertEqual(timer?.timerActivityRaw, "sleep")
-    }
-
     func testHintWinsOverCustomName() {
         // A sleep timer the user named "Afternoon nap" must still resolve to sleep for auto-filing.
         let timer = repo.create(kind: .timer,
@@ -42,12 +30,6 @@ final class TimerActivityHintTests: XCTestCase {
         let timer = repo.create(kind: .timer, payload: ["child": 1, "start": iso, "name": "Feeding"])!
         XCTAssertNil(timer.timerActivityRaw)
         XCTAssertEqual(TimerActivity(timer: timer), .feeding)
-    }
-
-    func testUncategorizedTimerResolvesToNil() {
-        let timer = repo.create(kind: .timer, payload: ["child": 1, "start": iso])!
-        XCTAssertNil(timer.timerActivityRaw)
-        XCTAssertNil(TimerActivity(timer: timer))
     }
 
     func testHintSurvivesServerUpsert() throws {

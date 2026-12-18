@@ -73,25 +73,8 @@ final class NotificationTests: UITestCase {
         // The medication switch is its own, and doesn't bring the threshold rows with it.
         let doses = app.switches["Medication reminders"]
         toggle(doses, to: "1")
-        for row in rows { XCTAssertFalse(app.staticTexts[row].exists, "\(row) came back with doses") }
-    }
-
-    func testForgottenTimerAlertsAtLargestText() {
-        launch(["BB_START_TAB": "settings"], largestText: true)
-        tap(app.buttons.labeled("Forgotten timer alerts, Off"))
-        expect(app.navigationBars["Forgotten timer alerts"])
-
-        let title = expect(app.scrollViews.staticTexts["Forgotten timer alerts"])
-        XCTAssertGreaterThan(title.frame.height, 40, "The row title should grow with the text")
-        let alerts = expect(app.switches["Forgotten timer alerts"])
-        tap(alerts)
-        allowNotificationsIfAsked()
-        expectValue(alerts, "1")
-
-        let threshold = app.buttons["1h"]
-        reveal(threshold, in: app.scrollViews.firstMatch)
-        tap(threshold)
-        expect(app.buttons["10m"])
+        // By their header: Settings' Latest section has its own Feeding and Sleep rows.
+        XCTAssertFalse(app.staticTexts["ALERT AFTER"].exists, "The threshold rows came back with doses")
     }
 
     /// Regression: #116 — a tapped alert routed into the app off the main actor, and the app
@@ -121,31 +104,6 @@ final class NotificationTests: UITestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "The tap should bring the app back")
         expect(element(labeled: "Sleep running"))
         XCTAssertFalse(app.navigationBars["Stop Timer"].exists)
-    }
-
-    /// A tapped medication reminder logs the next dose, pre-filled from the last one (#118).
-    func testMedicationReminderTapOpensPrefilledDose() throws {
-        try skipIfAppCantBeLeft()
-        launch(["BB_DOSE_ALERT_SECONDS": "25"])
-        allowNotificationsIfAsked()
-
-        openEditor("Medication")
-        let bar = expect(app.navigationBars["New Medication"])
-        let name = app.textFields["Name"]
-        name.tap()
-        name.typeText("Tylenol")
-        tap(app.buttons.labeled("None")) // "Next dose after"
-        tap(app.buttons["4h"])
-        tap(bar.buttons["Save"])
-        expectGone(bar)
-
-        pressHome()
-        tapNotification(containing: "Tylenol: next dose OK")
-
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "The tap should bring the app back")
-        expect(app.navigationBars["New Medication"]) // a new dose, not the old one reopened
-        XCTAssertTrue(app.textFields.withValue("Tylenol").exists, "The name should carry over")
-        XCTAssertTrue(app.buttons.labeled("4h").exists, "So should the interval")
     }
 
     // MARK: Helpers

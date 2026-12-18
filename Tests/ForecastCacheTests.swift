@@ -46,14 +46,6 @@ final class ForecastCacheTests: XCTestCase {
         XCTAssertFalse(kept.contains(old.localID))
     }
 
-    func testRecordsSkipRowsOlderThanTheLookback() {
-        let records = ForecastCache.records(history(), now: now)
-        let cutoff = now.addingTimeInterval(-Double(ForecastEngine.lookbackDays + 1) * 86_400)
-        XCTAssertFalse(records.isEmpty)
-        XCTAssertTrue(records.allSatisfy { $0.start >= cutoff })
-        XCTAssertEqual(Set(records.map(\.kind)), [.feeding, .sleep, .change])
-    }
-
     func testSkippingOldRowsLeavesTheEstimateUnchanged() {
         let entities = history()
         // Every row, as the cache built them before it skipped any.

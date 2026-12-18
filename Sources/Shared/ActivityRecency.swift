@@ -11,10 +11,20 @@ struct ActivityRecency: Equatable {
     let date: Date
     let basis: Basis
 
-    static func event(kind: String, timestamp: Date, start: Date?, end: Date?, now: Date) -> Self {
+    /// Settings choices: show a finished feeding or sleep by when it started, not when it ended.
+    /// In the App Group suite so the widgets show the same time as Home.
+    static let feedingShowsStartKey = "latestFeedingShowsStart"
+    static let sleepShowsStartKey = "latestSleepShowsStart"
+
+    static func showsStart(kind: String) -> Bool {
+        SharedDefaults.suite.bool(forKey: kind == "sleep" ? sleepShowsStartKey : feedingShowsStartKey)
+    }
+
+    static func event(kind: String, timestamp: Date, start: Date?, end: Date?, now: Date,
+                      showsStart: Bool = false) -> Self {
         guard kind == "feeding" || kind == "sleep" else { return Self(date: timestamp, basis: .event) }
         // An absent, reversed or future end must never imply a completed session.
-        if let start, let end, end >= start, end <= now {
+        if !showsStart, let start, let end, end >= start, end <= now {
             return Self(date: end, basis: kind == "feeding" ? .feedEnded : .woke)
         }
         return Self(date: timestamp, basis: kind == "feeding" ? .feedStarted : .sleepStarted)
@@ -69,11 +79,27 @@ struct ActivityRecency: Equatable {
         }
     }
 
+    /// "1h 42m ago" under a day ("1 hour, 42 minutes ago" when `spoken`, for VoiceOver).
+    /// Under a minute and from a day on, the system's relative phrase: "now", "yesterday".
+    static func age(_ date: Date, now: Date, spoken: Bool = false) -> String {
+        let seconds = now.timeIntervalSince(date)
+        guard seconds >= 60, seconds < 86_400 else {
+            let formatter = RelativeDateTimeFormatter()
+            formatter.dateTimeStyle = .named
+            return formatter.localizedString(for: date, relativeTo: now)
+        }
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.hour, .minute]
+        formatter.unitsStyle = spoken ? .full : .abbreviated
+        formatter.zeroFormattingBehavior = .dropAll
+        // Whole minutes, so 59 m 59 s never rounds up to "1h".
+        let span = formatter.string(from: (seconds / 60).rounded(.down) * 60) ?? ""
+        return String(localized: "\(span) ago")
+    }
+
     /// The whole sentence for VoiceOver, and for the inline widget while a timer runs.
     func spokenTime(now: Date = .now) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.dateTimeStyle = .named
-        let age = formatter.localizedString(for: date, relativeTo: now)
+        let age = Self.age(date, now: now, spoken: true)
         switch basis {
         case .event: return age
         case .feedEnded: return String(localized: "Feeding finished \(age)")

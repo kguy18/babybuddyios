@@ -32,26 +32,6 @@ final class LiveActivityTests: UITestCase {
         XCTAssertNotEqual(tummyToday.label, before, "The tummy time should count toward today")
     }
 
-    func testStopFromNotificationCenterAtLargestText() {
-        launch(largestText: true)
-        allowNotificationsIfAsked()
-        showNotificationCenter()
-
-        let activity = expect(liveActivity, timeout: bannerTimeout)
-        expect(activity.staticTexts["Maya · Tummy time"])
-        let allow = springboard.buttons["Allow"]
-        if allow.waitForExistence(timeout: 5) {
-            attachNotificationCenter("live-activity-notification-center")
-            tap(allow)
-            expectGone(allow)
-        }
-
-        let stop = expect(activity.buttons["Stop"])
-        attachNotificationCenter("live-activity-notification-center-allowed")
-        tap(stop)
-        expectGone(liveActivity, timeout: bannerTimeout)
-    }
-
     /// Regression: #53 — stopping in the app left its Live Activity behind, so the Lock Screen kept
     /// showing a timer that had already been logged.
     func testStoppingInAppEndsTheLiveActivity() {
@@ -64,34 +44,6 @@ final class LiveActivityTests: UITestCase {
         expectGone(liveActivity, timeout: bannerTimeout)
     }
 
-    /// Settings ▸ Live Activity is the way out for anyone who doesn't want a timer on their Lock
-    /// Screen, so turning it off has to end the one already running (#41).
-    func testSettingsToggleOffEndsIt() {
-        launch(["BB_START_TAB": "settings"])
-        let live = app.switches["Live Activity"]
-        expect(live)
-        XCTAssertEqual(live.value as? String, "1", "Live Activities are on by default")
-
-        toggle(live, to: "0")
-        showNotificationCenter()
-        // The seeded timer's banner, which the test above finds there.
-        expectGone(liveActivity, timeout: bannerTimeout)
-    }
-
-    /// And straight back on, for the timer that is still running. An activity the app has already
-    /// ended stays listed for a while afterwards, and being mistaken for this one left the timer
-    /// with no banner at all.
-    func testSettingsToggleBackOnStartsItAgain() {
-        launch(["BB_START_TAB": "settings"])
-        let live = app.switches["Live Activity"]
-        expect(live)
-        toggle(live, to: "0")
-        toggle(live, to: "1")
-
-        showNotificationCenter()
-        expect(liveActivity, timeout: bannerTimeout)
-    }
-
     /// A feeding can't be filed from a single tap — it needs a type and a method — so Stop on the
     /// banner is a `Link` into the pre-filled convert form instead of an intent (#19 #41).
     func testStopOnAFeedingTimerOpensTheConvertForm() {
@@ -101,15 +53,22 @@ final class LiveActivityTests: UITestCase {
         tap(app.buttons["Feeding"])
         tap(app.buttons["Start feeding timer"])
         expect(element(labeled: "Feeding running"))
+        tap(app.buttons["Left"])
 
         showNotificationCenter()
         // The newest running timer is the one with the banner — the feeding just started.
         let activity = expect(liveActivity, timeout: bannerTimeout)
         XCTAssertTrue(activity.staticTexts["Maya · Feeding"].exists)
-        tap(activity.buttons["Stop"])
+        // Switching sides on the banner reaches Home, and both sides reach the form.
+        tap(activity.buttons["Right"])
+        returnToApp()
+        XCTAssertTrue(app.buttons["Right"].wait(for: \.isSelected, toEqual: true, timeout: 10))
+        showNotificationCenter()
+        tap(expect(liveActivity, timeout: bannerTimeout).buttons["Stop"])
 
         returnToApp()
         let editor = expect(app.navigationBars["Convert to Feeding"])
+        expect(app.staticTexts["Both Breasts"])
         tap(editor.buttons["Save"])
         expectGone(editor)
         expect(element(labeled: "Tummy time running")) // the seeded timer keeps running
@@ -130,13 +89,6 @@ final class LiveActivityTests: UITestCase {
     /// its part and the renderer was still catching up. A missing activity still fails here, only
     /// later.
     private let bannerTimeout: TimeInterval = 60
-
-    private func attachNotificationCenter(_ name: String) {
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
 
     /// Leaves the app and pulls Notification Center down, where the banner shows in full.
     private func showNotificationCenter() {

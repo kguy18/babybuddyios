@@ -88,7 +88,13 @@ final class QuickLogTests: XCTestCase {
 
         // Editing the default in Settings changes what a one-tap feed records.
         SharedDefaults.quickFeedType = .formula
-        SharedDefaults.quickFeedMethod = .bottle
+        SharedDefaults.quickFeedMethod = .parentFed
+        payload = QuickLogAction.quickFeed.payload(childID: 7, now: .now)
+        XCTAssertEqual(payload["type"] as? String, "formula")
+        XCTAssertEqual(payload["method"] as? String, "parent fed")
+
+        // The widget also reads pairs saved before Settings filtered the available methods.
+        SharedDefaults.quickFeedMethod = .leftBreast
         payload = QuickLogAction.quickFeed.payload(childID: 7, now: .now)
         XCTAssertEqual(payload["type"] as? String, "formula")
         XCTAssertEqual(payload["method"] as? String, "bottle")

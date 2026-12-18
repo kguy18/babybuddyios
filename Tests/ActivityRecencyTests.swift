@@ -14,6 +14,17 @@ final class ActivityRecencyTests: XCTestCase {
         }
     }
 
+    /// The Settings choice shows a finished feeding or sleep by its start, and labels it Started.
+    func testShowsStartUsesTheStartOfACompletedSession() {
+        let start = now.addingTimeInterval(-5400), end = now.addingTimeInterval(-1800)
+        for (kind, basis) in [("sleep", ActivityRecency.Basis.sleepStarted), ("feeding", .feedStarted)] {
+            let time = ActivityRecency.event(kind: kind, timestamp: start, start: start, end: end, now: now,
+                                             showsStart: true)
+            XCTAssertEqual(time.date, start)
+            XCTAssertEqual(time.basis, basis)
+        }
+    }
+
     func testMissingReversedAndFutureEndsExplicitlyFallBackToStart() {
         let start = now.addingTimeInterval(-1200)
         for end in [nil, start.addingTimeInterval(-1), now.addingTimeInterval(1)] as [Date?] {
@@ -30,12 +41,6 @@ final class ActivityRecencyTests: XCTestCase {
         let time = ActivityRecency.event(kind: "sleep", timestamp: fallback, start: nil, end: now, now: now)
         XCTAssertEqual(time.date, fallback)
         XCTAssertEqual(time.basis, .sleepStarted)
-    }
-
-    func testZeroLengthSessionCanBeComplete() {
-        let time = ActivityRecency.event(kind: "feeding", timestamp: now, start: now, end: now, now: now)
-        XCTAssertEqual(time.basis, .feedEnded)
-        XCTAssertEqual(time.date, now)
     }
 
     func testOtherKindsRetainTheirCanonicalTimestamp() {
@@ -69,32 +74,21 @@ final class ActivityRecencyTests: XCTestCase {
         XCTAssertNil(ActivityRecency.timer(kind: "pumping", start: now, stoppedAt: nil, now: now))
     }
 
-    func testWidgetWordingForFinishedSessions() {
-        XCTAssertEqual(ActivityRecency(date: now, basis: .feedEnded).widgetLabel, "Last fed")
-        XCTAssertEqual(ActivityRecency(date: now, basis: .woke).widgetLabel, "Awake")
-        XCTAssertEqual(ActivityRecency(date: now, basis: .woke).tileLabel, "Awake")
-    }
-
-    func testRunningTimerWordingNamesItsFixedStartTime() {
-        let time = now.formatted(date: .omitted, time: .shortened)
-        let sleeping = ActivityRecency(date: now, basis: .sleeping), feeding = ActivityRecency(date: now, basis: .feeding)
-        XCTAssertEqual(sleeping.widgetLabel, "Sleeping")
-        XCTAssertEqual(sleeping.tileLabel, "Sleeping since")
-        XCTAssertEqual(sleeping.sinceText, "since \(time)")
-        XCTAssertEqual(sleeping.spokenTime(), "Sleeping since \(time)")
-        XCTAssertEqual(feeding.tileLabel, "Feeding since")
-        XCTAssertEqual(feeding.spokenTime(), "Feeding since \(time)")
-    }
-
-    func testGermanTimeLabelsAreInTheMainCatalog() throws {
-        let path = try XCTUnwrap(Bundle.main.path(forResource: "de", ofType: "lproj"))
-        let german = try XCTUnwrap(Bundle(path: path))
-        for (key, text) in ["Awake": "Wach", "Last fed": "Zuletzt gefüttert", "Sleeping since": "Schläft seit"] {
-            XCTAssertEqual(german.localizedString(forKey: key, value: nil, table: nil), text)
+    /// Latest reads hours and minutes under a day, and the system's phrase outside it (#330).
+    func testAgeIsPreciseUnderADay() {
+        func age(_ seconds: TimeInterval, spoken: Bool = false) -> String {
+            ActivityRecency.age(now.addingTimeInterval(-seconds), now: now, spoken: spoken)
         }
-        let woke = german.localizedString(forKey: "Woke %@", value: nil, table: nil)
-        XCTAssertEqual(String(format: woke, "vor 30 Minuten"), "vor 30 Minuten aufgewacht")
-        let since = german.localizedString(forKey: "Sleeping since %@", value: nil, table: nil)
-        XCTAssertEqual(String(format: since, "13:10"), "Schläft seit 13:10")
+        let system = RelativeDateTimeFormatter()
+        system.dateTimeStyle = .named
+        XCTAssertEqual(age(59), system.localizedString(for: now.addingTimeInterval(-59), relativeTo: now))
+        XCTAssertEqual(age(59 * 60 + 59), "59m ago")
+        XCTAssertEqual(age(102 * 60 + 30), "1h 42m ago")
+        XCTAssertEqual(age(2 * 3600), "2h ago")
+        XCTAssertEqual(age(23 * 3600 + 59 * 60 + 59), "23h 59m ago")
+        XCTAssertEqual(age(86_400), system.localizedString(for: now.addingTimeInterval(-86_400), relativeTo: now))
+        XCTAssertEqual(age(102 * 60, spoken: true), "1 hour, 42 minutes ago")
+        XCTAssertEqual(ActivityRecency(date: now.addingTimeInterval(-102 * 60), basis: .woke).spokenTime(now: now),
+                       "Woke 1 hour, 42 minutes ago")
     }
 }

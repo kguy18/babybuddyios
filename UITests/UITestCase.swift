@@ -10,6 +10,7 @@ import XCTest
 /// — relative to launch time, so assert before/after changes, never absolute times or "Today" totals.
 @MainActor
 class UITestCase: XCTestCase {
+    private static var checkedPrewarm = false
     let app = XCUIApplication()
 
     override func setUp() {
@@ -38,7 +39,8 @@ class UITestCase: XCTestCase {
     /// on a small CI runner that write blocks the main thread: in a spindump of a test that hit the
     /// time allowance, 81% of the main thread's samples were in it.
     func launch(_ environment: [String: String] = [:], demo: Bool = true,
-                language: String? = "en", locale: String = "en_US", largestText: Bool = false) {
+                language: String? = "en", locale: String = "en_US", largestText: Bool = false,
+                arguments: [String] = []) {
         var env = ["BB_UITEST": "1", "BB_FEEDBACK": "https://127.0.0.1:2", "OS_ACTIVITY_DT_MODE": "NO"]
         if demo { env["BB_DEMO"] = "1" }
         app.launchEnvironment = env.merging(environment) { $1 }
@@ -47,6 +49,7 @@ class UITestCase: XCTestCase {
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
+        app.launchArguments += arguments
         app.launch()
         // `launch()` returns while the generated launch screen — which has no text on it — is still
         // up, and the first launch of a run creates the store, wipes it and reseeds before the
@@ -57,12 +60,14 @@ class UITestCase: XCTestCase {
         // iOS prewarms app processes, and a prewarmed one starts *without* the launch environment:
         // no `BB_DEMO`, so the app comes up signed out on onboarding, as if no hook had been
         // passed. It only ever hits the first launch of a run, and only on a simulator the app has
-        // run on before, which is why an erased one never shows it. Replacing that instance costs
-        // one relaunch.
-        guard let language else { return }
+        // run on before, which is why an erased one never shows it. Check once per test process,
+        // and skip the wait when Home is already on screen.
+        guard let language, demo, !Self.checkedPrewarm else { return }
+        Self.checkedPrewarm = true
         let onboardingTitle = language.hasPrefix("de") ? "Mit deinem eigenen Server verbinden"
             : language.hasPrefix("pt") ? "Conecte ao seu servidor próprio" : "Connect to your self-hosted server"
-        if demo, app.staticTexts[onboardingTitle].waitForExistence(timeout: 3) {
+        if app.staticTexts[onboardingTitle].exists
+            || (!tab("Home").exists && app.staticTexts[onboardingTitle].waitForExistence(timeout: 3)) {
             app.terminate()
             app.launch()
             XCTAssertTrue(tab("Home").waitForExistence(timeout: 60),
@@ -87,25 +92,6 @@ class UITestCase: XCTestCase {
     /// leaving nor coming back can be done or checked there.
     func skipIfAppCantBeLeft() throws {
         try XCTSkipIf(hasRail, "iPhone Duo's simulator ignores the Home button")
-    }
-
-    /// Brings back the navigation bar of the sheet titled `title` when it has scrolled away. On
-    /// iPhone Duo (iOS 27.1) a sheet's bar scrolls off with the field the keyboard scrolled to, and
-    /// comes back once the sheet is scrolled to the top: a slow drag down, held before release so
-    /// it can't fling the sheet closed.
-    func revealSheetBar(_ title: String) {
-        let bar = expect(app.navigationBars[title])
-        guard hasRail, !bar.buttons.firstMatch.waitForExistence(timeout: 2) else { return }
-        let window = app.windows.firstMatch
-        window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.3))
-            .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.6)),
-                   withVelocity: .slow, thenHoldForDuration: 0.3)
-    }
-
-    /// A button in the toolbar of the sheet titled `title`. On iPhone Duo a sheet keeps Cancel,
-    /// Close and Save in its navigation bar but puts its other actions in a rail of its own.
-    func sheetButton(_ name: String, in title: String) -> XCUIElement {
-        hasRail ? app.toolbars.buttons[name] : app.navigationBars[title].buttons[name]
     }
 
     /// A tab's button: in the tab bar, or in iPhone Duo's rail.
@@ -195,14 +181,6 @@ class UITestCase: XCTestCase {
         XCTFail(message, file: file, line: line)
     }
 
-    /// Keeps a screenshot of the app in the result bundle, passing or not, named `name`.
-    func attachScreen(_ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
-
     /// Waits for and taps.
     func tap(_ element: XCUIElement, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
         expect(element, timeout: timeout, file: file, line: line).tap()
@@ -215,22 +193,6 @@ class UITestCase: XCTestCase {
         let current = element.value as? String ?? ""
         let existing = current == element.placeholderValue ? "" : current
         element.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count) + text)
-    }
-
-    /// Sets the editor's Start time (its first date picker) to `date`'s hour and minute. Only the
-    /// time wheels move, so `date` must fall on the picker's current day.
-    func setStartTime(_ date: Date) {
-        // Start is the first picker; its buttons are the pair, the date, then the time.
-        tap(app.datePickers.element(boundBy: 0).buttons.element(boundBy: 2))
-        let wheels = app.pickerWheels
-        expect(wheels.element(boundBy: 1))
-        let format = DateFormatter()
-        let patterns: [String] = wheels.count == 3 ? ["h", "mm", "a"] : ["HH", "mm"]
-        for (index, pattern) in patterns.enumerated() {
-            format.dateFormat = pattern
-            wheels.element(boundBy: index).adjust(toPickerWheelValue: format.string(from: date))
-        }
-        tap(app.buttons["PopoverDismissRegion"])
     }
 
     /// Scrolls a sheet until a control is visible, with a bound so a missing control fails.
@@ -261,35 +223,6 @@ class UITestCase: XCTestCase {
         XCTAssertTrue(clear(), "The control should be reachable by scrolling", file: file, line: line)
     }
 
-    /// The accessibility label can still contain the full text when SwiftUI clips its drawing.
-    /// Check the rendered height and scroll until the last line is above the pinned action.
-    func expectReadableText(_ label: String, above action: XCUIElement, minimumHeight: CGFloat,
-                            file: StaticString = #filePath, line: UInt = #line) {
-        // A predicate, not a subscript: XCUITest rejects identifiers over 128 characters.
-        let byLabel = NSPredicate(format: "label == %@", label)
-        let text = expect(app.staticTexts.matching(byLabel).firstMatch, file: file, line: line)
-        let scroll = app.scrollViews.containing(byLabel).firstMatch
-        let viewport = scroll.exists ? scroll.frame : app.windows.firstMatch.frame
-        let bottom = min(viewport.maxY, action.frame.minY)
-        XCTAssertGreaterThanOrEqual(text.frame.height, minimumHeight, file: file, line: line)
-        if scroll.exists {
-            let visibleFraction = (bottom - viewport.minY) / viewport.height
-            XCTAssertGreaterThan(visibleFraction, 0, "The copy should have room above the actions",
-                                 file: file, line: line)
-            guard visibleFraction > 0 else { return }
-            let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8 * visibleFraction))
-            let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25 * visibleFraction))
-            for _ in 0..<8 {
-                if text.frame.maxY <= bottom + 1 { break }
-                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
-            }
-        }
-        XCTAssertLessThanOrEqual(text.frame.maxY, bottom + 1,
-                                 "The last line should be visible above the action", file: file, line: line)
-        XCTAssertGreaterThan(text.frame.maxY, viewport.minY,
-                             "The message should be visible in the scroll view", file: file, line: line)
-    }
-
     /// Home ▸ "+" ▸ More… ▸ `kind`. Not the quick-add rows: those log in one tap once #78 lands.
     func openEditor(_ kind: String) {
         tap(app.buttons["Add"])
@@ -303,21 +236,6 @@ class UITestCase: XCTestCase {
             reveal(tile, in: app.scrollViews["screen-add-activity"])
         }
         tap(tile)
-    }
-
-    /// Fails unless Home's "+" is in the rail on the open display, beside the tabs, and not over
-    /// the pane right of the fold, where at the largest text it covered a row's time and a running
-    /// timer's Stop button. With `BB_FOLD` on an ordinary iPhone there is no rail, and the "+" sits
-    /// in the navigation bar instead.
-    func expectAddButtonInRail(_ label: String = "Add", file: StaticString = #filePath, line: UInt = #line) {
-        let add = expect((hasRail ? app.toolbars : app.navigationBars).buttons[label], file: file, line: line)
-        XCTAssertEqual(app.buttons.matching(identifier: label).count, 1,
-                       "Only the rail should have a +", file: file, line: line)
-        // A navigation bar's button is above the content already. In the rail the + shares the
-        // tabs' column; the pane's scroll view runs under the rail, so it can't mark the edge.
-        guard hasRail else { return }
-        XCTAssertEqual(add.frame.midX, expect(tab("Home"), file: file, line: line).frame.midX, accuracy: 8,
-                       "The + should sit in the rail, above the tabs", file: file, line: line)
     }
 
     /// Drags the open sheet's grabber to the top, for a sheet that opens at half height. A swipe on

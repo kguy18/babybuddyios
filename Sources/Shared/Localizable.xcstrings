@@ -116,6 +116,29 @@
         }
       }
     },
+    "%@ ago": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ago"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vor %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "há %@"
+          }
+        }
+      }
+    },
     "%@ at %@": {
       "extractionState": "manual",
       "localizations": {
@@ -250,29 +273,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ parece estar em %2$@. Em %3$@ isso dá %4$@°."
-          }
-        }
-      }
-    },
-    "%@ ml": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ml"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ml"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ml"
           }
         }
       }
@@ -2682,6 +2682,52 @@
         }
       }
     },
+    "Amount step": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount step"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mengenschritt"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incremento da quantidade"
+          }
+        }
+      }
+    },
+    "Amount (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount (%@)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menge (%@)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quantidade (%@)"
+          }
+        }
+      }
+    },
     "API token": {
       "extractionState": "manual",
       "localizations": {
@@ -3435,29 +3481,6 @@
         }
       }
     },
-    "Amount (ml)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Amount (ml)"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menge (ml)"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quantidade (ml)"
-          }
-        }
-      }
-    },
     "An entry saved as the connection dropped no longer gets stuck": {
       "extractionState": "manual",
       "localizations": {
@@ -3523,6 +3546,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ícone do app"
+          }
+        }
+      }
+    },
+    "App defaults": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App defaults"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Vorgaben"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padrões do app"
           }
         }
       }
@@ -3822,29 +3868,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Média de %lld min / dia"
-          }
-        }
-      }
-    },
-    "Avg %lld ml / day": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avg %lld ml / day"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ø %lld ml/Tag"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Média de %lld ml / dia"
           }
         }
       }
@@ -5981,29 +6004,6 @@
         }
       }
     },
-    "Defaults for the one-tap Feeding tile in the Quick Log widget.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Defaults for the one-tap Feeding tile in the Quick Log widget."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorgaben für die Kachel „Füttern“ im Widget „Schnellerfassung“."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Padrões do bloco de Alimentação de um toque no widget Registro Rápido."
-          }
-        }
-      }
-    },
     "Delete": {
       "extractionState": "manual",
       "localizations": {
@@ -7590,6 +7590,29 @@
         }
       }
     },
+    "Feeding preferences": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feeding preferences"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fütterungseinstellungen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preferências de alimentação"
+          }
+        }
+      }
+    },
     "Feeding since": {
       "extractionState": "manual",
       "localizations": {
@@ -7700,6 +7723,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alimentação, sono, tempo de bruços…"
+          }
+        }
+      }
+    },
+    "Feeding amount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feeding amount"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahlzeitenmenge"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume das mamadas"
+          }
+        }
+      }
+    },
+    "Feeding count": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feeding count"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzahl der Mahlzeiten"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Número de mamadas"
           }
         }
       }
@@ -7878,6 +7947,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beendet"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminou"
           }
         }
       }
@@ -8870,6 +8945,29 @@
         }
       }
     },
+    "How the Quick Log widget behaves when you tap a tile.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How the Quick Log widget behaves when you tap a tile."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was passiert, wenn du im Widget „Schnellerfassung“ auf eine Kachel tippst."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que acontece quando você toca em um bloco no widget Registro Rápido."
+          }
+        }
+      }
+    },
     "I do read everything and try to reply to everyone.": {
       "extractionState": "manual",
       "localizations": {
@@ -9044,6 +9142,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Na aplicação do Access para **%@**, adicione uma política com a ação **Service Auth** para esse token."
+          }
+        }
+      }
+    },
+    "In the app": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the app"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der App"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No app"
           }
         }
       }
@@ -9406,6 +9527,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Última medição: %@, %@."
+          }
+        }
+      }
+    },
+    "Last saved choices": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last saved choices"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt gespeicherte Auswahl"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimas opções salvas"
           }
         }
       }
@@ -9938,6 +10082,29 @@
         }
       }
     },
+    "Logged straight away when you tap Feeding on the widget.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged straight away when you tap Feeding on the widget."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du im Widget auf „Mahlzeit“ tippst, wird sie sofort erfasst."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A alimentação é registrada na hora quando você toca em Alimentação no widget."
+          }
+        }
+      }
+    },
     "Logs a complete diaper change in one tap.": {
       "extractionState": "manual",
       "localizations": {
@@ -9980,6 +10147,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Espiada de baixo"
+          }
+        }
+      }
+    },
+    "Milliliters (ml)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milliliters (ml)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milliliter (ml)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mililitros (ml)"
           }
         }
       }
@@ -10417,6 +10607,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mover um registro para outra criança"
+          }
+        }
+      }
+    },
+    "My defaults": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My defaults"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Vorgaben"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meus padrões"
           }
         }
       }
@@ -12042,6 +12255,29 @@
         }
       }
     },
+    "Ounces (oz)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ounces (oz)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unzen (oz)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onças (oz)"
+          }
+        }
+      }
+    },
     "Overlap warning": {
       "extractionState": "manual",
       "localizations": {
@@ -12502,6 +12738,29 @@
         }
       }
     },
+    "Prefill new feedings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prefill new feedings"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Mahlzeiten vorbelegen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preencher novas alimentações"
+          }
+        }
+      }
+    },
     "Privacy Policy": {
       "extractionState": "manual",
       "localizations": {
@@ -12567,6 +12826,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Extração"
+          }
+        }
+      }
+    },
+    "Pumping amount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pumping amount"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgepumpte Menge"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume extraído"
+          }
+        }
+      }
+    },
+    "Pumping sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pumping sessions"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abpumpvorgänge"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessões de extração"
           }
         }
       }
@@ -12682,6 +12987,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registro Rápido"
+          }
+        }
+      }
+    },
+    "Quick Log widget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Log widget"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget „Schnellerfassung“"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget Registro Rápido"
           }
         }
       }
@@ -13714,6 +14042,29 @@
         }
       }
     },
+    "Saving a new feeding updates these choices and the amount. Times are not remembered.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving a new feeding updates these choices and the amount. Times are not remembered."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Speichern einer neuen Mahlzeit werden diese Auswahl und die Menge aktualisiert. Zeiten werden nicht übernommen."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvar uma nova alimentação atualiza estas opções e a quantidade. Horários não são reutilizados."
+          }
+        }
+      }
+    },
     "Scan QR code": {
       "extractionState": "manual",
       "localizations": {
@@ -14365,6 +14716,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gewicht anzeigen in"
+          }
+        }
+      }
+    },
+    "Show values": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show values"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werte anzeigen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar valores"
           }
         }
       }
@@ -18327,6 +18701,29 @@
         }
       }
     },
+    "Updating…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updating…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird aktualisiert …"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atualizando…"
+          }
+        }
+      }
+    },
     "Use %@": {
       "extractionState": "manual",
       "localizations": {
@@ -18453,6 +18850,29 @@
         }
       }
     },
+    "Use previous medication": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use previous medication"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorheriges Medikament übernehmen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar remédio anterior"
+          }
+        }
+      }
+    },
     "Use server version": {
       "extractionState": "manual",
       "localizations": {
@@ -18472,6 +18892,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar a versão do servidor"
+          }
+        }
+      }
+    },
+    "Used when you add a feeding with + ▸ Feeding. You can change them before saving.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used when you add a feeding with + ▸ Feeding. You can change them before saving."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Vorgaben gelten, wenn du über + ▸ Mahlzeit eine Mahlzeit hinzufügst. Du kannst sie vor dem Speichern ändern."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esses padrões são usados quando você adiciona uma alimentação em + ▸ Alimentação. Você pode alterá-los antes de salvar."
+          }
+        }
+      }
+    },
+    "Uses the last recorded dose for this child. Check the details before saving.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses the last recorded dose for this child. Check the details before saving."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernimmt die zuletzt erfasste Dosis für dieses Kind. Prüfe die Angaben vor dem Speichern."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa a última dose registrada para esta criança. Confira os dados antes de salvar."
           }
         }
       }
@@ -18687,6 +19153,29 @@
         }
       }
     },
+    "Volume unit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume unit"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volumeneinheit"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unidade de volume"
+          }
+        }
+      }
+    },
     "Waiting to sync": {
       "extractionState": "manual",
       "localizations": {
@@ -18844,6 +19333,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fraldas com xixi"
+          }
+        }
+      }
+    },
+    "What new feedings start with, in the app and on the Quick Log widget. Baby Buddy stores amounts as a number only, so the volume unit changes the label, not the number.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What new feedings start with, in the app and on the Quick Log widget. Baby Buddy stores amounts as a number only, so the volume unit changes the label, not the number."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorgaben für neue Mahlzeiten in der App und im Widget „Schnellerfassung“. Baby Buddy speichert Mengen nur als Zahl, die Volumeneinheit ändert also nur die Beschriftung, nicht die Zahl."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padrões para novas alimentações no app e no widget Registro Rápido. O Baby Buddy guarda as quantidades só como número, então a unidade de volume muda o rótulo, não o número."
           }
         }
       }
@@ -19045,6 +19557,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aufgewacht"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acordou"
           }
         }
       }
@@ -19848,29 +20366,6 @@
         }
       }
     },
-    "ml": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ml"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ml"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ml"
-          }
-        }
-      }
-    },
     "note": {
       "extractionState": "manual",
       "localizations": {
@@ -20505,6 +21000,190 @@
           "stringUnit": {
             "state": "translated",
             "value": "— nenhum"
+          }
+        }
+      }
+    },
+    "Left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esquerdo"
+          }
+        }
+      }
+    },
+    "Right": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechts"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direito"
+          }
+        }
+      }
+    },
+    "Timing now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timing now"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft gerade"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contando agora"
+          }
+        }
+      }
+    },
+    "Tap to start": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to start"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Starten tippen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque para iniciar"
+          }
+        }
+      }
+    },
+    "Tap to switch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to switch"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Wechseln tippen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque para trocar"
+          }
+        }
+      }
+    },
+    "Switch feeding side": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch feeding side"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite wechseln"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trocar de lado"
+          }
+        }
+      }
+    },
+    "Side": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lado"
+          }
+        }
+      }
+    },
+    "Which time Latest and the widgets show once a feeding or sleep has ended.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which time Latest and the widgets show once a feeding or sleep has ended."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Uhrzeit „Zuletzt“ und die Widgets zeigen, sobald eine Mahlzeit oder ein Schlaf beendet ist."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qual horário Recentes e os widgets mostram depois que uma alimentação ou um sono termina."
           }
         }
       }

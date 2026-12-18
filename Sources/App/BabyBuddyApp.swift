@@ -17,7 +17,7 @@ struct BabyBuddyApp: App {
     private let container: ModelContainer
     private let timerAlerts: TimerAlertDelegate
 
-    private static let refreshTaskID = "com.kurtisguy.BabyBuddy.sync"
+    static let refreshTaskID = "com.kurtisguy.BabyBuddy.sync"
 
     /// Whether this process is running the unit-test suite rather than serving a customer.
     ///
@@ -35,6 +35,7 @@ struct BabyBuddyApp: App {
 
     init() {
         let container = LocalStore.makeContainer()
+        LocalStore.appContainer = container
         #if DEBUG
         // `BB_UITEST`: wipe to a clean install before anything below reads defaults or the store.
         DemoData.resetForUITests(container.mainContext)
@@ -91,6 +92,7 @@ struct BabyBuddyApp: App {
         // customer on every fresh simulator, so a test host never starts purchases.
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase != .background else { return }
+            session.reloadFromKeychainIfNeeded()
             Analytics.start()
             if !Self.isHostingTests {
                 purchases.start()
@@ -101,7 +103,7 @@ struct BabyBuddyApp: App {
             case .active:
                 lock.willEnterForeground()
                 router.openPendingTimer() // a running Quick start tile's OpenTimerIntent
-                if session.isAuthenticated && !lock.isLocked { Task { await sync.sync() } }
+                if session.isAuthenticated && !lock.isLocked { Task { await sync.syncIfStale() } }
                 // Sync the Live Activity to the current running timer — covers timers started or
                 // stopped from the widget/Siri, whose extension-process intents can't touch it.
                 Task { await liveActivity.reconcile() }
@@ -114,8 +116,11 @@ struct BabyBuddyApp: App {
             }
         }
         .backgroundTask(.appRefresh(Self.refreshTaskID)) {
+            await MainActor.run {
+                scheduleBackgroundSync()
+                session.reloadFromKeychainIfNeeded()
+            }
             await sync.sync()
-            await MainActor.run { scheduleBackgroundSync() }
         }
     }
 

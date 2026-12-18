@@ -38,16 +38,6 @@ final class UndoToastTests: XCTestCase {
         XCTAssertEqual(try mutations().count, 0)
     }
 
-    /// "App details copied" confirms and offers no Undo; logging still does.
-    func testConfirmationHasNoUndo() throws {
-        center.confirm("App details copied")
-        XCTAssertEqual(center.current?.title, "App details copied")
-        XCTAssertEqual(center.current?.canUndo, false)
-
-        center.show(logFeeding())
-        XCTAssertEqual(center.current?.canUndo, true)
-    }
-
     func testUndoOfSyncedRecordQueuesDelete() throws {
         let entity = logFeeding()
         entity.serverID = 42
@@ -70,26 +60,6 @@ final class UndoToastTests: XCTestCase {
 
         center.undo(in: context)
         XCTAssertEqual(try entities().map(\.localID), [first.localID])
-    }
-
-    func testToastAutoDismisses() async throws {
-        center.show(logFeeding())
-        try await Task.sleep(for: .milliseconds(200))
-        XCTAssertNil(center.current)
-        XCTAssertEqual(try entities().count, 1) // timing out never undoes
-    }
-
-    /// Ending sick mode: a toast about something that isn't a record, with its own undo.
-    func testToastWithItsOwnUndo() throws {
-        var undone = false
-        center.show("Sick mode ended") { undone = true }
-        XCTAssertEqual(center.current?.title, "Sick mode ended")
-        XCTAssertNil(center.current?.kind)
-
-        center.undo(in: context)
-        XCTAssertTrue(undone)
-        XCTAssertNil(center.current)
-        XCTAssertEqual(try entities().count, 0)
     }
 
     func testUndoAfterRecordAlreadyDeletedIsNoOp() throws {

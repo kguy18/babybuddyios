@@ -72,35 +72,53 @@ release notes can be written from the milestone:
   newest available iPhone simulator. The scheme builds the widget as a dependency, so an
   app-only import added to `Sources/Shared` or `Sources/Persistence` fails there.
 - Beside the unit tests, the UI tests (`scripts/ui-test.sh`, below) with one retry per test, in
-  six `ui` shards of whole classes balanced by measured time, each about 25 minutes against a
-  40-minute cap. A failed shard uploads `UITests.xcresult`, with a screenshot of each failure.
+  three `ui` shards of whole classes, balanced by measured time, under a 40-minute cap. A failed shard uploads
+  `UITests.xcresult`, with a screenshot of each failure.
 - The `server` lane runs one PR at a time: its job sits in a `demo-server` concurrency group with
   `queue: max`, because every run signs into the same demo server.
 - Both run unsigned on purpose: without the App Group the store and the keychain fall back to
   app-only locations, which is all the app itself needs. Only Home Screen widgets need signing.
 - Docs-only PRs (`*.md`, `Docs/`) skip the macOS job. Any other path builds.
-- The `duo` jobs run the unit tests and the UI tests on an iPhone Duo simulator (iOS 27.1) on
-  GitHub's preview `xcode-27` image, and print the Xcode and Swift versions they used.
-  `duo (build)` builds the UI tests once and eight shards of whole classes run that build
+- The `duo` jobs run the UI tests on an iPhone Duo simulator (iOS 27.1) on GitHub's preview
+  `xcode-27` image, and `duo (build)` prints the Xcode and Swift versions it used.
+  `duo (build)` builds the UI tests once and three shards of whole classes run that build
   (`UI_TEST_XCTESTRUN` in `scripts/ui-test.sh`), each under a 40-minute cap. They aren't required
   and `build-and-test` doesn't wait for them, because a preview image can queue for a long time;
   they start once `build-and-test` is done, so they never hold a runner a required lane needs. A
   new UI test class goes in a shard of both `ui` and `duo`; the `changes` job fails until it does.
-- The eight Duo UI shards run only on a PR that touches `Sources/`, `Widgets/`, `UITests/`,
+- The three Duo UI shards run only on a PR that touches `Sources/`, `Widgets/`, `UITests/`,
   `scripts/ui-test.sh` or `pr.yml` (the `changes` job's `duo-ui` output). Any other code PR, such
-  as a version bump or a tooling change, still gets `duo (unit)` and the `duo (open …)` jobs.
+  as a version bump or a tooling change, still gets `duo (build)` and `duo (open)`.
 - macOS jobs share one pool of five runners across both images, so a Duo job that started early
   would hold a slot a required lane is waiting for. That is why the Duo jobs wait.
 - `release-notes` runs on every PR, docs-only ones included: `node scripts/asc.mjs validate`
   checks that each version in `Docs/release-notes.md` has a non-empty `appstore` block, that the
   newest has a `whatsnew` block, and that the store text fits App Store Connect's 4,000 characters. It reports through
   `build-and-test`, the one check the ruleset requires. `node --test scripts/*.test.mjs`
-  runs the tests for `asc.mjs` and `quackback.mjs`; both need nothing installed.
+  runs the tests for `quackback.mjs`, which need nothing installed.
+
+## What earns a test
+
+A test stays only if a red result would point at a bug a user could hit. In December 2026 the
+suite was cut from 885 tests to 384 because most failures were noise; keep it that way.
+
+- **Write a unit test** for logic that can lose, duplicate or corrupt records (sync, the queue,
+  conflicts, migration), for what the server sends and what we send back, for real computation
+  (time zones, durations, charts, forecasts, reminders), and for credentials, headers and purchases.
+- **Unit-test what a widget tile does when tapped**, even when it is a small mapping: Home Screen
+  widgets can't be UI-tested, so a unit test is the only automated check they get.
+- **Write a UI test** only for a flow someone has to get through: sign in, log, edit, delete with a
+  working Cancel, start and stop a timer, resolve a conflict, search, sign out. One test per flow.
+- **Don't write a test** for where something sits or whether it fits (frames, the fold, the
+  largest text size), for exact wording or a translation, for a constant or a mapping restated
+  from the source, for what the compiler or Apple's frameworks already guarantee, for a stub or a
+  debug hook, or for anything that has to wait on a real clock. Check those by eye, and give the
+  PR the `no-ui-test` label with the reason.
 
 ## UI tests
 
-- **Every user-visible change adds or updates a UI test** in `UITests/`, or its PR says why not
-  (a widget, a purchase, the camera, nothing visible). Home Screen widgets aren't UI-tested — driving
+- **A change to a flow adds or updates a UI test** in `UITests/`, or its PR says why not
+  (a widget, a purchase, the camera, layout or wording only). Home Screen widgets aren't UI-tested — driving
   SpringBoard is too brittle — so their logic lives in unit tests.
 - Run them with `scripts/ui-test.sh`, the same command CI runs. Locally it leases a fresh slim
   simulator from simlock (AGENTS.md, "Simulators"); on CI, or without simlock, it uses its own
@@ -127,17 +145,13 @@ release notes can be written from the milestone:
   Home button.
 - XCUITest can't unfold a Duo. `scripts/ui-test.sh --duo-open` unfolds one with duoctl
   (`scripts/duoctl`, pinned to one upstream commit), fails unless the inner screen took over, and
-  runs `FoldTests` and `SmokeTests` there. CI splits `FoldTests` by measured time across
-  `duo (open fold-1)` and `duo (open fold-2)`. Add each new `FoldTests` method to one of those
-  shards in `pr.yml`. The `changes` job checks every method is assigned once. A test that needs
-  the open display turned on its side, fold across it, goes in `duo (open turned)`, which runs
-  with `UI_TEST_DUO_ROTATE=portrait` (duoctl's name for it; the open display starts `landscape`).
-  `duo (open smoke)` runs all of `SmokeTests`. `FoldTests` skip on any other
-  display unless the runner sets `TEST_RUNNER_BB_FOLD=1`, which forces the open layouts on any
-  simulator through `BB_FOLD`. duoctl drives private simulator interfaces: it is a stopgap until
-  Apple ships a supported way to fold the simulator, and a new Xcode can break it. The Duo
-  simulator is heavy on this Mac, so run one class or test locally
-  (`scripts/ui-test.sh --duo-open -only-testing:BabyBuddyUITests/FoldTests`) and leave the lane to CI.
+  runs `SmokeTests` there, as CI's `duo (open)` job does. Where things sit either side of the
+  fold is checked by eye (`BB_FOLD=1` lays the open display out on any simulator); the split
+  itself is unit-tested in `FoldLayoutTests`. duoctl drives private simulator interfaces: it is a
+  stopgap until Apple ships a supported way to fold the simulator, and a new Xcode can break it.
+  The Duo simulator is heavy on this Mac, so run one test locally
+  (`scripts/ui-test.sh --duo-open -only-testing:BabyBuddyUITests/SmokeTests/testTabsRenderDemoData`)
+  and leave the lane to CI.
 - `UITests/Screenshots` holds the App Store screenshots. The global `/store-screenshots` skill runs
   them through ascelerate and the `BabyBuddyScreenshots` scheme; no CI lane or `scripts/ui-test.sh`
   run does. This repo is public, so their config, copy and final images stay out of it.
@@ -153,6 +167,7 @@ release notes can be written from the milestone:
 
 - Design tokens live in `Sources/Shared/DesignSystem.swift` (`BBColor`, `BBFont`, `BBRadius`); shared components in `Sources/Features/Shared/DesignComponents.swift`. Use them rather than system styling — every screen is on the design system.
 - **Don't use `confirmationDialog`.** On iOS 26 SwiftUI anchors it to its source button as a popover, and UIKit drops the cancel action in popover presentation — a destructive dialog then ships with no way back. Use `.alert`, or a design-system view (`SignOutDialog`, `StopTimerSheet`).
+- **Don't put `.invalidatableContent()` in a widget.** Inside a tile's `Button(intent:)` the Home Screen stops treating it as a button, so a tap opens the app and logs nothing (#319). The `unit` job fails on it.
 - Verify UI on an **iOS 26 simulator**. The default booted one here is often iOS 18.6, where dialogs and the tab bar behave differently.
 - **Put `.accessibilityElement(children: .contain)` before an `.accessibilityLabel` on a container.** On a plain stack or card the label is stamped onto every child: the sign-out dialog read both its buttons, and the Trends period picker all three segments, as that one label.
 

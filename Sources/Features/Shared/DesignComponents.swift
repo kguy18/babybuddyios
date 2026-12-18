@@ -136,12 +136,21 @@ struct MetricTile: View {
         let spoken: String
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     let kind: EntityKind
     let label: String
     let value: String
+    var detail: String? = nil
     var footer: Footer?
     /// Takes the row's height, so a tile without a footer matches the one beside it that has one.
     var fillsRow = false
+
+    private var accessibilityText: String {
+        var parts = [label, value]
+        if let detail { parts.append(detail) }
+        if let footer { parts.append(footer.spoken) }
+        return parts.joined(separator: ", ")
+    }
 
     var body: some View {
         BBCard(cornerRadius: BBRadius.tile, padding: 13) {
@@ -151,8 +160,27 @@ struct MetricTile: View {
                     Text(label).font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true) // wrap, don't truncate
                 }
-                Text(value).font(.title2.weight(.semibold)).monospacedDigit()
-                    .minimumScaleFactor(0.7)
+                if let detail {
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(value).font(.title2.weight(.semibold)).monospacedDigit()
+                            Text(detail).font(.subheadline.weight(.medium)).foregroundStyle(.secondary).monospacedDigit()
+                        }
+                    } else {
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
+                            Text(value).font(.title2.weight(.semibold)).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                                .layoutPriority(1)
+                            Spacer(minLength: 6)
+                            Text(detail).font(.subheadline.weight(.medium)).foregroundStyle(.secondary).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                    }
+                } else {
+                    Text(value).font(.title2.weight(.semibold)).monospacedDigit()
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                        .minimumScaleFactor(0.7)
+                }
                 if let footer {
                     VStack(spacing: 8) {
                         Rectangle().fill(BBColor.divider).frame(height: 1)
@@ -169,7 +197,7 @@ struct MetricTile: View {
             .frame(maxHeight: fillsRow ? .infinity : nil, alignment: .top)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(footer.map { "\(label), \(value), \($0.spoken)" } ?? "\(label), \(value)")
+        .accessibilityLabel(accessibilityText)
     }
 }
 
@@ -178,9 +206,17 @@ struct MetricTile: View {
 /// A single recent event: tinted tile, title + detail, and an absolute-over-relative time.
 struct EventRow: View {
     let entity: LocalEntity
-    private var recency: ActivityRecency { entity.activityRecency() }
+    /// The time the row is drawn for. A caller that redraws on a clock passes its time, so the row
+    /// counts as changed and its "3 minutes ago" moves; SwiftUI skips a row whose inputs are equal.
+    var now: Date = .now
+    private var recency: ActivityRecency { entity.activityRecency(now: now) }
     /// Watched so a temperature redraws in a unit picked in Settings.
     @AppStorage(TemperatureUnit.key, store: SharedDefaults.suite) private var unit: TemperatureUnit?
+    /// Watched so the row redraws with the start or end time picked in Settings.
+    @AppStorage(ActivityRecency.feedingShowsStartKey, store: SharedDefaults.suite) private var feedingShowsStart = false
+    @AppStorage(ActivityRecency.sleepShowsStartKey, store: SharedDefaults.suite) private var sleepShowsStart = false
+    /// Watched so an amount relabels in a volume unit picked in Settings.
+    @AppStorage(VolumeUnit.key, store: SharedDefaults.suite) private var volume: VolumeUnit = .ml
 
     var body: some View {
         BBCard(cornerRadius: BBRadius.row, padding: 13) {
@@ -197,15 +233,23 @@ struct EventRow: View {
                     if let label = recency.rowLabel {
                         Text(label).font(.caption2).foregroundStyle(.secondary)
                     }
-                    Text(recency.date.formatted(date: .omitted, time: .shortened))
-                        .font(.subheadline.weight(.semibold)).monospacedDigit()
-                    Text(recency.date, format: .relative(presentation: .named))
-                        .font(.caption2).foregroundStyle(.tertiary)
+                    if entity.kind.isDateOnly {
+                        Text(EntityFormatting.dayText(recency.date))
+                            .font(.subheadline.weight(.semibold))
+                    } else {
+                        // Latest has no day headers, so a time from before midnight says its day.
+                        Text(EntityFormatting.dayAndTime(recency.date, now: now))
+                            .font(.subheadline.weight(.semibold)).monospacedDigit()
+                        // Formatted here against `now`: `Text(date, format: .relative…)` compares
+                        // only the date and the style, so a redraw a minute later kept "3 minutes ago".
+                        Text(ActivityRecency.age(recency.date, now: now))
+                            .font(.caption2).foregroundStyle(.tertiary)
+                    }
                 }
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(EntityFormatting.accessibilityLabel(entity, recency: recency))
+        .accessibilityLabel(EntityFormatting.accessibilityLabel(entity, recency: recency, now: now))
     }
 }
 

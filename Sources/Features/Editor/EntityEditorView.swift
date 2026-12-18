@@ -54,6 +54,10 @@ struct EntityEditorView: View {
         self.onClose = onClose
         _kind = State(initialValue: kind)
         _selectedChildID = State(initialValue: childID)
+        let feeding = FeedingDefaults.choices()
+        _feedingType = State(initialValue: feeding.type)
+        _feedingMethod = State(initialValue: feeding.method)
+        if kind == .feeding, entity == nil, template == nil, let amount = feeding.amount { _amount = State(initialValue: Self.trimmed(amount)) }
     }
 
     // Common fields
@@ -67,6 +71,7 @@ struct EntityEditorView: View {
     @State private var feedingType: FeedingType = .breastMilk
     @State private var feedingMethod: FeedingMethod = .leftBreast
     @State private var amount = ""
+    @FocusState private var amountFocused: Bool
     // Diaper
     @State private var wet = true
     @State private var solid = false
@@ -155,7 +160,7 @@ struct EntityEditorView: View {
             if let entity {
                 Button("Repeat", systemImage: "arrow.clockwise") {
                     LocalRepository(context: context).repeatEvent(entity)
-                    Task { await sync.sync() }
+                    Task { await sync.push() }
                     close()
                 }
             }
@@ -524,18 +529,32 @@ struct EntityEditorView: View {
             VStack(alignment: .leading, spacing: 16) {
                 fieldLabeled(String(localized: "Type")) {
                     if typeSize.isAccessibilitySize {
-                        menuField(options: FeedingType.allCases, selection: $feedingType) { $0.label }
+                        menuField(options: FeedingType.allCases, selection: feedingTypeSelection) { $0.label }
                     } else {
-                        BBSegmentedControl(selection: $feedingType,
+                        BBSegmentedControl(selection: feedingTypeSelection,
                                            options: FeedingType.allCases) { $0.shortLabel }
                     }
                 }
                 fieldLabeled(String(localized: "Method")) {
-                    menuField(options: FeedingMethod.allCases, selection: $feedingMethod) { $0.label }
+                    menuField(options: feedingMethodOptions, selection: $feedingMethod) { $0.label }
                 }
                 fieldLabeled(String(localized: "Amount")) { amountStepper }
             }
         }
+    }
+
+    private var feedingTypeSelection: Binding<FeedingType> {
+        Binding(get: { feedingType }, set: { type in
+            guard type != feedingType else { return }
+            feedingType = type
+            feedingMethod = feedingMethod.allowedMethod(for: type)
+        })
+    }
+
+    private var feedingMethodOptions: [FeedingMethod] {
+        let options = FeedingMethod.options(for: feedingType)
+        // The server accepts older pairs, so keep the existing selection available until it changes.
+        return FeedingMethod.allCases.filter { options.contains($0) || (entity != nil && $0 == feedingMethod) }
     }
 
     private var changeDetails: some View {
@@ -592,6 +611,22 @@ struct EntityEditorView: View {
     private var medicationDetails: some View {
         BBCard(cornerRadius: BBRadius.tile) {
             VStack(alignment: .leading, spacing: 16) {
+                if !isEditing, !previousMedications.isEmpty {
+                    Menu {
+                        ForEach(previousMedications) { medication in
+                            Button(medication.payloadObject["name"] as? String ?? "") {
+                                populateMedication(medication.payloadObject)
+                            }
+                        }
+                    } label: {
+                        Label("Use previous medication", systemImage: "clock.arrow.circlepath")
+                            .font(.subheadline)
+                            .foregroundStyle(BBColor.brandAccent)
+                    }
+                    Text("Uses the last recorded dose for this child. Check the details before saving.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 fieldLabeled(String(localized: "Name")) { plainField(String(localized: "Name"), text: $medName) }
                 fieldLabeled(String(localized: "Dosage")) {
                     let layout = typeSize.isAccessibilitySize
@@ -614,6 +649,14 @@ struct EntityEditorView: View {
                 }
             }
         }
+    }
+
+    private var previousMedications: [LocalEntity] {
+        MedicationReminderPolicy.latestDoses(medications.filter { $0.childID == selectedChildID })
+            .filter {
+                $0.syncState != .conflicted &&
+                    !MedicationReminderPolicy.normalizedName($0.payloadObject["name"] as? String).isEmpty
+            }
     }
 
     // MARK: Field building blocks
@@ -703,7 +746,7 @@ struct EntityEditorView: View {
         }
     }
 
-    /// Amount = grouped large value + "ml", with a neutral "−" and a brand-blue "+".
+    /// Amount = grouped large value + the volume unit, with a neutral "−" and a brand-blue "+".
     private var amountStepper: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
@@ -711,13 +754,17 @@ struct EntityEditorView: View {
             HStack(spacing: 6) {
                 TextField("0", text: $amount)
                     .keyboardType(.decimalPad)
+                    .focused($amountFocused)
                     .font(.title3.weight(.semibold)).monospacedDigit()
                     .fixedSize()
-                Text("ml").font(.subheadline).foregroundStyle(.secondary)
+                Text(VolumeUnit.current.symbol).font(.subheadline).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // The field itself is only as wide as its digits: a tap anywhere on the box opens the number pad.
+            .contentShape(Rectangle())
+            .onTapGesture { amountFocused = true }
             .background(BBColor.nested, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 11, style: .continuous)
@@ -725,8 +772,8 @@ struct EntityEditorView: View {
             }
 
             HStack(spacing: 10) {
-                stepperButton(system: "minus", tint: false) { adjustAmount(-5) }
-                stepperButton(system: "plus", tint: true) { adjustAmount(5) }
+                stepperButton(system: "minus", tint: false) { adjustAmount(up: false) }
+                stepperButton(system: "plus", tint: true) { adjustAmount(up: true) }
             }
         }
     }
@@ -743,9 +790,8 @@ struct EntityEditorView: View {
         .buttonStyle(.plain)
     }
 
-    private func adjustAmount(_ delta: Double) {
-        let next = max(0, (ActivityDraft.number(amount) ?? 0) + delta)
-        amount = trimmed(next)
+    private func adjustAmount(up: Bool) {
+        amount = Self.trimmed(VolumeUnit.current.stepped(ActivityDraft.number(amount) ?? 0, up: up))
     }
 
     // MARK: Tags & notes cards
@@ -956,6 +1002,11 @@ struct EntityEditorView: View {
             // Converting: inherit the timer's start, end the activity when Stop was tapped.
             if let s = timer.payloadObject["start"] as? String, let d = APIDate.parse(s) { start = d }
             end = timer.stoppedAt ?? Date()
+            if kind == .feeding, let sides = timer.feedingSides.summary(start: start, end: end) {
+                feedingType = .breastMilk // the only type Baby Buddy's breast methods go with here
+                feedingMethod = sides.method
+                notes = sides.note
+            }
             return
         }
         // A template (the dose a reminder was about) fills the form like an edit, but stays a new
@@ -972,7 +1023,7 @@ struct EntityEditorView: View {
         tagNames = (p["tags"] as? [String]) ?? []
         if let t = p["type"] as? String, let ft = FeedingType(rawValue: t) { feedingType = ft }
         if let m = p["method"] as? String, let fm = FeedingMethod(rawValue: m) { feedingMethod = fm }
-        if let a = p["amount"] as? Double { amount = trimmed(a) }
+        if let a = p["amount"] as? Double { amount = Self.trimmed(a) }
         wet = p["wet"] as? Bool ?? wet
         solid = p["solid"] as? Bool ?? solid
         if let c = p["color"] as? String { color = DiaperColor(rawValue: c) }
@@ -980,9 +1031,21 @@ struct EntityEditorView: View {
         milestone = p["milestone"] as? String ?? ""
         noteText = p["note"] as? String ?? ""
         imageURL = (p["image"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        populateMedication(p)
+        for key in ["weight", "height", "head_circumference", "bmi", "temperature"] {
+            if let v = p[key] as? Double { value = Self.trimmed(v) }
+        }
+        // A reading logged on a phone in the other unit opens in this one, as it's shown everywhere.
+        if let t = p["temperature"] as? Double, unit.unit(ofStored: t) != unit { value = Self.trimmed(unit.reading(t)) }
+    }
+
+    private func populateMedication(_ p: [String: Any]) {
         medName = p["name"] as? String ?? ""
-        if let d = p["dosage"] as? Double { dosage = trimmed(d) }
-        dosageUnit = p["dosage_unit"] as? String ?? dosageUnit
+        dosage = (p["dosage"] as? Double).map(Self.trimmed) ?? ""
+        dosageUnit = p["dosage_unit"] as? String ?? ""
+        doseInterval = .none
+        customDoseHours = ""
+        customDoseMinutes = ""
         if let raw = p["next_dose_interval"] as? String, let seconds = APIDuration.parse(raw), seconds > 0 {
             if MedicationReminderPolicy.choices.contains(seconds) {
                 doseInterval = .preset(seconds)
@@ -992,11 +1055,6 @@ struct EntityEditorView: View {
                 customDoseMinutes = String(Int(seconds) % 3600 / 60)
             }
         }
-        for key in ["weight", "height", "head_circumference", "bmi", "temperature"] {
-            if let v = p[key] as? Double { value = trimmed(v) }
-        }
-        // A reading logged on a phone in the other unit opens in this one, as it's shown everywhere.
-        if let t = p["temperature"] as? Double, unit.unit(ofStored: t) != unit { value = trimmed(unit.reading(t)) }
     }
 
     private func save() {
@@ -1018,7 +1076,10 @@ struct EntityEditorView: View {
         if let pickedImageData, let target {
             repo.enqueueImageUpload(for: target, imageData: pickedImageData)
         }
-        Task { await sync.sync() }
+        if target != nil, kind == .feeding, entity == nil {
+            FeedingDefaults.remember(type: feedingType, method: feedingMethod, amount: ActivityDraft.number(amount))
+        }
+        Task { await sync.push() }
         // Converting a source timer ends the Live Activity for that timer; a plain log is a no-op.
         Task { await liveActivity.reconcile() }
         close()
@@ -1035,7 +1096,7 @@ struct EntityEditorView: View {
         ]
         LocalRepository(context: context).create(kind: .timer, payload: payload)
         Analytics.timerStarted(activity: activity.rawValue, source: .app)
-        Task { await sync.sync() }
+        Task { await sync.push() }
         Task { await liveActivity.reconcile() } // start the Live Activity for the new timer
         close()
     }
@@ -1047,7 +1108,7 @@ struct EntityEditorView: View {
     private func delete() {
         guard let entity else { return }
         LocalRepository(context: context).delete(entity)
-        Task { await sync.sync() }
+        Task { await sync.push() }
         // Deleting a running timer ends its Live Activity; harmless for other kinds.
         Task { await liveActivity.reconcile() }
         close()
@@ -1115,7 +1176,7 @@ struct EntityEditorView: View {
         }
     }
 
-    private func trimmed(_ value: Double) -> String {
+    private static func trimmed(_ value: Double) -> String {
         value == value.rounded() ? String(Int(value)) : String(value)
     }
 }

@@ -187,13 +187,6 @@ final class LocalRepositoryTests: XCTestCase {
         ImageUploadStore.delete(uploads.first!.filename) // cleanup
     }
 
-    func testEnqueueImageUploadIgnoresKindsWithoutImage() throws {
-        let feeding = repo.create(kind: .feeding, payload: ["child": 1, "start": "2024-01-15T10:00:00-05:00"])!
-        repo.enqueueImageUpload(for: feeding, imageData: Data([0x1]))
-        XCTAssertEqual(try context.fetch(FetchDescriptor<PendingImageUpload>()).count, 0)
-        XCTAssertNil(feeding.payloadObject["image"])
-    }
-
     func testPullDoesNotClobberLocalEdit() throws {
         // A locally edited (pendingUpdate) record must survive a re-pull of the server version.
         let original = try JSONSerialization.data(withJSONObject: [

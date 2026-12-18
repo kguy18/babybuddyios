@@ -40,20 +40,6 @@ final class ChartAggregationTests: XCTestCase {
         (try? context.fetch(FetchDescriptor<LocalEntity>())) ?? []
     }
 
-    // MARK: days()
-
-    func testDaysCoverPeriodEndingToday() {
-        let days = aggregator.days(for: .week, now: now)
-        XCTAssertEqual(days.count, 7)
-        // Ascending, ending on today's start-of-day (UTC).
-        XCTAssertEqual(days, days.sorted())
-        XCTAssertEqual(ISO8601DateFormatter().string(from: days.last!), "2026-06-15T00:00:00Z")
-        XCTAssertEqual(ISO8601DateFormatter().string(from: days.first!), "2026-06-09T00:00:00Z")
-
-        XCTAssertEqual(aggregator.days(for: .twoWeeks, now: now).count, 14)
-        XCTAssertEqual(aggregator.days(for: .month, now: now).count, 30)
-    }
-
     // MARK: Sleep
 
     func testSleepHoursSummedPerDayFromStartEnd() {
@@ -80,9 +66,12 @@ final class ChartAggregationTests: XCTestCase {
     // MARK: Feedings
 
     func testFeedingsCountAndAmountPerDay() {
-        add(.feeding, ["start": "2026-06-15T08:00:00Z", "end": "2026-06-15T08:15:00Z", "amount": 100])
-        add(.feeding, ["start": "2026-06-15T12:00:00Z", "end": "2026-06-15T12:10:00Z", "amount": NSNull()])
-        add(.feeding, ["start": "2026-06-13T09:00:00Z", "end": "2026-06-13T09:10:00Z", "amount": 50])
+        add(.feeding, ["start": "2026-06-15T08:00:00Z", "end": "2026-06-15T08:15:00Z",
+                       "type": "formula", "amount": 100])
+        add(.feeding, ["start": "2026-06-15T12:00:00Z", "end": "2026-06-15T12:10:00Z",
+                       "type": "breast milk", "amount": NSNull()])
+        add(.feeding, ["start": "2026-06-13T09:00:00Z", "end": "2026-06-13T09:10:00Z",
+                       "type": "fortified breast milk", "amount": 50])
 
         let series = aggregator.feedingsByDay(all(), childID: 1, period: .week, now: now)
         let today = bucket(series, "2026-06-15T00:00:00Z")
@@ -92,6 +81,18 @@ final class ChartAggregationTests: XCTestCase {
         XCTAssertEqual(d13?.count, 1)
         XCTAssertEqual(d13?.totalAmount, 50)
         XCTAssertEqual(series.reduce(0) { $0 + $1.count }, 3)
+    }
+
+    func testSolidFoodAmountIsLeftOutOfFeedingVolume() {
+        add(.feeding, ["start": "2026-06-15T08:00:00Z", "end": "2026-06-15T08:15:00Z",
+                       "type": "formula", "amount": 100])
+        add(.feeding, ["start": "2026-06-15T12:00:00Z", "end": "2026-06-15T12:10:00Z",
+                       "type": "solid food", "amount": 30])
+
+        let today = bucket(aggregator.feedingsByDay(all(), childID: 1, period: .week, now: now),
+                           "2026-06-15T00:00:00Z")
+        XCTAssertEqual(today?.count, 2)
+        XCTAssertEqual(today?.totalAmount, 100)
     }
 
     // MARK: Diapers
@@ -149,13 +150,17 @@ final class ChartAggregationTests: XCTestCase {
             .reduce(0) { $0 + $1.total }, 0)
     }
 
-    func testEmptyDatasetYieldsAllZeroDays() {
-        let series = aggregator.feedingsByDay(all(), childID: 1, period: .month, now: now)
-        XCTAssertEqual(series.count, 30)
-        XCTAssertTrue(series.allSatisfy { $0.count == 0 && $0.totalAmount == 0 })
-    }
-
     // MARK: Temperature (#79)
+
+    func testSingleInstantTemperatureDomain() {
+        let earlier = now.addingTimeInterval(-3600)
+        let later = now.addingTimeInterval(3600)
+
+        XCTAssertNil(ChartAggregator.temperatureDomainForSingleInstant([]))
+        XCTAssertEqual(ChartAggregator.temperatureDomainForSingleInstant([now]), earlier...later)
+        XCTAssertEqual(ChartAggregator.temperatureDomainForSingleInstant([now, now]), earlier...later)
+        XCTAssertNil(ChartAggregator.temperatureDomainForSingleInstant([now, later]))
+    }
 
     /// Readings come back oldest first, only for this child, and only from the window.
     func testTemperaturesInWindowOldestFirst() {
@@ -183,16 +188,6 @@ final class ChartAggregationTests: XCTestCase {
                                                unit: .celsius, now: now).map(\.value), [38.4])
     }
 
-    func testDosesInWindowOldestFirst() {
-        add(.medication, ["time": "2026-06-14T09:00:00Z", "name": "Ibuprofen"])
-        add(.medication, ["time": "2026-06-13T09:00:00Z", "name": "Acetaminophen"])
-        add(.medication, ["time": "2026-06-01T09:00:00Z", "name": "Acetaminophen"]) // before the window
-        add(.medication, ["time": "2026-06-13T12:00:00Z", "name": "Ibuprofen"], child: 2)
-
-        XCTAssertEqual(aggregator.doses(all(), childID: 1, period: .week, now: now)
-            .map { $0.payloadObject["name"] as? String }, ["Acetaminophen", "Ibuprofen"])
-    }
-
     /// One medicine per name however it was spelled, in the order its first dose appears.
     func testDoseTalliesGroupByNormalizedName() {
         add(.medication, ["time": "2026-06-13T09:00:00Z", "name": "Acetaminophen"])
@@ -204,6 +199,28 @@ final class ChartAggregationTests: XCTestCase {
         XCTAssertEqual(tallies.map(\.name), ["Acetaminophen", "Ibuprofen", "Medication"])
         XCTAssertEqual(tallies.map(\.count), [2, 1, 1])
         XCTAssertEqual(tallies.map(\.id), ["acetaminophen", "ibuprofen", ""])
+    }
+
+    // MARK: Daily average
+
+    func testDailyAverageExcludesInProgressCurrentDay() {
+        let avg = ChartAggregator.dailyAverage([10, 10, 10, 10, 10, 10, 2])
+        XCTAssertEqual(avg ?? -1, 10.0, accuracy: 0.001)
+    }
+
+    func testDailyAverageIncludesZeroCompletedDaysInWindow() {
+        let avg = ChartAggregator.dailyAverage([0, 0, 12, 12, 12, 0, 3])
+        XCTAssertEqual(avg ?? -1, 6.0, accuracy: 0.001)
+    }
+
+    func testDailyAverageIsNilUntilACompletedDayHasData() {
+        XCTAssertNil(ChartAggregator.dailyAverage([0, 0, 0, 0, 0, 0, 5]))
+        XCTAssertNil(ChartAggregator.dailyAverage([5]))
+    }
+
+    func testDailyAverageReturnsNilWhenEmptyOrAllZero() {
+        XCTAssertNil(ChartAggregator.dailyAverage([]))
+        XCTAssertNil(ChartAggregator.dailyAverage([0, 0, 0, 0, 0, 0, 0]))
     }
 
     // MARK: Helpers

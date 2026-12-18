@@ -146,6 +146,15 @@ struct LocalRepository {
         try? context.save()
     }
 
+    /// Move a running feeding timer to `side`. Stays on this device: the server has no field for it.
+    func selectSide(_ side: FeedingSides.Side, for timer: LocalEntity, at date: Date = .now) {
+        guard timer.isRunningTimer, TimerActivity(timer: timer) == .feeding else { return }
+        var sides = timer.feedingSides
+        sides.select(side, at: date)
+        timer.feedingSides = sides
+        try? context.save()
+    }
+
     /// Log a timer as a completed activity (feeding/sleep/tummy-time/pumping) with the payload's
     /// explicit `start` and `end`. Stops it first if nothing has.
     ///

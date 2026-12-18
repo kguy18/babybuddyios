@@ -23,6 +23,8 @@ struct RunningTimerAttributes: ActivityAttributes {
         var start: Date
         /// The child's first name (or `nil` for an unassigned timer), prefixed onto the header.
         var childName: String?
+        /// The sides a feeding has been on. Optional so a banner from an older build still decodes.
+        var sides: FeedingSides?
 
         /// The activity this timer represents, resolved from ``activityRaw``.
         var activity: TimerActivity? { activityRaw.flatMap(TimerActivity.init(rawValue:)) }
@@ -47,7 +49,8 @@ extension RunningTimerAttributes {
         let state = ContentState(timerName: name,
                                  activityRaw: TimerActivity(timer: timer)?.rawValue,
                                  start: timer.timestamp,
-                                 childName: childName)
+                                 childName: childName,
+                                 sides: timer.feedingSidesData == nil ? nil : timer.feedingSides)
         return (RunningTimerAttributes(timerLocalID: timer.localID.uuidString), state)
     }
 }

@@ -1,0 +1,3 @@
+scheme: BabyBuddy
+bundle_id: com.kurtisguy.BabyBuddy
+seed: scripts/seed-demo.sh   # run with UDID and BUNDLE_ID exported

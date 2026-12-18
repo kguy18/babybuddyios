@@ -9,7 +9,7 @@ import SwiftUI
 /// type/method set in Settings, `start = end = now`) — since those defaults won't suit every
 /// family it's both editable and surfaced as its own distinct tile rather than blended into the
 /// diaper set. `kind` keeps the intent general across both record types.
-enum QuickLogAction: String, AppEnum, CaseIterable {
+enum QuickLogAction: String, AppEnum, CaseIterable, Codable {
     case wetDiaper, solidDiaper, wetAndSolidDiaper, quickFeed
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation { "Quick Log" }
@@ -62,10 +62,12 @@ enum QuickLogAction: String, AppEnum, CaseIterable {
         case .solidDiaper:       return change(childID, iso, wet: false, solid: true)
         case .wetAndSolidDiaper: return change(childID, iso, wet: true, solid: true)
         case .quickFeed:
+            let type = SharedDefaults.quickFeedType
+            let method = SharedDefaults.quickFeedMethod.allowedMethod(for: type)
             return [
                 "child": childID, "start": iso, "end": iso,
-                "type": SharedDefaults.quickFeedType.rawValue,
-                "method": SharedDefaults.quickFeedMethod.rawValue,
+                "type": type.rawValue,
+                "method": method.rawValue,
             ]
         }
     }

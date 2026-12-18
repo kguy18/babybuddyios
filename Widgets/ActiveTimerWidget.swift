@@ -14,7 +14,7 @@ struct ActiveTimerWidget: Widget {
         }
         .configurationDisplayName("Active timer")
         .description("See your running timer at a glance and stop it with one tap.")
-        .supportedFamilies([.systemSmall, .accessoryRectangular, .accessoryCircular, .accessoryInline])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
     }
 }
 
@@ -26,6 +26,7 @@ struct TimerSnapshot {
     let name: String
     let start: Date
     let activity: TimerActivity?
+    var sides = FeedingSides()
 }
 
 struct ActiveTimerEntry: TimelineEntry {
@@ -63,7 +64,7 @@ struct ActiveTimerProvider: TimelineProvider {
         else { return nil }
         let name = (timer.payloadObject["name"] as? String) ?? String(localized: "Timer")
         return TimerSnapshot(localID: timer.localID.uuidString, name: name, start: timer.timestamp,
-                             activity: TimerActivity(timer: timer))
+                             activity: TimerActivity(timer: timer), sides: timer.feedingSides)
     }
 }
 
@@ -148,6 +149,7 @@ struct ActiveTimerView: View {
 
     private func running(_ timer: TimerSnapshot) -> some View {
         let tint = timer.activity.map(BBColor.tint(for:)) ?? BBColor.brand
+        let showsSides = family == .systemMedium && timer.activity == .feeding
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 5) {
                 Image(systemName: timer.activity?.systemImage ?? "timer")
@@ -162,13 +164,24 @@ struct ActiveTimerView: View {
                     .foregroundStyle(BBColor.feeding)
             }
             Spacer(minLength: 4)
-            Text(timer.start, style: .timer)
-                .font(.system(size: 30, weight: .medium, design: .rounded))
-                .monospacedDigit()
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
+            HStack(spacing: 8) {
+                Text(timer.start, style: .timer)
+                    .font(.system(size: 30, weight: .medium, design: .rounded))
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                if showsSides {
+                    // Too short for a row of its own under the sides.
+                    Spacer(minLength: 0)
+                    stopControl(timer).frame(width: 92)
+                }
+            }
             Spacer(minLength: 6)
-            stopControl(timer)
+            if showsSides {
+                FeedingSideButtons(timerLocalID: timer.localID, sides: timer.sides, start: timer.start)
+            } else {
+                stopControl(timer)
+            }
         }
         .widgetURL(URL(string: "babybuddy://timer/\(timer.localID)"))
     }

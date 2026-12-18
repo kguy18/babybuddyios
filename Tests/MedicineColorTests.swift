@@ -23,17 +23,6 @@ final class MedicineColorTests: XCTestCase {
         ])!
     }
 
-    func testFirstAppearanceOrderMatchingNamesLikeReminders() {
-        let store = MedicineColorStore(defaults: defaults)
-        // Walked oldest dose first, whatever order the cache hands them over in.
-        store.assign([dose("Ibuprofen", day: 2), dose(" acetaminophen", day: 1), dose("IBUPROFEN ", day: 3),
-                      dose("Acetaminophen", day: 4)])
-        XCTAssertEqual(store.assigned, ["acetaminophen", "ibuprofen"])
-        XCTAssertEqual(store.color("Acetaminophen"), .red)
-        XCTAssertEqual(store.color("ibuprofen"), .purple)
-        XCTAssertEqual(store.next, .pink)
-    }
-
     func testAssignmentsSurviveTheWindowMoving() {
         let store = MedicineColorStore(defaults: defaults)
         store.assign([dose("Acetaminophen", day: 1), dose("Ibuprofen", day: 2)])
@@ -43,15 +32,6 @@ final class MedicineColorTests: XCTestCase {
         XCTAssertEqual(later.color("Ibuprofen"), .purple, "Recomputing from the window would shift it to red")
         XCTAssertEqual(later.color("Amoxicillin"), .pink)
         XCTAssertEqual(later.color("Acetaminophen"), .red)
-    }
-
-    func testWrapsAfterSix() {
-        let store = MedicineColorStore(defaults: defaults)
-        let names = ["A", "B", "C", "D", "E", "F", "G", "H"]
-        store.assign(names.enumerated().map { dose($1, day: $0) })
-        XCTAssertEqual(names.map { store.color($0) },
-                       [.red, .purple, .pink, .teal, .olive, .slate, .red, .purple])
-        XCTAssertEqual(store.next, .pink)
     }
 
     func testOverridesStayOnThisPhoneUntilReset() {

@@ -16,10 +16,12 @@ struct InsightsView: View {
     @Query(filter: #Predicate<LocalEntity> { $0.kindRaw == "child" }, sort: \.timestamp)
     private var children: [LocalEntity]
     @State private var period: ChartPeriod = .week
+    @AppStorage(DailyRhythmPreferences.visibleKey) private var showDailyRhythm = true
     @State private var colors = MedicineColorStore.shared
     // Watched so the temperature card follows Settings ▸ Sick mode; the keys and defaults are the
     // ones ``SickMode`` reads.
     @AppStorage(TemperatureUnit.key, store: SharedDefaults.suite) private var storedUnit: TemperatureUnit?
+    @AppStorage(VolumeUnit.key, store: SharedDefaults.suite) private var volume: VolumeUnit = .ml
     @AppStorage(SickMode.feverLineKey, store: SharedDefaults.suite) private var feverLineCelsius = SickMode.defaultFeverLine
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The panes either side of the fold on iPhone Duo's open display, or nil for one column.
@@ -50,6 +52,9 @@ struct InsightsView: View {
                     periodPicker
 
                     sleepCard
+                    if showDailyRhythm {
+                        DailyRhythmCard(entities: chartEntities, childID: selectedChildID, period: period)
+                    }
                     feedingCard
                     diaperCard
                     tummyTimeCard
@@ -137,10 +142,11 @@ struct InsightsView: View {
 
     private var sleepCard: some View {
         let series = aggregator.sleepHoursByDay(chartEntities, childID: selectedChildID, period: period)
-        let total = series.reduce(0) { $0 + $1.hours }
-        let hasData = total > 0
-        return ChartCard(title: String(localized: "Sleep"), icon: .sleep,
-                         summary: hasData ? String(localized: "Avg \(oneDecimal(total / Double(series.count)))h / day") : nil) {
+        let avg = ChartAggregator.dailyAverage(series.map(\.hours))
+        let hasData = series.contains { $0.hours > 0 }
+        let title = String(localized: "Sleep")
+        return ChartCard(title: title, icon: .sleep,
+                         summary: avg.map { String(localized: "Avg \(oneDecimal($0))h / day") }) {
             if hasData {
                 Chart(series) { day in
                     BarMark(
@@ -154,6 +160,8 @@ struct InsightsView: View {
                 .chartYAxisLabel("Hours")
                 .modifier(DayAxis(period: period))
                 .frame(height: chartHeight)
+                .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: EntityFormatting.spokenDuration($0.hours * 3600)) },
+                                            title: title, identifier: "sleep"))
             } else {
                 emptyChart(String(localized: "No sleep logged"))
             }
@@ -164,11 +172,12 @@ struct InsightsView: View {
 
     private var feedingCard: some View {
         let series = aggregator.feedingsByDay(chartEntities, childID: selectedChildID, period: period)
-        let totalCount = series.reduce(0) { $0 + $1.count }
-        let hasData = totalCount > 0
+        let avgCount = ChartAggregator.dailyAverage(series.map { Double($0.count) })
+        let avgAmount = ChartAggregator.dailyAverage(series.map(\.totalAmount))
+        let hasData = series.contains { $0.count > 0 }
         let hasAmounts = series.contains { $0.totalAmount > 0 }
         return ChartCard(title: String(localized: "Feedings"), icon: .feeding,
-                         summary: hasData ? String(localized: "Avg \(oneDecimal(Double(totalCount) / Double(series.count))) / day") : nil) {
+                         summary: avgCount.map { String(localized: "Avg \(oneDecimal($0)) / day") }) {
             if hasData {
                 VStack(alignment: .leading, spacing: 14) {
                     Chart(series) { day in
@@ -183,11 +192,29 @@ struct InsightsView: View {
                     .chartYAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
                     .modifier(DayAxis(period: period))
                     .frame(height: chartHeight)
+                    .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: String(localized: "\($0.count) feedings")) },
+                                                title: String(localized: "Feeding count"), identifier: "feeding-count"))
 
                     if hasAmounts {
                         Divider().overlay(BBColor.divider)
-                        Text("Amount (ml)")
+                        let amountLabel = Text("Amount (\(volume.symbol))")
                             .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        let avgAmountText = avgAmount.map {
+                            Text(String(localized: "Avg \(dailyVolume($0)) / day"))
+                                .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                        }
+                        if typeSize.isAccessibilitySize {
+                            VStack(alignment: .leading, spacing: 2) {
+                                amountLabel
+                                avgAmountText
+                            }
+                        } else {
+                            HStack(spacing: 0) {
+                                amountLabel
+                                Spacer(minLength: 8)
+                                avgAmountText
+                            }
+                        }
                         Chart(series) { day in
                             BarMark(
                                 x: .value("Day", day.day, unit: .day),
@@ -195,10 +222,12 @@ struct InsightsView: View {
                             .foregroundStyle(BBColor.feeding.opacity(0.55))
                             .cornerRadius(3)
                             .accessibilityLabel(dayLabel(day.day))
-                            .accessibilityValue("\(Int(day.totalAmount)) millilitres")
+                            .accessibilityValue(volume.spoken(day.totalAmount))
                         }
                         .modifier(DayAxis(period: period))
                         .frame(height: chartHeight * 0.8)
+                        .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: volume.format($0.totalAmount)) },
+                                                    title: String(localized: "Feeding amount"), identifier: "feeding-amount"))
                     }
                 }
             } else {
@@ -226,7 +255,8 @@ struct InsightsView: View {
             [DiaperPoint(day: $0.day, kind: String(localized: "Wet"), count: $0.wet),
              DiaperPoint(day: $0.day, kind: String(localized: "Solid"), count: $0.solid)]
         }
-        return ChartCard(title: String(localized: "Diapers"), icon: .change,
+        let title = String(localized: "Diapers")
+        return ChartCard(title: title, icon: .change,
                          summary: hasData ? String(localized: "\(totalWet) wet · \(totalSolid) solid") : nil) {
             if hasData {
                 Chart(points) { point in
@@ -245,6 +275,8 @@ struct InsightsView: View {
                 .modifier(DayAxis(period: period))
                 .chartLegend(position: .bottom, spacing: 8)
                 .frame(height: chartHeight)
+                .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: String(localized: "\($0.wet) wet · \($0.solid) solid")) },
+                                            title: title, identifier: "diapers"))
             } else {
                 emptyChart(String(localized: "No diaper changes logged"))
             }
@@ -255,10 +287,11 @@ struct InsightsView: View {
 
     private var tummyTimeCard: some View {
         let series = aggregator.tummyTimeMinutesByDay(chartEntities, childID: selectedChildID, period: period)
-        let total = series.reduce(0) { $0 + $1.minutes }
-        let hasData = total > 0
-        return ChartCard(title: String(localized: "Tummy Time"), icon: .tummyTime,
-                         summary: hasData ? String(localized: "Avg \(Int(total / Double(series.count))) min / day") : nil) {
+        let avg = ChartAggregator.dailyAverage(series.map(\.minutes))
+        let hasData = series.contains { $0.minutes > 0 }
+        let title = String(localized: "Tummy Time")
+        return ChartCard(title: title, icon: .tummyTime,
+                         summary: avg.map { String(localized: "Avg \(Int($0)) min / day") }) {
             if hasData {
                 Chart(series) { day in
                     BarMark(
@@ -272,6 +305,8 @@ struct InsightsView: View {
                 .chartYAxisLabel("Minutes")
                 .modifier(DayAxis(period: period))
                 .frame(height: chartHeight)
+                .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: EntityFormatting.spokenDuration($0.minutes * 60)) },
+                                            title: title, identifier: "tummy"))
             } else {
                 emptyChart(String(localized: "No tummy time logged"))
             }
@@ -283,10 +318,10 @@ struct InsightsView: View {
     private var pumpingCard: some View {
         let series = aggregator.pumpingByDay(chartEntities, childID: selectedChildID, period: period)
         let totalCount = series.reduce(0) { $0 + $1.count }
-        let totalAmount = series.reduce(0) { $0 + $1.totalAmount }
+        let avgAmount = ChartAggregator.dailyAverage(series.map(\.totalAmount))
         let hasData = totalCount > 0
         return ChartCard(title: String(localized: "Pumping"), icon: .pumping,
-                         summary: hasData ? String(localized: "Avg \(Int(totalAmount / Double(series.count))) ml / day") : nil) {
+                         summary: avgAmount.map { String(localized: "Avg \(dailyVolume($0)) / day") }) {
             if hasData {
                 VStack(alignment: .leading, spacing: 14) {
                     Chart(series) { day in
@@ -296,11 +331,13 @@ struct InsightsView: View {
                         .foregroundStyle(BBColor.pumping)
                         .cornerRadius(3)
                         .accessibilityLabel(dayLabel(day.day))
-                        .accessibilityValue("\(Int(day.totalAmount)) millilitres")
+                        .accessibilityValue(volume.spoken(day.totalAmount))
                     }
-                    .chartYAxisLabel("ml")
+                    .chartYAxisLabel(volume.symbol)
                     .modifier(DayAxis(period: period))
                     .frame(height: chartHeight)
+                    .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: volume.format($0.totalAmount)) },
+                                                title: String(localized: "Pumping amount"), identifier: "pumping-amount"))
 
                     Divider().overlay(BBColor.divider)
                     Text("Sessions")
@@ -317,6 +354,8 @@ struct InsightsView: View {
                     .chartYAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
                     .modifier(DayAxis(period: period))
                     .frame(height: chartHeight * 0.8)
+                    .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: String(localized: "\($0.count) sessions")) },
+                                                title: String(localized: "Pumping sessions"), identifier: "pumping-count"))
                 }
             } else {
                 emptyChart(String(localized: "No pumping logged"))
@@ -335,14 +374,18 @@ struct InsightsView: View {
         let readings = aggregator.temperatures(chartEntities, childID: selectedChildID,
                                                period: period, unit: unit, now: now)
         let doses = aggregator.doses(chartEntities, childID: selectedChildID, period: period, now: now)
+        let times = readings.map(\.time) + doses.map(\.timestamp)
+        let singleInstantDomain = ChartAggregator.temperatureDomainForSingleInstant(times)
+        let showsDates = spansDays(times)
         let peak = readings.max { $0.value < $1.value }
-        return ChartCard(title: String(localized: "Temperature"), icon: .temperature,
+        let title = String(localized: "Temperature")
+        return ChartCard(title: title, icon: .temperature,
                          summary: peak.map { String(localized: "Peak \(unit.format($0.value))") }) {
             if readings.isEmpty {
                 emptyChart(String(localized: "No temperatures logged"))
             } else {
                 VStack(alignment: .leading, spacing: 14) {
-                    Chart {
+                    let chart = Chart {
                         ForEach(doses, id: \.localID) { dose in
                             RuleMark(x: .value("Dose", dose.timestamp))
                                 .lineStyle(StrokeStyle(lineWidth: 1.5))
@@ -371,22 +414,31 @@ struct InsightsView: View {
                     // Charts would otherwise anchor the axis at 0 and flatten a fever into a
                     // straight line. The margins are the sick card's, so both read the same shape.
                     .chartYScale(domain: temperatureDomain(readings))
-                    // No x scale of its own. The marks carry their own times and the period control
-                    // decides what's included, so a spell of hours fills the card as a fortnight
-                    // does. The labels follow the same way, clock times while it all fits in a day
-                    // and a half. Charts' own date labels carry both and clip to "Sep 22…".
+                    // Use clock times for a spell of up to a day and a half. Charts' default
+                    // date labels include both the date and time and can clip to "Sep 22…".
                     .chartXAxis {
-                        AxisMarks(values: .automatic(desiredCount: 4)) { value in
+                        AxisMarks(values: singleInstantDomain == nil ? .automatic(desiredCount: 4) : .stride(by: .hour)) { value in
                             AxisTick()
                             AxisValueLabel {
                                 if let date = value.as(Date.self) {
-                                    Text(date.formatted(spansDays(readings, doses)
+                                    Text(date.formatted(showsDates
                                         ? .dateTime.month(.abbreviated).day() : .dateTime.hour()))
                                 }
                             }
                         }
                     }
+                    Group {
+                        // Let the marks define the scale unless they all fall at one instant.
+                        // This keeps a spell of hours filling the card as a fortnight does.
+                        if let singleInstantDomain {
+                            chart.chartXScale(domain: singleInstantDomain)
+                        } else {
+                            chart
+                        }
+                    }
                     .frame(height: chartHeight)
+                    .modifier(ChartValueDetails(values: readings.map { TrendValue(date: $0.time, text: "\(TrendValue.amount($0.value)) \(unit.symbol)", recordID: $0.entity.localID) },
+                                                title: title, identifier: "temperature", daily: false))
 
                     Text("Fever line at \(unit.format(feverLine))")
                         .font(.caption).foregroundStyle(.secondary)
@@ -414,6 +466,8 @@ struct InsightsView: View {
     }
 
     private var unit: TemperatureUnit { storedUnit ?? .region }
+    /// A daily average: whole millilitres, ounces to one decimal.
+    private func dailyVolume(_ value: Double) -> String { volume.format(volume == .ml ? value.rounded() : value) }
     private var feverLine: Double { unit.convert(feverLineCelsius, from: .celsius) }
 
     /// Whether the card draws a chart or its empty state over `period`, for ``Analytics``. The card
@@ -425,8 +479,7 @@ struct InsightsView: View {
     }
 
     /// Whether the marks reach over more than a day and a half, and so want dates on the x axis.
-    private func spansDays(_ readings: [SickMode.Reading], _ doses: [LocalEntity]) -> Bool {
-        let times = readings.map(\.time) + doses.map(\.timestamp)
+    private func spansDays(_ times: [Date]) -> Bool {
         guard let first = times.min(), let last = times.max() else { return false }
         return last.timeIntervalSince(first) > 36 * 3600
     }
@@ -509,19 +562,28 @@ private struct ChartCard<Content: View>: View {
                     // Beside the summary the title broke mid-word ("Slee / p"), so at these sizes
                     // the summary goes under it, and the tile goes, as it does on Home.
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(title).font(.headline)
+                        titleText
                         summaryText
                     }
                 } else {
                     HStack(spacing: 9) {
                         ActivityTile(kind: icon, size: 30, glyph: 17)
-                        Text(title).font(.headline)
+                        titleText
                         Spacer(minLength: 8)
                         summaryText
                     }
                 }
                 content()
             }
+        }
+    }
+
+    @ViewBuilder private var titleText: some View {
+        let heading = Text(title).font(.headline)
+        if icon == .sleep {
+            heading.accessibilityIdentifier("trends-sleep-title")
+        } else {
+            heading
         }
     }
 

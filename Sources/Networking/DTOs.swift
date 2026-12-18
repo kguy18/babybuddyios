@@ -43,6 +43,19 @@ enum FeedingMethod: String, Codable, CaseIterable, Identifiable {
     case bothBreasts = "both breasts"
     case parentFed = "parent fed"
     case selfFed = "self fed"
+
+    static func options(for type: FeedingType) -> [FeedingMethod] {
+        switch type {
+        case .breastMilk: return allCases
+        case .formula, .fortifiedBreastMilk, .solidFood: return [.bottle, .parentFed, .selfFed]
+        }
+    }
+
+    func allowedMethod(for type: FeedingType) -> FeedingMethod {
+        let options = Self.options(for: type)
+        return options.contains(self) ? self : options[0]
+    }
+
     var id: String { rawValue }
     var label: String {
         switch self {

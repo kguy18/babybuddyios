@@ -30,11 +30,9 @@
 #   scripts/ui-test.sh --duo-open [xcodebuild args]
 #
 # --duo-open runs on iPhone Duo's open display: a device named "BabyBuddy UI Tests Duo", cloned from
-# an installed iPhone Duo, unfolded with scripts/duoctl after it boots. XCUITest can't unfold it, and
-# FoldTests skip unless the display is open. It runs FoldTests and SmokeTests unless the arguments
-# name tests of their own, and on a failure saves what the open display showed to build/duo-open.png.
-# With UI_TEST_DUO_ROTATE=portrait it turns the open display on its side first, the way people
-# hold it, which FoldTests that need it check for and the rest skip.
+# an installed iPhone Duo, unfolded with scripts/duoctl after it boots, which XCUITest can't do. It
+# runs SmokeTests unless the arguments name tests of their own, and on a failure saves what the open
+# display showed to build/duo-open.png.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DEVICE="${UI_TEST_DEVICE:-BabyBuddy UI Tests}"
@@ -64,7 +62,7 @@ elif [ "${1:-}" = "--duo-open" ]; then
   RESULT=build/UITests-duo-open.xcresult
   case " $* " in
     *" -only-testing"*) ;;
-    *) LANE+=(-only-testing:BabyBuddyUITests/FoldTests -only-testing:BabyBuddyUITests/SmokeTests) ;;
+    *) LANE+=(-only-testing:BabyBuddyUITests/SmokeTests) ;;
   esac
 fi
 
@@ -85,6 +83,7 @@ if simlock_wanted; then
 else
 # No simlock, as on CI: find or create the named device, then erase and boot it. Left unindented so
 # this path reads as it did before simlock.
+CREATED=""
 UDID=$(xcrun simctl list devices available --json | python3 -c '
 import json, sys
 for devs in json.load(sys.stdin)["devices"].values():
@@ -102,6 +101,7 @@ for rt, ds in sorted(json.load(sys.stdin)["devices"].items(), reverse=True):
             print(d["deviceTypeIdentifier"], rt); sys.exit()
 sys.exit("no iPhone Duo simulator installed: Xcode 27.1 or later ships one")')
   UDID=$(xcrun simctl create "$DEVICE" "$TYPE" "$RUNTIME")
+  CREATED=1
   echo "created simulator '$DEVICE' ($UDID)"
 elif [ -z "$UDID" ]; then
   RUNTIME=$(xcrun simctl list runtimes available --json | python3 -c '
@@ -110,12 +110,16 @@ rts = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS"]
 rts.sort(key=lambda r: [int(x) for x in r["version"].split(".")])
 print(rts[-1]["identifier"])')
   UDID=$(xcrun simctl create "$DEVICE" "iPhone 17 Pro" "$RUNTIME")
+  CREATED=1
   echo "created simulator '$DEVICE' ($UDID)"
 fi
 
 trap 'xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true' EXIT
-xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
-xcrun simctl erase "$UDID"
+# A simulator created just now is already clean; only a reused one needs erasing.
+if [ -z "$CREATED" ]; then
+  xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
+  xcrun simctl erase "$UDID"
+fi
 xcrun simctl boot "$UDID"
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 fi
@@ -123,7 +127,7 @@ fi
 if [ -n "$DUO_OPEN" ]; then
   export DUOCTL_UDID="$UDID"
   # Unfold, then check the inner screen took over: duoctl drives private simulator interfaces, and
-  # a run that stayed on the front display would only skip FoldTests.
+  # a run that stayed on the front display would pass without testing the open one.
   mkdir -p build
   unfold() {
     scripts/duoctl open \
@@ -159,9 +163,6 @@ for d in json.load(sys.stdin)["result"]["displays"]:
     echo "duoctl open didn't take (attempt $ATTEMPT of 8); trying again in 15 s"
     sleep 15
   done
-  # UI_TEST_DUO_ROTATE=portrait turns the open display on its side for the run, fold across it.
-  # XCUIDevice can't: the app is portrait-locked, and only the system turns it there.
-  if [ -n "${UI_TEST_DUO_ROTATE:-}" ]; then scripts/duoctl rotate "$UI_TEST_DUO_ROTATE"; fi
 fi
 
 # A Duo shard's first test paid the simulator's cold start on top of its own waits. With a
@@ -189,6 +190,7 @@ set +e
 # so that lane gets 420 and 600.
 # UI_TEST_XCTESTRUN runs tests already built with `build-for-testing` instead of building them, as
 # CI's iPhone Duo shards do with the one build they share.
+# No index store: only Xcode's editor reads it, and writing it slows the build.
 if [ -n "${UI_TEST_XCTESTRUN:-}" ]; then
   BUILD=(-xctestrun "$UI_TEST_XCTESTRUN" test-without-building)
 else
@@ -203,7 +205,7 @@ fi
 xcodebuild "${BUILD[@]}" -destination "id=$UDID" ${XCODEBUILD_SET[@]+"${XCODEBUILD_SET[@]}"} \
   -resultBundlePath "$RESULT" \
   -test-timeouts-enabled YES "${ALLOWANCE[@]}" \
-  CODE_SIGNING_ALLOWED=NO -quiet "${LANE[@]}" "$@"
+  CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet "${LANE[@]}" "$@"
 STATUS=$?
 set -e
 if [ -n "$DUO_OPEN" ] && [ "$STATUS" -ne 0 ]; then
@@ -221,10 +223,10 @@ print(f"UI tests: {passed} passed, {failed} failed, {skipped} skipped (of {total
 for t in s.get("testFailures", []):
     print("  FAIL {}: {}".format(t.get("testName"), t.get("failureText")))
 # A skip is how the server lane reports an unreachable server, and how a test that leaves the app
-# sits out on iPhone Duo, and how FoldTests sit out anywhere but the open display: green, but with
-# coverage missing, so it has to be visible on the run rather than buried in this line.
+# sits out on iPhone Duo: green, but with coverage missing, so it has to be visible on the run
+# rather than buried in this line.
 if skipped:
-    print(f"::warning::{skipped} UI tests skipped: the demo server unreachable or not configured, tests that leave the app on iPhone Duo, or FoldTests off the open display")
+    print(f"::warning::{skipped} UI tests skipped: the demo server unreachable or not configured, or tests that leave the app on iPhone Duo")
 if total == 0:
     print("::error::zero UI tests ran — check the -only-testing filter"); sys.exit(1)
 # On the open display nothing should skip: a skip there means a test misread the display.

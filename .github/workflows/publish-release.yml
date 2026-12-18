@@ -175,7 +175,14 @@ jobs:
             --jq ".[] | select(.title == \"$VERSION\") | .number")
           : > "$RUNNER_TEMP/issues.jsonl"
           if [ -n "$MILESTONE" ]; then
-            for N in $(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?milestone=$MILESTONE&state=all&per_page=100" --jq '.[].number'); do
+            # A PR also names the requests of the issues it closes (AGENTS.md, "Feedback requests").
+            # Those issues carry the Quackback: lines and usually have no milestone of their own.
+            NUMBERS=$(for N in $(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?milestone=$MILESTONE&state=all&per_page=100" --jq '.[].number'); do
+              echo "$N"
+              gh pr view "$N" --repo "$GITHUB_REPOSITORY" --json closingIssuesReferences \
+                --jq '.closingIssuesReferences[].number' 2>/dev/null || true
+            done | sort -un)
+            for N in $NUMBERS; do
               gh api "repos/$GITHUB_REPOSITORY/issues/$N" --jq '{author_association, body, user: {login: .user.login, type: .user.type}}' > "$RUNNER_TEMP/issue.json"
               gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$N/comments" --jq '.[] | {author_association, body, user: {login: .user.login, type: .user.type}}' |
                 jq -cs --slurpfile issue "$RUNNER_TEMP/issue.json" '$issue[0] + {comments: .}' >> "$RUNNER_TEMP/issues.jsonl"

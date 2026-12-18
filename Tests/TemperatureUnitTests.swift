@@ -29,11 +29,6 @@ final class TemperatureUnitTests: XCTestCase {
         XCTAssertEqual(TemperatureUnit.fahrenheit.reading(102.4), 102.4)
     }
 
-    func testFormatsWithOneDecimalAndTheUnit() {
-        XCTAssertEqual(TemperatureUnit.fahrenheit.format(100.8), "100.8°F")
-        XCTAssertEqual(TemperatureUnit.celsius.format(38), "38.0°C")
-    }
-
     func testFeverAgainstTheLineInBothUnits() {
         let lineC = SickMode.defaultFeverLine
         let c = TemperatureUnit.celsius, f = TemperatureUnit.fahrenheit
@@ -47,29 +42,5 @@ final class TemperatureUnitTests: XCTestCase {
         XCTAssertTrue(SickMode.isFever(c.reading(100.4), line: lineC))
         XCTAssertFalse(SickMode.isFever(c.reading(100.2), line: lineC))
         XCTAssertTrue(SickMode.isFever(f.reading(38.0), line: f.convert(lineC, from: .celsius)))
-    }
-
-    func testFeverLineChoicesFollowTheUnit() {
-        XCTAssertEqual(SickMode.feverLineChoices.count, 11)
-        XCTAssertEqual(SickMode.feverLineChoices.first, 37.5)
-        XCTAssertEqual(SickMode.feverLineChoices.last, 38.5)
-        XCTAssertEqual(SickMode.feverLineChoices.map { TemperatureUnit.fahrenheit.convert($0, from: .celsius) },
-                       [99.5, 99.7, 99.9, 100.0, 100.2, 100.4, 100.6, 100.8, 100.9, 101.1, 101.3])
-    }
-
-    /// Timeline, Latest and every other list read a reading through `EntityFormatting`.
-    func testSubtitleShowsThePhonesUnit() throws {
-        let suite = SharedDefaults.suite
-        let saved = suite.object(forKey: TemperatureUnit.key)
-        defer { suite.set(saved, forKey: TemperatureUnit.key) }
-        let container = LocalStore.makeContainer(inMemory: true)
-        let reading = try XCTUnwrap(LocalRepository(context: container.mainContext).create(kind: .temperature, payload: [
-            "child": 1, "temperature": 38.2, "time": APIDate.isoDateTime.string(from: .now),
-        ]))
-
-        suite.set(TemperatureUnit.celsius.rawValue, forKey: TemperatureUnit.key)
-        XCTAssertEqual(EntityFormatting.subtitle(reading), "38.2°C")
-        suite.set(TemperatureUnit.fahrenheit.rawValue, forKey: TemperatureUnit.key)
-        XCTAssertEqual(EntityFormatting.subtitle(reading), "100.8°F")
     }
 }

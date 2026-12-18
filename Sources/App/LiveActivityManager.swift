@@ -80,12 +80,13 @@ final class LiveActivityManager {
             configurations: ModelConfiguration(schema: LocalStore.schema, url: LocalStore.storeURL))
         else { return nil }
         let context = ModelContext(container)
-        let descriptor = FetchDescriptor<LocalEntity>(
-            predicate: #Predicate { $0.kindRaw == "timer" },
+        // Matches `isRunningTimer`, which a #Predicate can't call.
+        let pendingDelete = SyncState.pendingDelete.rawValue
+        var descriptor = FetchDescriptor<LocalEntity>(
+            predicate: #Predicate { $0.kindRaw == "timer" && $0.stoppedAt == nil && $0.syncStateRaw != pendingDelete },
             sortBy: [SortDescriptor(\.timestamp, order: .reverse)])
-        guard let timers = try? context.fetch(descriptor),
-              let timer = timers.first(where: \.isRunningTimer)
-        else { return nil }
+        descriptor.fetchLimit = 1
+        guard let timer = try? context.fetch(descriptor).first else { return nil }
         return RunningTimerAttributes.from(timer: timer,
                                            childName: childFirstName(for: timer.childID, in: context))
     }
@@ -94,9 +95,7 @@ final class LiveActivityManager {
     /// not found. Used to prefix the Live Activity header (e.g. "Patrick · Sleep").
     private func childFirstName(for childID: Int?, in context: ModelContext) -> String? {
         guard let childID else { return nil }
-        let descriptor = FetchDescriptor<LocalEntity>(predicate: #Predicate { $0.kindRaw == "child" })
-        guard let children = try? context.fetch(descriptor),
-              let child = children.first(where: { $0.serverID == childID }) else { return nil }
+        guard let child = LocalStore.fetch(kind: .child, serverID: childID, in: context) else { return nil }
         let payload = child.payloadObject
         let first = (payload["first_name"] as? String) ?? ""
         if !first.isEmpty { return first }

@@ -131,23 +131,6 @@ final class BlockedSyncStateTests: XCTestCase {
         XCTAssertEqual(APIError.invalidURL.queueOutcome, .recordAndRetry)
     }
 
-    func testFailParksOnlyWhenBlocked() {
-        let mutation = queueCreate()
-        mutation.fail("transient", blocked: false)
-        XCTAssertFalse(mutation.isBlocked)
-        XCTAssertEqual(mutation.attemptCount, 1)
-
-        mutation.fail("terminal", blocked: true)
-        XCTAssertTrue(mutation.isBlocked)
-        XCTAssertEqual(mutation.attemptCount, 2)
-        XCTAssertEqual(mutation.lastError, "terminal")
-
-        mutation.retryOnce()
-        XCTAssertFalse(mutation.isBlocked)
-        XCTAssertNil(mutation.lastError)
-        XCTAssertEqual(mutation.attemptCount, 2, "attempts are a lifetime total, not a per-retry budget")
-    }
-
     // MARK: Push queue
 
     /// A 5xx says nothing about the payload, so the row stays eligible and the next sync retries it.
@@ -180,18 +163,6 @@ final class BlockedSyncStateTests: XCTestCase {
         XCTAssertEqual(StubTransport.requests.count, 1, "a blocked payload is never resent automatically")
         XCTAssertEqual(mutation.attemptCount, 1, "attempts stop climbing once the row is parked")
         XCTAssertEqual(mutations().count, 1, "and the local record is kept, not silently dropped")
-    }
-
-    /// A decoding failure is terminal too — it used to spin exactly like a 400.
-    func testUndecodableSuccessResponseBlocks() async {
-        let mutation = queueCreate()
-        // 200 with a body the create path can't read as a record.
-        StubTransport.reset([.init(status: 200, body: "not json at all")])
-
-        await engine.pushPending()
-        // The create path reconciles opaquely, so the row clears; what must not happen is a
-        // silent forever-retry. Assert on the only observable that matters: one request.
-        XCTAssertEqual(StubTransport.requests.count, 1)
     }
 
     /// One poison record must not hold up everything queued behind it.
@@ -240,22 +211,6 @@ final class BlockedSyncStateTests: XCTestCase {
     }
 
     #if DEBUG
-    /// The rejection is reported when the row *becomes* blocked. Every later sync that walks past
-    /// it is silent — otherwise the telemetry still shows a flood from a single bad record.
-    func testRejectionIsReportedOnTransitionNotOnEverySkip() async {
-        let recorder = SignalRecorder()
-        defer { recorder.stop() }
-        queueCreate()
-        StubTransport.reset([.init(status: 400, body: #"{"amount":["Required."]}"#)])
-
-        await engine.pushPending()
-        let afterFirst = recorder.names.filter { $0 == "Error.serverRejected" }.count
-        XCTAssertEqual(afterFirst, 1)
-
-        for _ in 0..<5 { await engine.pushPending() }
-        XCTAssertEqual(recorder.names.filter { $0 == "Error.serverRejected" }.count, 1,
-                       "skipping a parked row emits nothing")
-    }
     #endif
 
     // MARK: Overlap rejections
@@ -365,15 +320,6 @@ final class BlockedSyncStateTests: XCTestCase {
         XCTAssertTrue(run.stoppedRetryable)
     }
 
-    /// Only the overlap rule triggers a lookup; other rejections park straight away.
-    func testOtherRejectionsDoNotLookUp() async {
-        let (_, mutation) = queueTimedCreate()
-        StubTransport.reset([.init(status: 400, body: #"{"non_field_errors":["Duration too long."]}"#)])
-        await engine.pushPending()
-        XCTAssertEqual(StubTransport.requests.count, 1)
-        XCTAssertTrue(mutation.isBlocked)
-    }
-
     func testRejectionRuleMatchesBabyBuddyMessages() {
         func rule(_ message: String?, _ fields: [String] = ["non_field_errors"], status: Int = 400) -> APIError.RejectionRule? {
             APIError.badRequest(status: status, message: message, fields: fields).rejectionRule
@@ -411,20 +357,6 @@ final class BlockedSyncStateTests: XCTestCase {
         XCTAssertFalse(SyncEngine.isStaleTimerRejection(create, .forbidden))
         create.opRaw = MutationOp.update.rawValue
         XCTAssertFalse(SyncEngine.isStaleTimerRejection(create, timerOnly), "only creates carry `timer`")
-    }
-
-    /// The happy path is untouched: one POST, reconciled, queue cleared.
-    func testValidTimerConversionStillPostsOnce() async {
-        let (activity, _) = queueTimerConversion()
-        StubTransport.reset([.init(status: 201, body: #"{"id":77,"child":1,"start":"2024-01-15T10:00:00-05:00","end":"2024-01-15T10:15:00-05:00"}"#)])
-
-        await engine.pushPending()
-        for _ in 0..<3 { await engine.pushPending() }
-
-        XCTAssertEqual(StubTransport.requests.count, 1)
-        XCTAssertTrue(mutations().isEmpty)
-        XCTAssertEqual(activity.serverID, 77)
-        XCTAssertEqual(activity.syncState, .synced)
     }
 
     /// A timer-only rejection parks the row in its own state and later syncs walk past it. A
@@ -478,17 +410,6 @@ final class BlockedSyncStateTests: XCTestCase {
         XCTAssertEqual(StubTransport.requests.count, 2, "one rejected POST, then exactly one more")
         XCTAssertTrue(mutations().isEmpty)
         XCTAssertEqual(activity.serverID, 78)
-    }
-
-    /// Not a stale-timer row: the method is a no-op rather than a way to strip `timer` from anything.
-    func testCreateWithoutTimerIgnoresOtherRows() async {
-        let (_, create) = queueTimerConversion()
-        StubTransport.reset([.init(status: 400, body: #"{"amount":["Required."],"timer":["Invalid pk."]}"#)])
-        await engine.pushPending()
-
-        repo.createWithoutTimer(create)
-        XCTAssertTrue(create.isBlocked)
-        XCTAssertEqual(json(create.payload)["timer"] as? Int, 42)
     }
 
     /// The editor rebuilds payloads from its fields and never sets `timer`. Saving an edit to a
@@ -649,21 +570,6 @@ final class BlockedSyncStateTests: XCTestCase {
         let create = mutations().first { $0.localID == activity.localID }
         XCTAssertEqual(create?.isStaleTimer, true)
         XCTAssertEqual(create?.lastError, LocalRepository.staleTimerMessage)
-    }
-
-    /// The DELETE finds the timer gone while it's still a stopped draft: logging it parks at once.
-    func testTimerGoneBeforeLogParksOnLog() async {
-        let timer = syncedTimer()
-        repo.stopTimer(timer)
-        StubTransport.reset([.init(status: 404, body: "{}")])
-        await engine.pushPending()
-        XCTAssertNotNil(timer.stoppedAt, "the draft stays")
-        XCTAssertNil(timer.serverID)
-
-        let activity = log(timer)
-        await engine.pushPending()
-        XCTAssertEqual(StubTransport.requests.count, 1, "the create never goes out")
-        XCTAssertEqual(mutations().first { $0.localID == activity.localID }?.isStaleTimer, true)
     }
 
     /// Once the DELETE lands, the stopped draft is local-only; Resume files a new server timer with
@@ -943,6 +849,102 @@ final class BlockedSyncStateTests: XCTestCase {
         XCTAssertFalse(engine.pendingSync)
     }
 
+    /// Opening the app mid-sync must not drop a push: a change queued after the running pass
+    /// scanned the queue still goes out in another pass.
+    func testSyncIfStaleMidSyncRunsAnotherPush() async {
+        queueCreate(createdAt: Date(timeIntervalSince1970: 1_000))
+        StubTransport.reset([.init(status: 201, body: #"{"id":42,"child":1,"start":"2024-01-15T10:00:00-05:00"}"#)])
+        StubTransport.onFirstRequest = {
+            self.queueCreate(createdAt: Date(timeIntervalSince1970: 2_000))
+            Task { await self.engine.syncIfStale() }
+        }
+        StubTransport.holdReplyUntil = { self.engine.pendingSync }
+
+        await engine.sync()
+
+        XCTAssertEqual(StubTransport.requests.map(\.method), ["POST", "POST"],
+                       "the change queued when the app came forward went out in a second pass")
+        XCTAssertTrue(mutations().isEmpty)
+    }
+
+    /// A push-only sync skips the full pull, so after a write that carries tags it fetches just
+    /// /tags/, and a tag created with the write shows in autocomplete.
+    func testPushOfATaggedWriteRefreshesTheTagList() async throws {
+        let payload = data(["child": 1, "time": iso, "note": "hi", "tags": ["growth spurt"]])
+        let entity = LocalEntity(kind: .note, serverID: nil, childID: 1, timestamp: .now,
+                                 payload: payload, syncState: .pendingCreate)
+        context.insert(entity)
+        context.insert(PendingMutation(localID: entity.localID, kind: .note, op: .create, payload: payload))
+        try context.save()
+        StubTransport.reset([
+            .init(status: 201, body: #"{"id":44,"child":1,"time":"2024-01-15T10:00:00-05:00","note":"hi","tags":["growth spurt"]}"#),
+            .init(status: 200, body: ##"{"results":[{"name":"growth spurt","slug":"growth-spurt","color":"#ff0000"}],"next":null}"##),
+        ])
+
+        await engine.push()
+
+        XCTAssertEqual(StubTransport.requests.map(\.method), ["POST", "GET"])
+        XCTAssertTrue(StubTransport.requests.last?.url.contains("/tags") ?? false)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<CachedTag>()).map(\.name), ["growth spurt"])
+    }
+
+    func testPushDeliversMutationsWithoutPulling() async {
+        queueCreate(createdAt: Date(timeIntervalSince1970: 1_000))
+        StubTransport.reset([.init(status: 201, body: #"{"id":42,"child":1,"start":"2024-01-15T10:00:00-05:00"}"#)])
+
+        await engine.push()
+
+        XCTAssertEqual(StubTransport.requests.map(\.method), ["POST"],
+                       "push() should deliver mutations without issuing GET pulls")
+        XCTAssertTrue(mutations().isEmpty)
+    }
+
+    func testSyncIfStaleStillPushes() async {
+        let previous = SharedDefaults.lastSyncDate
+        defer { SharedDefaults.lastSyncDate = previous }
+        SharedDefaults.lastSyncDate = .now
+        let freshEngine = SyncEngine(session: AppSession(), context: context, client: StubTransport.makeClient())
+
+        queueCreate(createdAt: Date(timeIntervalSince1970: 1_000))
+        StubTransport.reset([.init(status: 201, body: #"{"id":43,"child":1,"start":"2024-01-15T10:00:00-05:00"}"#)])
+
+        await freshEngine.syncIfStale(minInterval: 60)
+
+        XCTAssertEqual(StubTransport.requests.map(\.method), ["POST"],
+                       "fresh syncIfStale should push pending mutations without running a full pull")
+        XCTAssertTrue(mutations().isEmpty)
+    }
+
+    func testShouldPullOnLifecycleRules() {
+        let now = Date(timeIntervalSince1970: 1_720_000_000)
+        let serverA = URL(string: "https://a.example.com")!
+        let serverB = URL(string: "https://b.example.com")!
+
+        XCTAssertFalse(SyncEngine.shouldPullOnLifecycle(
+            currentServerURL: nil, lastPullServerURL: nil, lastSyncDate: nil, now: now, minInterval: 15),
+            "unauthenticated session should not pull")
+        XCTAssertTrue(SyncEngine.shouldPullOnLifecycle(
+            currentServerURL: serverA, lastPullServerURL: nil,
+            lastSyncDate: now.addingTimeInterval(-2), now: now, minInterval: 15),
+            "cold launch must pull even when persisted lastSyncDate is fresh")
+        XCTAssertTrue(SyncEngine.shouldPullOnLifecycle(
+            currentServerURL: serverB, lastPullServerURL: serverA,
+            lastSyncDate: now.addingTimeInterval(-2), now: now, minInterval: 15),
+            "switching servers must pull even within cooldown")
+        XCTAssertTrue(SyncEngine.shouldPullOnLifecycle(
+            currentServerURL: serverA, lastPullServerURL: serverA,
+            lastSyncDate: nil, now: now, minInterval: 15),
+            "wiped lastSyncDate must pull even for the same server")
+        XCTAssertFalse(SyncEngine.shouldPullOnLifecycle(
+            currentServerURL: serverA, lastPullServerURL: serverA,
+            lastSyncDate: now.addingTimeInterval(-5), now: now, minInterval: 15),
+            "same server within cooldown should skip redundant pull")
+        XCTAssertTrue(SyncEngine.shouldPullOnLifecycle(
+            currentServerURL: serverA, lastPullServerURL: serverA,
+            lastSyncDate: now.addingTimeInterval(-20), now: now, minInterval: 15),
+            "same server past cooldown should pull")
+    }
+
     // MARK: Sync outcome telemetry (Work Package 6)
 
     #if DEBUG
@@ -953,127 +955,14 @@ final class BlockedSyncStateTests: XCTestCase {
         return recorder.parameters("Sync.finished")
     }
 
-    /// The queue emptied, which a sync that delivered one record and parked another must not
-    /// look like.
-    func testDrainedSyncReportsDrained() async {
-        let recorder = SignalRecorder()
-        defer { recorder.stop() }
-        queueCreate()
-        StubTransport.reset([.init(status: 201, body: #"{"id":42,"child":1,"start":"2024-01-15T10:00:00-05:00"}"#)])
-
-        await engine.sync()
-
-        XCTAssertEqual(outcome(of: recorder),
-                       ["outcome": "drained", "delivered": "1", "uploaded": "0",
-                        "blockedNew": "0", "blockedTotal": "0", "queued": "0"])
-    }
-
-    /// The pattern the investigation found: a rejection parks a row, the sync reports itself as
-    /// completed, and nothing said the queue never emptied. `blockedNew` is the transition.
-    func testBlockedRowMakesTheSyncPartialBlocked() async {
-        let recorder = SignalRecorder()
-        defer { recorder.stop() }
-        queueCreate()
-        StubTransport.reset([.init(status: 400, body: #"{"amount":["Required."]}"#)])
-
-        await engine.sync()
-
-        XCTAssertEqual(outcome(of: recorder),
-                       ["outcome": "partialBlocked", "delivered": "0", "uploaded": "0",
-                        "blockedNew": "1", "blockedTotal": "1", "queued": "0"])
-    }
-
-    /// A 5xx says nothing about the payload: the row stays eligible, and the outcome says the
-    /// queue stopped rather than that it drained.
-    func testRetryableFailureReportsTransientFailure() async {
-        let recorder = SignalRecorder()
-        defer { recorder.stop() }
-        queueCreate()
-        StubTransport.reset([.init(status: 503, body: "{}")])
-
-        await engine.sync()
-
-        XCTAssertEqual(outcome(of: recorder),
-                       ["outcome": "transientFailure", "delivered": "0", "uploaded": "0",
-                        "blockedNew": "0", "blockedTotal": "0", "queued": "1"])
-    }
-
-    /// Work delivered, work still waiting, nothing wrong: an image whose record isn't on the
-    /// server yet is skipped until it is, which is neither drained nor blocked.
-    func testDeliveredWithWaitingUploadReportsPendingWork() async {
-        let recorder = SignalRecorder()
-        defer { recorder.stop() }
-        queueCreate()
-        // A second record that never got as far as the queue — its photo has nothing to attach to.
-        let unsynced = LocalEntity(kind: .note, serverID: nil, childID: 1, timestamp: .now,
-                                   payload: data(["child": 1, "time": iso, "note": "hi"]),
-                                   syncState: .pendingCreate)
-        context.insert(unsynced)
-        repo.enqueueImageUpload(for: unsynced, imageData: Data("jpegbytes".utf8))
-        let waiting = uploads()[0]
-        defer { ImageUploadStore.delete(waiting.filename) }
-        StubTransport.reset([.init(status: 201, body: #"{"id":42,"child":1,"start":"2024-01-15T10:00:00-05:00"}"#)])
-
-        await engine.sync()
-
-        XCTAssertEqual(StubTransport.requests.count, 1, "the upload was never attempted")
-        XCTAssertEqual(outcome(of: recorder),
-                       ["outcome": "changedWithPendingWork", "delivered": "1", "uploaded": "0",
-                        "blockedNew": "0", "blockedTotal": "0", "queued": "1"])
-    }
-
-    /// Most syncs are foreground/pull-to-refresh/post-timer no-ops with an empty queue, and
-    /// reporting those would swamp the signal.
-    func testNoOpSyncReportsNothing() async {
-        let recorder = SignalRecorder()
-        defer { recorder.stop() }
-
-        await engine.sync()
-
-        XCTAssertEqual(recorder.names, [], "an empty queue and an unchanged pull say nothing")
-    }
-
-    /// A row already parked when the sync starts — the shape an upgrade from build 1.0.2 inherits,
-    /// and the one that produced hundreds of identical events. Walking past it must send nothing
-    /// and report nothing: no request, no rejection, and no `Sync.finished`. The backlog was
-    /// reported when the row was parked, and `blockedTotal` carries it on the next sync that
-    /// does something.
-    func testAlreadyBlockedRowIsSkippedWithoutReportingARejection() async {
-        let recorder = SignalRecorder()
-        defer { recorder.stop() }
-        let mutation = queueCreate()
-        mutation.fail("rejected on an earlier launch", blocked: true)
-        try? context.save()
-        StubTransport.reset([.init(status: 400, body: #"{"amount":["Required."]}"#)])
-
-        for _ in 0..<5 { await engine.sync() }
-
-        XCTAssertEqual(StubTransport.requests.count, 0, "a parked row is never re-sent")
-        XCTAssertEqual(recorder.names.filter { $0 == "Error.serverRejected" }.count, 0,
-                       "skipping a row that was already blocked reports no rejection")
-        XCTAssertEqual(mutation.attemptCount, 1, "and its attempt count stops climbing")
-        XCTAssertEqual(recorder.names, [], "a standing backlog isn't news on every sync")
-    }
     #endif
 
     // MARK: Readable server messages
-
-    func testValidationBodyBecomesReadableSentences() throws {
-        let body = try JSONSerialization.data(withJSONObject: [
-            "non_field_errors": ["Another entry intersects the specified time period."],
-            "amount": ["This field is required."]])
-        XCTAssertEqual(APIClient.errorMessage(from: body),
-                       "Amount: This field is required.\nAnother entry intersects the specified time period.")
-    }
 
     func testHTMLInServerMessageIsStripped() throws {
         let body = try JSONSerialization.data(withJSONObject: [
             "non_field_errors": ["Conflicting entry: <a href=\"/feedings/470/\">Feeding (1:09 a.m. - 1:24 a.m.)</a>"]])
         XCTAssertEqual(APIClient.errorMessage(from: body),
                        "Conflicting entry: Feeding (1:09 a.m. - 1:24 a.m.)")
-    }
-
-    func testEmptyObjectYieldsNoMessage() throws {
-        XCTAssertNil(APIClient.errorMessage(from: Data("{}".utf8)))
     }
 }

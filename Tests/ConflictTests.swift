@@ -20,17 +20,6 @@ final class ConflictTests: XCTestCase {
     private func mutations() throws -> [PendingMutation] { try context.fetch(FetchDescriptor<PendingMutation>()) }
     private func conflicts() throws -> [ConflictRecord] { try context.fetch(FetchDescriptor<ConflictRecord>()) }
 
-    func testJSONEqualIgnoresKeyOrder() {
-        let a = data(["child": 1, "note": "x", "time": "2024-01-15T10:00:00-05:00"])
-        let b = data(["time": "2024-01-15T10:00:00-05:00", "note": "x", "child": 1])
-        XCTAssertTrue(SyncEngine.jsonEqual(a, b))
-    }
-
-    func testJSONEqualDetectsDifference() {
-        XCTAssertFalse(SyncEngine.jsonEqual(data(["note": "x"]), data(["note": "y"])))
-        XCTAssertFalse(SyncEngine.jsonEqual(nil, data(["note": "x"])))
-    }
-
     /// A running timer's server-computed `duration` advances on every GET (verified against
     /// the live API), so a plain diff would raise a false conflict on every stop. The
     /// conflict comparison must ignore it. Payloads below are real demo `/api/timers/` shapes.

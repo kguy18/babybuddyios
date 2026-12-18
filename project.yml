@@ -23,7 +23,7 @@ settings:
     # MARKETING_VERSION is the App Store version, and a new one sends the TestFlight build through
     # App Store review. NEVER bump it unprompted.
     # It changes only when the owner asks for a release.
-    MARKETING_VERSION: "1.5.1"
+    MARKETING_VERSION: "1.6.2"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     SWIFT_EMIT_LOC_STRINGS: YES
@@ -83,7 +83,6 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Baby Buddy uses Face ID to keep your baby's data private."
         INFOPLIST_KEY_NSCameraUsageDescription: "Baby Buddy uses the camera to scan the login QR code from your server's Add a Device page."
-        INFOPLIST_KEY_UIBackgroundModes: "fetch"
     info:
       path: Sources/Info.plist
       properties:
@@ -96,6 +95,10 @@ targets:
         # single upload sits in App Store Connect waiting on the questionnaire before it can reach
         # a tester.
         ITSAppUsesNonExemptEncryption: false
+        # Xcode ignores `INFOPLIST_KEY_UIBackgroundModes`; declare it directly in Info.plist so
+        # iOS enables Background App Refresh and accepts `BGTaskScheduler.shared.submit(...)`.
+        UIBackgroundModes:
+          - fetch
         BGTaskSchedulerPermittedIdentifiers:
           - com.kurtisguy.BabyBuddy.sync
         CFBundleURLTypes:

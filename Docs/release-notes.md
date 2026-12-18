@@ -10,12 +10,18 @@ Two blocks per release, newest first.
   not derived from the block above: the store text is far too long for a card. Kept for every
   release so the app can show any of them, not only the current one.
 
-The `whatsnew` block uses the same `#New` / `#Fixed` headers as the store block, one item per line:
+The `whatsnew` block uses the same `#New` / `#Improved` / `#Fixed` headers as the store block, one
+item per line:
 
     #New
     - <icon> | <title> | <body>
+    #Improved
+    - <icon> | <title> | <body>
     #Fixed
     - <one line>
+
+`#Improved` rows take the same form as `#New` and the card shows them in the same list, under no
+heading of their own. Only `#Fixed` gets a separate group.
 
 `<icon>` is one of `sync`, `alert`, `photo`, `guard`, `timer`, `widget`, `speed`, `new` — `new`
 is the neutral brand glyph, for anything the others do not fit. Keep `<title>` under about 32
@@ -25,6 +31,104 @@ trimming is the whole parser.
 
 The rest of the store listing (description, keywords, review information) lives in
 `app_store_listing.md`, which is gitignored because it stages the reviewer's demo credentials.
+
+## 1.6.2
+
+```appstore
+#New
+- Choose which time Latest shows. In Settings ▸ Latest, set Feeding to Finished or Started, and Sleep to Woke or Started. Home's Latest rows and the Child status widget follow your choice. It only changes what's shown, so the times you logged stay the same.
+
+#Improved
+- Latest shows how long ago in hours and minutes, like "1h 42m ago" instead of "2 hours ago".
+- Sync is faster. Pull to refresh brings in changes from your other devices several times faster, and logging, editing, or deleting an entry now sends just that change instead of reloading everything.
+- The Home Screen widgets can update while your iPhone is locked. Baby Buddy now appears under Background App Refresh in Settings, so it can sync in the background and keep the widgets current.
+- The small Child status widget says "Started" or "Stopped" next to the feeding or sleep icon, so its captions stay full size.
+
+#Fixed
+- Left open across midnight, Home, the Timeline, and a day's list now move to the new day. Before, they kept yesterday's date and Today counts until you reopened the app.
+- With estimates on, the medium Child status widget no longer cuts off the child's name and the "Updated" line.
+- Latest's "minutes ago" keeps counting while the app is open and after you come back to it, and times from last evening say Yesterday.
+
+Thanks to @Shraymonks for contributing faster sync and background refresh, and to @nlwstein for contributing the midnight fixes.
+```
+
+```whatsnew
+#New
+- new | Started or Finished in Latest | Pick which time Latest shows for feedings and sleep in Settings.
+#Improved
+- new | Hours and Minutes in Latest | Latest reads "1h 42m ago" instead of rounding to the hour.
+- speed | Faster Sync | Changes from your other devices come in several times faster.
+- widget | Widgets Update While Locked | Background refresh keeps your Home Screen widgets current.
+#Fixed
+- Home and the Timeline move to the new day at midnight
+- Latest's "minutes ago" keeps counting
+- The medium status widget fits with estimates on
+```
+
+## 1.6.1
+
+```appstore
+#New
+- Time each side of a feeding. While a feeding timer runs, tap Left or Right on Home, the Lock Screen, or the Dynamic Island, and each side keeps its own time. When you stop, the feeding form fills in the method and a note like "Left 8 min, Right 12 min". The split stays on this iPhone until you save the feeding.
+- A medium Active timer widget, so you can switch sides from the Home Screen.
+- Milliliters or ounces. Settings ▸ Feedings ▸ Volume unit sets the unit shown for feeding and pumping amounts in the app and on the widgets. It only changes the label, so the numbers you already logged stay the same. Amount step, right below it, sets how much the + and - buttons change an amount.
+- Feeding volume. The Feedings tile on Home shows how much your baby has had today next to the number of feedings, and the Feedings card in Trends shows the average per day. Solid food is left out of both.
+
+#Improved
+- Long-press the Dynamic Island while a timer runs and you see its name and time above the buttons.
+- Daily averages in Trends no longer count today, so they don't drop every morning before the day is over. Today still has its bar on each chart.
+- Home shows "Updating…" with a spinning icon while it gets the latest from your server.
+- The Home Screen widgets update after the app syncs in the background. The Child status widget keeps its times current, resets its counts at midnight, and keeps an estimate up until its window ends.
+
+#Fixed
+- Weight, height, head circumference, and BMI now save on the day you logged them. Outside the UTC time zone they could land on the wrong day, or your server could refuse them until later in the evening.
+- Those four measurements now show their day instead of 12:00 AM.
+
+Thanks to @Shraymonks for contributing feeding volume, the Trends averages, the updating status, and the widget updates.
+```
+
+```whatsnew
+#New
+- timer | Time Each Side | Tap Left or Right while a feeding runs, even from the Lock Screen.
+- widget | Active Timer Widget | Switch sides from the Home Screen with the medium size.
+- new | Milliliters or Ounces | Pick your unit and the + and - step in Settings ▸ Feedings.
+- new | Feeding Volume | Home shows today's total, and Trends shows your daily average.
+#Improved
+- timer | Clearer Dynamic Island | Long-press it to see the timer's name and time.
+- new | Steadier Trends Averages | Daily averages wait until today is over before counting it.
+- sync | See When Home Is Updating | Home shows a spinning icon while it syncs with your server.
+- widget | Fresher Widgets | Home Screen widgets update after a background sync.
+#Fixed
+- Weight and other measurements save on the right day
+- Measurements show their day instead of 12:00 AM
+```
+
+## 1.6.0
+
+```appstore
+#New
+- Daily rhythm in Trends. Each of the last 7, 14, or 30 days gets its own row on a 24-hour clock, with sleep as bars and feedings as dots, so you can see when a schedule starts to form. Tap a day to see its sleeps and feedings. You can hide the card in Settings ▸ Appearance.
+- Tap any Trends chart to see the exact value and date. Show values under each chart lists every value for the period, days with zero included.
+- Feeding preferences. In Settings ▸ Feedings ▸ Feeding preferences, pick the type and method a new feeding starts with, or have it reuse the ones from the last feeding you saved. The Quick Log widget's feeding choices are on the same screen.
+- Use previous medication. New Medication can fill in the name, amount, unit, and next-dose interval from an earlier dose, so you only check the time and save.
+
+#Improved
+- The Quick Log widget has bigger buttons in a 2×2 grid. After you log, the button shows a checkmark and "Saved on device" for 45 seconds. You can turn that off in Settings.
+- A new feeding only offers the methods that fit its type. Formula and solid food no longer list the breast methods, and switching the type selects Bottle when the old method does not fit.
+
+Thanks to @Airwick95 for contributing Daily rhythm, exact values in Trends, feeding preferences, Use previous medication, and the bigger Quick Log buttons.
+```
+
+```whatsnew
+#New
+- new | Daily Rhythm | See when sleep and feedings happen across each day in Trends.
+- new | Exact Values in Trends | Tap a chart to see the exact number for that day.
+- new | Feeding Preferences | New feedings start with your usual type and method, or your last ones.
+- new | Use Previous Medication | Fill in a new dose from the last time you logged that medication.
+#Improved
+- widget | Bigger Quick Log Buttons | Larger buttons, and a checkmark once your entry is saved.
+- new | Methods Match the Feeding Type | Formula and solid food no longer offer the breast methods.
+```
 
 ## 1.5.1
 

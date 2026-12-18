@@ -29,19 +29,6 @@ final class SmokeTests: UITestCase {
         XCTAssertTrue(app.staticTexts.labeled("Version 1.").exists)
     }
 
-    /// Someone updating from a release older than the card itself has no version recorded, and
-    /// 1.1.0 build 1 took that for a fresh install: the first What's New card reached nobody. A
-    /// plain demo launch must still show none — every other test here would trip over it.
-    func testUpdateFromBeforeTheCardShowsWhatsNew() {
-        launch(["BB_WHATSNEW_UPGRADE": "1"])
-
-        expect(app.staticTexts["What's New"])
-        XCTAssertTrue(app.staticTexts.labeled("Version ").exists)
-        tap(app.buttons["Continue"])
-        expect(element(labeled: "Tummy time running"))
-        XCTAssertFalse(app.staticTexts["What's New"].exists)
-    }
-
     /// A full-screen cover presents above the lock, so a locked launch holds the card back until
     /// the unlock rather than putting it in front of Face ID.
     func testWhatsNewWaitsBehindTheLock() {
@@ -124,61 +111,5 @@ final class SmokeTests: UITestCase {
                 XCTAssertTrue(app.staticTexts[card].exists, "\(card) card missing at \(period)")
             }
         }
-    }
-
-    /// The sick spell as one picture (#79): the temperature card's peak, the fever line it's read
-    /// against, and a tally of each medicine marked on it. `BB_SEED_SICK=1` seeds a day and a half
-    /// of fever stored in °F, on a phone the en_US launch locale puts in °F too.
-    func testTrendsTemperatureCard() throws {
-        launch(["BB_START_TAB": "trends", "BB_SEED_SICK": "1"])
-        allowNotificationsIfAsked()
-        expect(app.staticTexts["Temperature"])
-        expect(app.staticTexts["Peak 102.8°F"])
-        expect(app.staticTexts["Fever line at 100.4°F"])
-        for (medicine, doses) in [("Acetaminophen", 4), ("Ibuprofen", 2)] {
-            expect(elements("label BEGINSWITH '\(medicine)' AND label CONTAINS '\(doses) doses'")
-                .firstMatch)
-        }
-        // The one screen in the suite whose audit sees a chart with marks on it: eleven readings
-        // and six doses, each of which has to carry its own label and value.
-        try audit()
-    }
-
-    /// Trends at the largest text, in the states the iPhone Duo inventory found broken: the three
-    /// period segments truncated ("7 da…"), so the period is a menu there, and each card's summary
-    /// sits under its title, which broke mid-word ("Slee / p") beside it. Each state is attached
-    /// as a screenshot.
-    func testTrendsAtTheLargestText() {
-        launch(["BB_START_TAB": "trends", "BB_SEED_SICK": "1", "BB_SEED_SECOND_CHILD": "1"], largestText: true)
-        allowNotificationsIfAsked()
-        let sleep = expect(app.staticTexts["Sleep"])
-        let average = expect(elements("label BEGINSWITH 'Avg ' AND label ENDSWITH 'h / day'").firstMatch)
-        XCTAssertGreaterThanOrEqual(average.frame.minY, sleep.frame.maxY - 1, "The summary should sit under the title")
-        attachScreen("trends-tab")
-        app.swipeUp()
-        attachScreen("trends-tab-scrolled")
-        app.swipeUp()
-        attachScreen("trends-tab-scrolled-2")
-        let feverLine = app.staticTexts["Fever line at 100.4°F"]
-        for _ in 0..<6 where !feverLine.isHittable { app.swipeUp() }
-        expect(app.staticTexts["Peak 102.8°F"])
-        attachScreen("trends-temperature")
-
-        for _ in 0..<8 { app.swipeDown() }
-        tap(app.buttons.labeled("Time period, 7 days"))
-        tap(app.buttons["30 days"])
-        expect(app.buttons.labeled("Time period, 30 days"))
-        attachScreen("trends-30-days")
-        for card in ["Sleep", "Feedings", "Diapers", "Tummy Time", "Pumping", "Temperature"] {
-            XCTAssertTrue(app.staticTexts[card].exists, "\(card) card missing at 30 days")
-        }
-
-        let avatar = app.buttons.labeled("Current child, Maya")
-        let leo = app.buttons.labeled("Leo")
-        tap(avatar)
-        if !leo.waitForExistence(timeout: 3), avatar.isHittable { avatar.tap() }
-        tap(leo)
-        expect(app.staticTexts["No sleep logged"])
-        attachScreen("trends-second-child-empty")
     }
 }

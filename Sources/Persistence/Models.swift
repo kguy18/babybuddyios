@@ -42,6 +42,8 @@ final class LocalEntity {
     /// The stopped timer's DELETE found it already gone from the server: another device logged or
     /// discarded it first, so logging it here would likely be a duplicate.
     var stoppedTimerWasGone: Bool?
+    /// Encoded ``FeedingSides`` of a feeding timer. Local-only, like `timerActivityRaw`.
+    var feedingSidesData: Data?
 
     init(localID: UUID = UUID(), kind: EntityKind, serverID: Int?, childID: Int?,
          timestamp: Date, payload: Data, syncState: SyncState,
@@ -62,6 +64,12 @@ final class LocalEntity {
     /// A timer that is counting: not stopped, not being deleted. What the Live Activity, the
     /// widgets and the forgotten-timer alerts show.
     var isRunningTimer: Bool { kind == .timer && stoppedAt == nil && syncState != .pendingDelete }
+
+    /// The sides a feeding timer has been on; empty until one is chosen.
+    var feedingSides: FeedingSides {
+        get { feedingSidesData.flatMap { try? JSONDecoder().decode(FeedingSides.self, from: $0) } ?? FeedingSides() }
+        set { feedingSidesData = try? JSONEncoder().encode(newValue) }
+    }
 
     /// The `child`/`start`/`end` of the activity a timer logs as: its start to its Stop, or to now
     /// if nothing has stopped it.
@@ -84,7 +92,7 @@ final class LocalEntity {
     @Transient private var payloadCache: (data: Data, object: [String: Any])? = nil
     /// Memoized ``startEndDates``, keyed the same way (ISO date parsing is as hot as decoding).
     @Transient private var datesCache: (data: Data, start: Date?, end: Date?)? = nil
-    @Transient private var searchCache: (data: Data, kind: String, unit: TemperatureUnit, text: String)? = nil
+    @Transient private var searchCache: (data: Data, kind: String, unit: TemperatureUnit, volume: VolumeUnit, text: String)? = nil
 
     /// Decoded payload as a JSON dictionary.
     var payloadObject: [String: Any] {
@@ -118,7 +126,8 @@ final class LocalEntity {
     func searchHaystack(unit: TemperatureUnit) -> String {
         let data = payload
         let kind = kindRaw
-        if let cached = searchCache, cached.data == data, cached.kind == kind, cached.unit == unit {
+        let volume = VolumeUnit.current
+        if let cached = searchCache, cached.data == data, cached.kind == kind, cached.unit == unit, cached.volume == volume {
             return cached.text
         }
         var parts = [EntityFormatting.title(self)]
@@ -131,7 +140,7 @@ final class LocalEntity {
             if let text = object[key] as? String, !text.isEmpty { parts.append(text) }
         }
         let text = parts.joined(separator: " ").lowercased()
-        searchCache = (data, kind, unit, text)
+        searchCache = (data, kind, unit, volume, text)
         return text
     }
 }

@@ -409,8 +409,11 @@ struct TimelineView: View {
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
         return layout {
-            Text(dayLabel(day))
-                .font(.subheadline.weight(.semibold))
+            // Today and Yesterday move at midnight while the Timeline stays open.
+            SwiftUI.TimelineView(.dayChange) { _ in
+                Text(dayLabel(day))
+                    .font(.subheadline.weight(.semibold))
+            }
             if !stacked { Spacer(minLength: 8) }
             Text(summary)
                 .font(.caption)
@@ -539,13 +542,13 @@ struct TimelineView: View {
     private func delete(_ entity: LocalEntity) {
         if selected?.localID == entity.localID { selected = nil }
         LocalRepository(context: context).delete(entity)
-        Task { await sync.sync() }
+        Task { await sync.push() }
     }
 
     /// Re-log an event as a fresh record stamped to now (see ``LocalRepository/repeatEvent(_:now:)``).
     private func repeatEvent(_ entity: LocalEntity) {
         LocalRepository(context: context).repeatEvent(entity)
-        Task { await sync.sync() }
+        Task { await sync.push() }
     }
 }
 
@@ -583,16 +586,24 @@ private struct TimelineEvents<Content: View>: View {
 
 /// The Duo's editor keeps its selection across searches and filters. Query that record directly
 /// so deletion and reassignment still close it even when it falls outside the list's query.
-private struct TimelineDetailPane: View {
+/// The editor right of the fold. It closes when its record is deleted, moves to another child, or,
+/// given `within`, moves out of that day: the list on the left no longer shows it.
+struct TimelineDetailPane: View {
     @Query private var selected: [LocalEntity]
     let childID: Int
     let onClose: () -> Void
 
-    init(childID: Int, selection: UUID?, onClose: @escaping () -> Void) {
+    init(childID: Int, selection: UUID?, within day: DateInterval? = nil, onClose: @escaping () -> Void) {
         self.childID = childID
         self.onClose = onClose
         let pendingDelete = SyncState.pendingDelete.rawValue
-        if let selection {
+        if let selection, let day {
+            let start = day.start, end = day.end
+            _selected = Query(filter: #Predicate<LocalEntity> {
+                $0.localID == selection && $0.childID == childID && $0.syncStateRaw != pendingDelete
+                    && $0.timestamp >= start && $0.timestamp < end
+            })
+        } else if let selection {
             _selected = Query(filter: #Predicate<LocalEntity> {
                 $0.localID == selection && $0.childID == childID && $0.syncStateRaw != pendingDelete
             })
@@ -602,13 +613,18 @@ private struct TimelineDetailPane: View {
     }
 
     var body: some View {
-        if let entity = selected.first {
-            EntityEditorView(kind: entity.kind, childID: childID, entity: entity, onClose: onClose)
-                .id(entity.localID)
-        } else {
-            ContentUnavailableView("No activity open", systemImage: "list.bullet",
-                                   description: Text("Tap an activity on the left to edit it here."))
+        Group {
+            if let entity = selected.first {
+                EntityEditorView(kind: entity.kind, childID: childID, entity: entity, onClose: onClose)
+                    .id(entity.localID)
+            } else {
+                ContentUnavailableView("No activity open", systemImage: "list.bullet",
+                                       description: Text("Tap an activity on the left to edit it here."))
+            }
         }
+        // The record went (deleted, or moved out of reach): drop the selection too, so its row
+        // stops reading as open and a fold doesn't reopen it.
+        .onChange(of: selected.isEmpty) { _, gone in if gone { onClose() } }
     }
 }
 
@@ -635,6 +651,8 @@ struct TimelineRailRow: View {
     var blocked: Bool = false
     /// Watched so a temperature redraws in a unit picked in Settings.
     @AppStorage(TemperatureUnit.key, store: SharedDefaults.suite) private var unit: TemperatureUnit?
+    /// Watched so an amount relabels in a volume unit picked in Settings.
+    @AppStorage(VolumeUnit.key, store: SharedDefaults.suite) private var volume: VolumeUnit = .ml
     /// At accessibility sizes the time goes under the title: beside it, both broke mid-word.
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -723,8 +741,11 @@ struct TimelineRailRow: View {
     }
 
     @ViewBuilder private var time: some View {
-        Text(entity.timestamp.formatted(date: .omitted, time: .shortened))
-            .font(.subheadline.weight(.semibold)).monospacedDigit()
+        // The day header above already says the day, and a date-only record has no time.
+        if !entity.kind.isDateOnly {
+            Text(entity.timestamp.formatted(date: .omitted, time: .shortened))
+                .font(.subheadline.weight(.semibold)).monospacedDigit()
+        }
         SyncStateBadge(state: entity.syncState, blocked: blocked).font(.caption2)
     }
 }
