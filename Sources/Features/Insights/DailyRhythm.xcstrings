@@ -21,6 +21,30 @@
             "state": "translated",
             "value": "Ritmo diário"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ritmo diario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rythme quotidien"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagritme"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每日节律"
+          }
         }
       }
     },
@@ -43,6 +67,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ritmo diário nas estatísticas"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ritmo diario en Tendencias"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rythme quotidien dans Tendances"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagritme in Trends"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "趋势中的每日节律"
           }
         }
       }
@@ -67,6 +115,30 @@
             "state": "translated",
             "value": "Nenhum sono ou alimentação registrado"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay sueño ni tomas registrados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun sommeil ni repas enregistré"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen slaap of voedingen geregistreerd"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有记录睡眠或喂养"
+          }
         }
       }
     },
@@ -90,6 +162,30 @@
             "state": "translated",
             "value": "Mostrar detalhes do dia"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar detalles del día"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les détails quotidiens"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagdetails tonen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示每日详情"
+          }
         }
       }
     },
@@ -112,6 +208,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Horário local. O sono é dividido à meia-noite e nas mudanças de horário; os pontos marcam o início das alimentações."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora local. El sueño se divide a medianoche y en los cambios de hora; las tomas marcan su inicio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heure locale. Le sommeil est coupé à minuit et aux changements d’heure ; les repas sont placés à leur début."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lokale kloktijd. Slaap wordt gesplitst om middernacht en bij klokwijzigingen; voedingen staan op hun starttijd."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当地时间。睡眠会在午夜和时钟调整处拆分；喂养标记其开始时间。"
           }
         }
       }

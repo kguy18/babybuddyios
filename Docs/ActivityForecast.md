@@ -60,7 +60,7 @@ even when WidgetKit delays its refresh. Other widget families keep their origina
 
 Times within the next 24 hours show no date, including a window after midnight.
 
-English, German, and Brazilian Portuguese feature strings are in the dedicated
+The feature's strings, in every language the app ships, are in the dedicated
 `Forecast.xcstrings` table, included in both app and widget bundles. Existing timestamps and
 today's counts are unchanged; the separate display-semantics report #208 is not silently
 changed by this feature.
