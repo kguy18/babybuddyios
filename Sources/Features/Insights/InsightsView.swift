@@ -36,7 +36,7 @@ struct InsightsView: View {
         _selectedChildID = selectedChildID
         let child = selectedChildID.wrappedValue
         let kinds = [EntityKind.sleep, .feeding, .change, .tummyTime, .pumping,
-                     .temperature, .medication].map(\.rawValue)
+                     .temperature, .medication, .weight, .height, .headCircumference].map(\.rawValue)
         let pendingDelete = SyncState.pendingDelete.rawValue
         let predicate = #Predicate<LocalEntity> { entity in
             entity.childID == child && kinds.contains(entity.kindRaw)
@@ -60,6 +60,9 @@ struct InsightsView: View {
                     tummyTimeCard
                     pumpingCard
                     temperatureCard
+                    GrowthChartsView(entities: chartEntities, childID: selectedChildID,
+                                     birthDate: growthDate("birth_date"), dueDate: growthDate("due_date"))
+                        .id(selectedChildID)
                 }
                 .padding(.horizontal)
                 .padding(.top, 8)
@@ -504,6 +507,13 @@ struct InsightsView: View {
     private func doseValue(_ dose: LocalEntity) -> String {
         [EntityFormatting.dosage(dose), momentLabel(dose.timestamp)]
             .compactMap { $0 }.joined(separator: ", ")
+    }
+
+    /// The selected child's `birth_date` or `due_date`. Older servers send no due date.
+    private func growthDate(_ field: String) -> Date? {
+        guard let raw = children.first(where: { $0.serverID == selectedChildID })?
+            .payloadObject[field] as? String else { return nil }
+        return GrowthDate.parse(raw)
     }
 
     // MARK: Helpers
