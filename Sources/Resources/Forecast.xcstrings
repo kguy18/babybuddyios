@@ -45,6 +45,12 @@
             "state": "translated",
             "value": "%1$@ 前后 %2$@"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ hacia %2$@"
+          }
         }
       }
     },
@@ -91,6 +97,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "活动预估"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimaciones de actividades"
           }
         }
       }
@@ -139,6 +151,12 @@
             "state": "translated",
             "value": "有活动正在进行，或等待记录。"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay una actividad en curso o pendiente de registrar."
+          }
         }
       }
     },
@@ -185,6 +203,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "预估基于已记录的作息，并不代表宝宝当下的需求。请留意宝宝的信号，并遵循你们的护理计划；喂奶或查看尿布时不必等预估。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se basan en las rutinas registradas, no en lo que tu bebé necesita ahora. Sigue las señales de tu bebé y tu plan de cuidados; no esperes a una estimación para dar de comer o revisar el pañal."
           }
         }
       }
@@ -233,6 +257,12 @@
             "state": "translated",
             "value": "请检查未完成的记录或同步冲突。"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisa los registros incompletos o los conflictos de sincronización."
+          }
         }
       }
     },
@@ -279,6 +309,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "天数"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Días"
           }
         }
       }
@@ -327,6 +363,12 @@
             "state": "translated",
             "value": "尿布"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pañal"
+          }
         }
       }
     },
@@ -373,6 +415,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "尿布记录规律"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patrón de registro de pañales"
           }
         }
       }
@@ -421,6 +469,12 @@
             "state": "translated",
             "value": "显示的时间段只是对过往记录的汇总，不是规定的日程、概率，也不是经医学验证的预测。"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las ventanas mostradas resumen registros pasados. No son un horario prescrito, una probabilidad ni una predicción validada para uso médico."
+          }
         }
       }
     },
@@ -467,6 +521,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "预估"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimación"
           }
         }
       }
@@ -515,6 +575,12 @@
             "state": "translated",
             "value": "预估时间段"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventana estimada"
+          }
         }
       }
     },
@@ -561,6 +627,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "喂养"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toma"
           }
         }
       }
@@ -609,6 +681,12 @@
             "state": "translated",
             "value": "喂养间隔按开始到开始计算。小睡间隔按上一次睡眠结束到下一次已记录小睡开始计算。睡眠计时器运行时，预计醒来时间会参考以往的睡眠时长。"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los intervalos entre tomas van de inicio a inicio. Los intervalos entre siestas van del final de un sueño al inicio de una siesta registrada. Las estimaciones de despertar usan la duración de sueños anteriores cuando hay un cronómetro de sueño en marcha."
+          }
         }
       }
     },
@@ -655,6 +733,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "计算方式"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo funciona"
           }
         }
       }
@@ -703,6 +787,12 @@
             "state": "translated",
             "value": "需要至少三天内有更多相似的记录。"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacen falta más registros similares en al menos tres días."
+          }
         }
       }
     },
@@ -749,6 +839,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "小睡"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siesta"
           }
         }
       }
@@ -797,6 +893,12 @@
             "state": "translated",
             "value": "小睡约在 %@"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "siesta hacia %@"
+          }
         }
       }
     },
@@ -843,6 +945,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "下一次"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente"
           }
         }
       }
@@ -891,6 +999,12 @@
             "state": "translated",
             "value": "下一次约在 %@"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "siguiente hacia %@"
+          }
         }
       }
     },
@@ -937,6 +1051,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "下次喂养"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próxima toma"
           }
         }
       }
@@ -985,6 +1105,12 @@
             "state": "translated",
             "value": "下次小睡"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próxima siesta"
+          }
         }
       }
     },
@@ -1031,6 +1157,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "在“今天”磁贴上"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En los mosaicos de Hoy"
           }
         }
       }
@@ -1079,6 +1211,12 @@
             "state": "translated",
             "value": "首页和中号状态小组件上的可选预估。仅使用所选孩子已缓存的记录，不会发起网络请求。"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimaciones opcionales en Inicio y en el widget de estado mediano. Usan solo los registros en caché del niño seleccionado, sin conexión a la red."
+          }
         }
       }
     },
@@ -1125,6 +1263,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "可能醒来"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posible despertar"
           }
         }
       }
@@ -1173,6 +1317,12 @@
             "state": "translated",
             "value": "近期间隔变化太大，无法给出有用的预估。"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los intervalos recientes varían demasiado para una estimación útil."
+          }
         }
       }
     },
@@ -1219,6 +1369,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用预估前，请先刷新记录。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiza tus registros antes de usar las estimaciones."
           }
         }
       }
@@ -1267,6 +1423,12 @@
             "state": "translated",
             "value": "显示活动预估"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar estimaciones de actividades"
+          }
         }
       }
     },
@@ -1313,6 +1475,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "相似间隔"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervalos similares"
           }
         }
       }
@@ -1361,6 +1529,12 @@
             "state": "translated",
             "value": "状态小组件"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget de estado"
+          }
         }
       }
     },
@@ -1407,6 +1581,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "常规时间段已过，目前没有预估。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ventana habitual ya pasó. No hay una estimación actual."
           }
         }
       }
@@ -1455,6 +1635,12 @@
             "state": "translated",
             "value": "磁贴只显示一个时间。在首页打开“接下来”，可查看完整时间段和计算方式。"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los mosaicos muestran una hora cada uno. Lo que sigue se abre desde Inicio con las ventanas completas y cómo se calculó cada una."
+          }
         }
       }
     },
@@ -1501,6 +1687,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用最近 14 天，以及同一时段附近最多十个相似间隔。至少需要三天内的四个间隔。数据稀少、不规律、不完整或过时时，不会给出预估。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa los últimos 14 días y hasta diez intervalos similares a la misma hora del día. Hacen falta al menos cuatro intervalos en tres días. Con datos escasos, irregulares, incompletos o desactualizados no se genera una estimación."
           }
         }
       }
@@ -1549,6 +1741,12 @@
             "state": "translated",
             "value": "常见小睡时长"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duración habitual de la siesta"
+          }
         }
       }
     },
@@ -1595,6 +1793,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "醒来"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Despierta"
           }
         }
       }
@@ -1643,6 +1847,12 @@
             "state": "translated",
             "value": "约在 %@ 醒来"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "despierta hacia %@"
+          }
         }
       }
     },
@@ -1690,6 +1900,12 @@
             "state": "translated",
             "value": "接下来"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que sigue"
+          }
         }
       }
     },
@@ -1736,6 +1952,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "“接下来”部分"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sección Lo que sigue"
           }
         }
       }

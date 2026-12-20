@@ -45,6 +45,12 @@
             "state": "translated",
             "value": "每日节律"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ritmo diario"
+          }
         }
       }
     },
@@ -91,6 +97,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "趋势中的每日节律"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ritmo diario en Tendencias"
           }
         }
       }
@@ -139,6 +151,12 @@
             "state": "translated",
             "value": "没有记录睡眠或喂养"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay sueño ni tomas registrados"
+          }
         }
       }
     },
@@ -186,6 +204,12 @@
             "state": "translated",
             "value": "显示每日详情"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar detalles del día"
+          }
         }
       }
     },
@@ -232,6 +256,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "当地时间。睡眠会在午夜和时钟调整处拆分；喂养标记其开始时间。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora local. El sueño se divide a medianoche y en los cambios de hora; las tomas marcan su inicio."
           }
         }
       }

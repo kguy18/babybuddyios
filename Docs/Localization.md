@@ -1,8 +1,8 @@
 # Localization
 
 The app ships in English, German (`de`), Brazilian Portuguese (`pt-BR`), French (`fr`), Spanish
-(`es`),
-Dutch (`nl`) and Simplified Chinese (`zh-Hans`). iOS selects the language from the system
+(`es`), Latin American Spanish (`es-419`), Dutch (`nl`) and Simplified Chinese (`zh-Hans`). iOS
+selects the language from the system
 preferences or the system's per-app language setting. There is no language override in the app.
 
 English is the development language and the only required one. Every key needs English text.
@@ -91,6 +91,11 @@ app's tips are "propina". Short confirmations such as "Added %@" read "Añadido:
 sentence agrees with any activity name, and times that follow a label use a colon or "hacia"
 instead of "a las", which breaks at 1:00. Spanish plurals carry `one`, `many` and `other`: `one`
 is 1 only, and `many` (large round numbers such as 1 000 000) is written the same as `other`.
+
+`es-419` is Latin American Spanish, which iOS uses for Mexico and the rest of Latin America. It is a
+full copy of `es`, so no string falls back to English, and only Spain's words differ, to match
+Apple's own Latin American UI: Configuración for Ajustes, agregar for añadir and ingresar for
+introducir. When `es` changes, make the same change in `es-419`.
 
 ## Dutch
 

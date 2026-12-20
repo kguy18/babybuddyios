@@ -45,6 +45,12 @@
             "state": "translated",
             "value": "Baby Buddy 使用面容 ID 保护宝宝的数据隐私。"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy usa Face ID para mantener privados los datos de tu bebé."
+          }
         }
       }
     },
@@ -91,6 +97,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Baby Buddy 使用相机扫描你服务器“Add a Device”页面上的登录二维码。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy usa la cámara para escanear el código QR de inicio de sesión de la página Add a Device de tu servidor."
           }
         }
       }
