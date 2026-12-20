@@ -45,6 +45,12 @@
             "state": "translated",
             "value": "快速记录确认"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmación del registro rápido"
+          }
         }
       }
     },
@@ -91,6 +97,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "已保存在设备上"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado en el dispositivo"
           }
         }
       }
@@ -139,6 +151,12 @@
             "state": "translated",
             "value": "%@，已保存在设备上"
           }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, guardado en el dispositivo"
+          }
         }
       }
     },
@@ -185,6 +203,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法保存此条目。请打开 Baby Buddy 后重试。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar este registro. Abre Baby Buddy e inténtalo de nuevo."
           }
         }
       }

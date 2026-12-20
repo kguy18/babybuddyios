@@ -80,7 +80,7 @@ server error messages, stays in the language set in your Baby Buddy user setting
 ### Available languages
 
 :brazil: Brazilian Portuguese, :cn: Chinese (Simplified), :netherlands: Dutch, :us: English (base),
-:fr: French, :de: German, :es: Spanish
+:fr: French, :de: German, :es: Spanish, :mexico: Latin American Spanish
 
 ## Your baby's records stay with you
 
