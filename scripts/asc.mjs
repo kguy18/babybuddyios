@@ -24,6 +24,11 @@
 //   submit <version>                 submit the version for App Review
 //   review-attachment <version> <file>    upload a file to App Review Information's attachments,
 //                                    replacing one with the same name
+//   listing <version> [--dry-run]    send the listing files in appstore.json's listingDir: change
+//                                    the fields that differ, and add a language that has a folder but
+//                                    no listing yet. Languages without a folder are left alone
+//   listing-pull <version>           write App Store Connect's listing into listingDir, one folder per
+//                                    language, for a first listing folder. Never overwrites a file
 //
 // No credentials needed:
 //   validate                         check the notes file; warns when a card row is over its limit
@@ -37,8 +42,9 @@
 // Nothing here prints a secret. Apple's error bodies carry no credential.
 
 import { createHash, sign } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { basename, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
@@ -76,6 +82,8 @@ const USAGE = {
   attach: ['<version>', '[build]'],
   submit: ['<version>'],
   'review-attachment': ['<version>', '<file>'],
+  listing: ['<version>', '[--dry-run]'],
+  'listing-pull': ['<version>'],
   validate: [],
   notes: ['<version>'],
   body: ['<version>', '[build]'],
@@ -97,7 +105,7 @@ export function parseArgs([command, ...args]) {
     if (/version/.test(name) && !VERSION.test(value)) throw new Error(`not a marketing version: ${value} (expected 1.2 or 1.2.3)`)
     if (/build/.test(name) && !BUILD.test(value)) throw new Error(`not a build number: ${value}`)
     if (name === '[n]' && !/^[1-9]\d*$/.test(value)) throw new Error(`not a count: ${value}`)
-    if (name === '[--json]' && value !== '--json') throw new Error(usage())
+    if (name.startsWith('[--') && value !== name.slice(1, -1)) throw new Error(usage())
     if (name === '[since]' && Number.isNaN(Date.parse(value))) throw new Error(`not a date: ${value}`)
   })
   return { command, args }
@@ -302,6 +310,85 @@ export function releaseBody(markdown, version, build, options) {
   return build ? `${body}\n\nBuild: ${build}\n` : `${body}\n`
 }
 
+// MARK: listing
+
+/// One file per App Store Connect field. `on` is the record that holds it: App Information (shared by
+/// every version) or the App Store version. `required`: Apple won't take a new language without it.
+export const LISTING_FILES = {
+  'name.txt': { field: 'name', on: 'appInfo', limit: 30, required: true },
+  'subtitle.txt': { field: 'subtitle', on: 'appInfo', limit: 30 },
+  'privacy_url.txt': { field: 'privacyPolicyUrl', on: 'appInfo', url: true, required: true },
+  'description.txt': { field: 'description', on: 'version', limit: 4000, required: true },
+  'keywords.txt': { field: 'keywords', on: 'version', limit: 100, required: true },
+  'support_url.txt': { field: 'supportUrl', on: 'version', url: true, required: true },
+  'marketing_url.txt': { field: 'marketingUrl', on: 'version', url: true },
+  'promotional_text.txt': { field: 'promotionalText', on: 'version', limit: 170 },
+}
+const LOCALE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,4})?$/
+
+/// The listing folder: one subfolder per locale (en-US, de-DE), one file per field. Returns
+/// { locales: { 'de-DE': { appInfo: {...}, version: {...} } }, errors }, and checks every file
+/// against Apple's limits so nothing is sent from a folder that would be refused halfway.
+export function readListing(dir) {
+  const locales = {}
+  const errors = []
+  for (const locale of readdirSync(dir).filter((n) => statSync(join(dir, n)).isDirectory()).sort()) {
+    if (!LOCALE.test(locale)) { errors.push(`${locale}: not an App Store Connect locale (en-US, de-DE, pt-BR)`); continue }
+    const entry = (locales[locale] = { appInfo: {}, version: {} })
+    for (const file of readdirSync(join(dir, locale)).filter((n) => !n.startsWith('.')).sort()) {
+      const spec = LISTING_FILES[file]
+      if (!spec) { errors.push(`${locale}/${file}: not a listing file (${Object.keys(LISTING_FILES).join(', ')})`); continue }
+      const value = readFileSync(join(dir, locale, file), 'utf8').trim()
+      if (!value) { errors.push(`${locale}/${file}: empty; delete it to leave the field alone`); continue }
+      const length = [...value].length
+      if (spec.limit && length > spec.limit) errors.push(`${locale}/${file}: ${length} characters, over Apple's ${spec.limit}`)
+      if (spec.url && !/^https?:\/\/\S+$/.test(value)) errors.push(`${locale}/${file}: not a URL`)
+      if (file === 'keywords.txt' && /,\s/.test(value)) errors.push(`${locale}/${file}: a space after a comma uses up the 100 characters; drop it`)
+      entry[spec.on][spec.field] = value
+    }
+  }
+  return { locales, errors }
+}
+
+/// What `listing` would send. `remote` holds App Store Connect's localizations by locale:
+/// { appInfo: { 'en-US': { id, attributes } }, version: {...} }. A locale with a folder and no
+/// localization is created; one that has both gets only the fields that differ. A locale App Store
+/// Connect has and the folder doesn't is never touched. `whatsNew` fills a new version localization,
+/// which Apple won't submit without it.
+export function listingPlan(locales, remote, { whatsNew } = {}) {
+  const steps = []
+  for (const [locale, local] of Object.entries(locales)) {
+    const missing = Object.entries(LISTING_FILES).filter(([, s]) => s.required && !remote[s.on][locale] && !local[s.on][s.field])
+    if (missing.length) throw new Error(`${locale}: a new language needs ${missing.map(([f]) => f).join(', ')}`)
+    for (const on of ['appInfo', 'version']) {
+      const current = remote[on][locale]
+      const changes = Object.entries(local[on])
+        // Apple keeps trailing whitespace the files don't, so it alone isn't a change.
+        .filter(([field, value]) => (current?.attributes[field] ?? '').trim() !== value)
+        .map(([field, to]) => ({ field, from: current?.attributes[field] ?? null, to }))
+      if (!current) {
+        const attributes = { locale, ...local[on], ...(on === 'version' && whatsNew ? { whatsNew } : {}) }
+        steps.push({ op: 'create', on, locale, attributes, changes })
+      } else if (changes.length) {
+        steps.push({ op: 'update', on, locale, id: current.id, attributes: Object.fromEntries(changes.map((c) => [c.field, c.to])), changes })
+      }
+    }
+  }
+  return steps
+}
+
+/// One line per change. A new app name gets its own warning: it is what people search for.
+export function describeStep({ op, on, locale, changes }) {
+  const record = on === 'appInfo' ? 'App Information' : 'version'
+  const show = (v) => (v === null ? 'none' : v.length > 60 ? `${[...v].length} characters` : JSON.stringify(v))
+  const lines = [`${locale} ${record}: ${op === 'create' ? 'add this language' : 'update'}`]
+  for (const { field, from, to } of changes) {
+    lines.push(op === 'create' ? `  ${field}: ${show(to)}` : `  ${field}: ${show(from)} -> ${show(to)}`)
+    if (field === 'name' && op === 'update') lines.push(`  !! THE APP'S NAME CHANGES in ${locale}, from ${JSON.stringify(from)} to ${JSON.stringify(to)}`)
+  }
+  return lines.join('\n')
+}
+
 // MARK: What to Test
 
 /// The `## What to test` bullets of a PR body. The template's HTML comments, empty `-` bullet
@@ -461,6 +548,27 @@ function refusal(error, marketing, what) {
 // RELEASE_NOTES=<path> reads another copy, such as origin/main's.
 const readNotes = () => readFileSync(process.env.RELEASE_NOTES || repoPath(config().notesFile), 'utf8')
 const notesOptions = () => ({ whatsNew: config().whatsNew })
+
+/// The files `listing-pull` writes for one locale: every listing field App Store Connect has a value for.
+export function listingFiles(appInfo = {}, version = {}) {
+  return Object.entries(LISTING_FILES)
+    .map(([file, { field, on }]) => [file, ((on === 'appInfo' ? appInfo : version)[field] ?? '').trim()])
+    .filter(([, value]) => value)
+}
+
+/// App Information has one record for the live version and, while a version is being prepared, a
+/// second one that takes edits. Returns the second, or explains why there is none.
+async function editableAppInfo() {
+  const { id } = await findApp()
+  const { data } = await asc(`/v1/apps/${id}/appInfos`)
+  const live = ['READY_FOR_DISTRIBUTION', 'READY_FOR_SALE', 'REPLACED_WITH_NEW_INFO']
+  const editable = data.find((i) => !live.includes(i.attributes.state ?? i.attributes.appStoreState))
+  if (!editable) throw new Error('App Information has no editable copy: create the version first (Prepare Release).')
+  return editable
+}
+
+const listingDir = () => config().listingDir && resolve(ROOT, config().listingDir.replace(/^~(?=\/|$)/, homedir()))
+const byLocale = (data) => Object.fromEntries(data.map((l) => [l.attributes.locale, l]))
 
 // MARK: commands
 
@@ -727,6 +835,60 @@ export const commands = {
       console.log(`${marketing}: review attachment ${fileName} uploaded, still processing`)
     } catch (error) {
       throw refusal(error, marketing, 'review attachment')
+    }
+  },
+
+  async listing(marketing, dryRun) {
+    const dir = listingDir()
+    if (!dir) return console.log('appstore.json has no listingDir, so there is no listing to send. Nothing was sent.')
+    const { locales, errors } = readListing(dir)
+    if (errors.length) throw new Error(`${dir}:\n${errors.join('\n')}`)
+    const version = await requireVersion(marketing)
+    const appInfo = await editableAppInfo()
+    const remote = {
+      appInfo: byLocale((await asc(`/v1/appInfos/${appInfo.id}/appInfoLocalizations?limit=200`)).data),
+      version: byLocale((await asc(`/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations?limit=200`)).data),
+    }
+    const adding = Object.keys(locales).some((l) => !remote.version[l])
+    const whatsNew = adding && !isFirstVersion(marketing) ? appStoreNotes(readNotes(), marketing, notesOptions()) : undefined
+    const steps = listingPlan(locales, remote, { whatsNew })
+    if (!steps.length) return console.log(`${marketing}: the listing matches ${dir} in ${Object.keys(locales).join(', ')}. Nothing was sent.`)
+    for (const step of steps) console.log(describeStep(step))
+    if (dryRun) return console.log(`${marketing}: dry run, nothing was sent.`)
+    // App Information first: Apple wants a language on both records before the version is submitted.
+    for (const step of [...steps].sort((a, b) => (a.on === 'appInfo' ? -1 : 0) - (b.on === 'appInfo' ? -1 : 0))) {
+      const type = step.on === 'appInfo' ? 'appInfoLocalizations' : 'appStoreVersionLocalizations'
+      const parent = step.on === 'appInfo'
+        ? { appInfo: { data: { type: 'appInfos', id: appInfo.id } } }
+        : { appStoreVersion: { data: { type: 'appStoreVersions', id: version.id } } }
+      try {
+        if (step.op === 'create') await asc(`/v1/${type}`, { method: 'POST', body: { data: { type, attributes: step.attributes, relationships: parent } } })
+        else await asc(`/v1/${type}/${step.id}`, { method: 'PATCH', body: { data: { type, id: step.id, attributes: step.attributes } } })
+      } catch (error) {
+        throw refusal(error, marketing, `${step.locale} listing`)
+      }
+    }
+    console.log(`${marketing}: listing sent, ${steps.length} change${steps.length === 1 ? '' : 's'}.`)
+  },
+
+  async 'listing-pull'(marketing) {
+    const dir = listingDir()
+    if (!dir) throw new Error('appstore.json has no listingDir: set it to the folder the listing should live in, then run this again.')
+    const version = await requireVersion(marketing)
+    const { id: appId } = await findApp()
+    const infos = (await asc(`/v1/apps/${appId}/appInfos`)).data
+    const live = ['READY_FOR_DISTRIBUTION', 'READY_FOR_SALE', 'REPLACED_WITH_NEW_INFO']
+    const info = infos.find((i) => !live.includes(i.attributes.state ?? i.attributes.appStoreState)) ?? infos[0]
+    const appInfo = byLocale((await asc(`/v1/appInfos/${info.id}/appInfoLocalizations?limit=200`)).data)
+    const versions = byLocale((await asc(`/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations?limit=200`)).data)
+    for (const locale of [...new Set([...Object.keys(appInfo), ...Object.keys(versions)])].sort()) {
+      mkdirSync(join(dir, locale), { recursive: true })
+      for (const [file, value] of listingFiles(appInfo[locale]?.attributes, versions[locale]?.attributes)) {
+        const path = join(dir, locale, file)
+        if (existsSync(path)) { console.log(`${locale}/${file}: already there, left as it is`); continue }
+        writeFileSync(path, `${value}\n`)
+        console.log(`${locale}/${file}: written`)
+      }
     }
   },
 
