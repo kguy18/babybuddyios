@@ -23,6 +23,10 @@ An offline-first iOS client for a self-hosted [Baby Buddy](https://github.com/ba
   1Password Environment), and drafts a GitHub Release. It submits the version for review
   only when run with `submit`. It never builds, changes a version number or tags; rerun it
   whenever the notes change.
+- **The listing** (name, subtitle, description, keywords, URLs, promotional text) is in the
+  private `listingDir` from `appstore.json`, one folder per language. `scripts/asc listing
+  <version> [--dry-run]` sends the fields that differ and adds any language that has a folder,
+  with What's New from the notes. `/kguydev:appstore` runs it after Prepare Release.
 - **Publish Release** (`.github/workflows/publish-release.yml`, run by hand from `main`) publishes
   a version's draft GitHub Release on the commit of the build Apple shipped (its build tag),
   creating the `v<version>` tag there, rebuilds babybuddy.app, posts the notes to the feedback

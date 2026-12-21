@@ -29,8 +29,10 @@ characters and `<body>` under about 90, or the row wraps past two lines. `<body>
 `#Fixed` lines are plain text with no icon and render as a green check. Splitting on `|` and
 trimming is the whole parser.
 
-The rest of the store listing (description, keywords, review information) lives in
-`app_store_listing.md`, which is gitignored because it stages the reviewer's demo credentials.
+The rest of the store listing (name, subtitle, description, keywords, URLs, promotional text) lives
+in the private folder `appstore.json`'s `listingDir` names, one folder per language, and
+`scripts/asc listing <version>` sends it. Review information stays in `app_store_listing.md`, which
+is gitignored because it stages the reviewer's demo credentials.
 
 ## 1.6.2
 
