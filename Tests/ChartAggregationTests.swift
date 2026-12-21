@@ -98,15 +98,16 @@ final class ChartAggregationTests: XCTestCase {
     // MARK: Diapers
 
     func testDiaperWetSolidTalliedIndependently() {
-        add(.change, ["time": "2026-06-12T06:00:00Z", "wet": true, "solid": false])
-        add(.change, ["time": "2026-06-12T09:00:00Z", "wet": true, "solid": true])   // counts in both
-        add(.change, ["time": "2026-06-12T15:00:00Z", "wet": false, "solid": true])
+        add(.change, ["time": "2026-06-12T06:00:00Z", "wet": true, "solid": false, "amount": 40])
+        add(.change, ["time": "2026-06-12T09:00:00Z", "wet": true, "solid": true, "amount": 2.5])   // counts in both
+        add(.change, ["time": "2026-06-12T15:00:00Z", "wet": false, "solid": true, "amount": NSNull()])
 
         let series = aggregator.diaperChangesByDay(all(), childID: 1, period: .week, now: now)
         let day = series.first { iso($0.day) == "2026-06-12T00:00:00Z" }
         XCTAssertEqual(day?.wet, 2)
         XCTAssertEqual(day?.solid, 2)
         XCTAssertEqual(day?.total, 4)
+        XCTAssertEqual(day?.totalAmount, 42.5)
     }
 
     // MARK: Tummy time

@@ -565,6 +565,11 @@ struct EntityEditorView: View {
                 toggleRow(String(localized: "Solid"), isOn: $solid)
                 rowDivider
                 colorRow
+                rowDivider
+                fieldLabeled(String(localized: "Amount")) {
+                    numericField(text: $amount, unit: nil).accessibilityLabel("Amount")
+                }
+                .padding(.horizontal, 15).padding(.vertical, 11)
             }
         }
     }
@@ -1123,11 +1128,13 @@ struct EntityEditorView: View {
         case .feeding:
             p["start"] = iso(start); p["end"] = iso(end)
             p["type"] = feedingType.rawValue; p["method"] = feedingMethod.rawValue
-            if let a = ActivityDraft.number(amount) { p["amount"] = a }
+            // Edits are PATCHed, so a cleared field has to be sent empty: one left out keeps its old value.
+            p["amount"] = ActivityDraft.number(amount) ?? NSNull()
             p["notes"] = notes; p["tags"] = tagList
         case .change:
             p["time"] = iso(time); p["wet"] = wet; p["solid"] = solid
-            if let color { p["color"] = color.rawValue }
+            p["color"] = color?.rawValue ?? ""
+            p["amount"] = ActivityDraft.number(amount) ?? NSNull()
             p["notes"] = notes; p["tags"] = tagList
         case .sleep:
             p["start"] = iso(start); p["end"] = iso(end); p["nap"] = nap

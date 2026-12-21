@@ -39,23 +39,28 @@ final class ServerTests: ServerTestCase {
         signIn()
         openEditor("Diaper")
         expect(app.navigationBars["New Diaper Change"])
+        replaceText(app.textFields["Amount"], with: "45")
         let note = app.textFields["Add a note…"]
         note.tap()
         note.typeText(marker)
-        tap(app.buttons["Save Diaper Change"])
+        tap(app.navigationBars["New Diaper Change"].buttons["Save"])
 
         let created = try await api.waitForRecord("changes", marker: marker)
         let id = try XCTUnwrap(created?["id"] as? Int, "The logged change never reached the server")
+        XCTAssertEqual(created?["amount"] as? Double, 45)
 
         syncAndSearch(for: marker)
         tap(element(labeled: "Diaper Change, "))
         expect(app.navigationBars["Edit Diaper Change"])
+        replaceText(app.textFields["Amount"], with: "")
         // A filled field has no placeholder left to match on, so find it by what it holds. The
         // marker has to survive the edit: the teardown sweep and the search both hang off it.
         replaceText(app.textFields.withValue(marker), with: "\(marker) edited")
         tap(app.navigationBars["Edit Diaper Change"].buttons["Save"])
         let edited = try await api.waitForField("changes", id: id, field: "notes", contains: "edited")
         XCTAssertTrue(edited, "The edit never reached the server")
+        let cleared = try await api.waitForRecord("changes", marker: marker)
+        XCTAssertTrue(cleared?["amount"] is NSNull, "The cleared amount is still on the server")
 
         tap(element(labeled: "Diaper Change, "))
         tap(app.buttons["Delete Diaper Change"])

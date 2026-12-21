@@ -71,12 +71,15 @@ final class LoggingTests: UITestCase {
         XCTAssertEqual(solid.value as? String, "0")
         solid.tap()
         XCTAssertEqual(solid.value as? String, "1")
-        tap(app.buttons["Save Diaper Change"])
+        let amount = app.textFields["Amount"]
+        amount.tap()
+        amount.typeText("45")
+        tap(bar.buttons["Save"])
         expectGone(bar)
 
         // Counted today, first in Latest, and queued for the server until a sync delivers it.
         XCTAssertNotEqual(diapers.label, before)
-        let queued = "label BEGINSWITH 'Diaper Change, Wet, Solid' AND label CONTAINS 'waiting to sync'"
+        let queued = "label BEGINSWITH 'Diaper Change, Wet, Solid, Amount 45' AND label CONTAINS 'waiting to sync'"
         expect(elements(queued).firstMatch)
         tap(tab("Timeline"))
         expect(elements(queued).firstMatch)

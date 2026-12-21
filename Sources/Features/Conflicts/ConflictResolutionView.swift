@@ -639,7 +639,10 @@ struct ConflictResolutionView: View {
                 return d.formatted(date: .abbreviated, time: .omitted)
             }
         case "amount":
-            if let n = value as? NSNumber { return EntityFormatting.formatAmount(n.doubleValue) }
+            if let n = value as? NSNumber {
+                return conflict.kind == .change ? EntityFormatting.diaperAmount(n.doubleValue)
+                    : EntityFormatting.formatAmount(n.doubleValue)
+            }
         case "type":
             if let raw = value as? String { return FeedingType(rawValue: raw)?.label ?? raw }
         case "method":
