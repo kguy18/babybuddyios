@@ -19,9 +19,11 @@ struct DashboardView: View {
     private var stalenessThresholdMinutes = SyncFreshness.defaultThresholdMinutes
 
     /// The records the Dashboard actually reads, filtered store-side: the selected child's
-    /// events, every child record (for the header/switcher), and every timer (deep links can
-    /// target a timer belonging to any child). Rebuilt on child switch via `init`.
+    /// ``RecentRows``, every child record (for the header/switcher), and every timer (deep links
+    /// can target a timer belonging to any child). Rebuilt on child switch via `init`.
     @Query private var allEntities: [LocalEntity]
+    /// Where `allEntities` stops for the kinds logged many times a day.
+    private let recentCutoff: Date
     /// Every child record, and every timer, queried on their own so the header and the timer cards
     /// don't each scan the selected child's whole history on every redraw.
     @Query private var children: [LocalEntity]
@@ -118,10 +120,8 @@ struct DashboardView: View {
         let child = selectedChildID.wrappedValue
         let childKind = EntityKind.child.rawValue
         let timerKind = EntityKind.timer.rawValue
-        let predicate = #Predicate<LocalEntity> { entity in
-            entity.childID == child || entity.kindRaw == childKind || entity.kindRaw == timerKind
-        }
-        _allEntities = Query(filter: predicate, sort: \LocalEntity.timestamp, order: .reverse)
+        recentCutoff = RecentRows.cutoff()
+        _allEntities = Query(RecentRows.descriptor(childID: child, cutoff: recentCutoff))
         _children = Query(filter: #Predicate<LocalEntity> { $0.kindRaw == childKind },
                           sort: \LocalEntity.timestamp, order: .reverse)
         _timers = Query(filter: #Predicate<LocalEntity> { $0.kindRaw == timerKind },
@@ -300,12 +300,17 @@ struct DashboardView: View {
                     }
 
                     todayAndNext
-                    // "3 minutes ago" and which feed or sleep is newest change with the clock, so
-                    // Latest redraws each minute, as Today does with estimates on.
-                    SwiftUI.TimelineView(.everyMinute) { timeline in
-                        let now = max(timeline.date, Date.now)
-                        let latest = latestEvents(now: now)
-                        if !latest.isEmpty { latestSection(latest, now: now) }
+                    // The newest of a kind nobody has logged lately is older than `allEntities` reaches.
+                    OlderRows(childID: selectedChildID,
+                              kinds: RecentRows.missing(RecentRows.bulkyKinds, from: allEntities),
+                              before: recentCutoff) { older in
+                        // "3 minutes ago" and which feed or sleep is newest change with the clock, so
+                        // Latest redraws each minute, as Today does with estimates on.
+                        SwiftUI.TimelineView(.everyMinute) { timeline in
+                            let now = max(timeline.date, Date.now)
+                            let latest = latestEvents(now: now, older: older)
+                            if !latest.isEmpty { latestSection(latest, now: now) }
+                        }
                     }
                 }
             }
@@ -937,8 +942,8 @@ struct DashboardView: View {
 
     /// The newest record of each of `recentKinds`, newest first, from one pass over the history.
     /// Feedings and sleeps go by when they ended, so the newest start isn't always the one.
-    private func latestEvents(now: Date) -> [LocalEntity] {
-        let byKind = Dictionary(grouping: childEntities, by: \.kind)
+    private func latestEvents(now: Date, older: [LocalEntity]) -> [LocalEntity] {
+        let byKind = Dictionary(grouping: childEntities + older, by: \.kind)
         return recentKinds.compactMap { kind -> LocalEntity? in
             guard let rows = byKind[kind] else { return nil }
             guard kind == .feeding || kind == .sleep else { return rows.first }
@@ -965,6 +970,21 @@ struct DashboardView: View {
             $0.childID == selectedChildID && ($0.isRunningTimer || $0.stoppedAt != nil)
         }
     }
+}
+
+/// A child's rows of `kinds` from before Home's own query starts (``RecentRows/older``), so Latest
+/// can show a kind nobody has logged lately. With every kind logged lately it reads nothing.
+private struct OlderRows<Content: View>: View {
+    @Query private var rows: [LocalEntity]
+    private let content: ([LocalEntity]) -> Content
+
+    init(childID: Int, kinds: [EntityKind], before cutoff: Date,
+         @ViewBuilder content: @escaping ([LocalEntity]) -> Content) {
+        self.content = content
+        _rows = Query(RecentRows.older(childID: childID, kinds: kinds, before: cutoff))
+    }
+
+    var body: some View { content(rows) }
 }
 
 /// Short, pill-friendly label for an activity kind (the full `displayName` is too long for the
