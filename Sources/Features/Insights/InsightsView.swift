@@ -38,9 +38,16 @@ struct InsightsView: View {
         let kinds = [EntityKind.sleep, .feeding, .change, .tummyTime, .pumping,
                      .temperature, .medication, .weight, .height, .headCircumference].map(\.rawValue)
         let pendingDelete = SyncState.pendingDelete.rawValue
+        // The longest period is 30 days and the cache keeps years, which every card scanned.
+        // Growth is drawn over the child's whole life. Two days to spare, for a sleep that began
+        // before the first day; from the start of a day, so the fetch is the same all day.
+        let growth = [EntityKind.weight, .height, .headCircumference].map(\.rawValue)
+        let today = Calendar.current.startOfDay(for: .now)
+        let from = Calendar.current.date(byAdding: .day, value: -(ChartPeriod.month.days + 1), to: today) ?? today
         let predicate = #Predicate<LocalEntity> { entity in
             entity.childID == child && kinds.contains(entity.kindRaw)
                 && entity.syncStateRaw != pendingDelete
+                && (entity.timestamp >= from || growth.contains(entity.kindRaw))
         }
         _chartEntities = Query(filter: predicate, sort: \LocalEntity.timestamp, order: .reverse)
     }

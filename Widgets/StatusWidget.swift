@@ -94,7 +94,7 @@ struct StatusProvider: TimelineProvider {
         let context = ModelContext(container)
         let childID = SharedDefaults.selectedChildID
         let lastSync = SharedDefaults.lastSyncDate
-        let entities = childID.flatMap { try? context.fetch(ChildStatus.fetchDescriptor(childID: $0)) } ?? []
+        let entities = childID.map { ChildStatus.fetch(childID: $0, in: context, now: now) } ?? []
         let forecast = ForecastPreferences.shows(ForecastPreferences.widgetKey) ? childID.map {
             ForecastCache.snapshot(entities, childID: $0, lastSync: lastSync, now: now)
         } : nil

@@ -99,13 +99,34 @@ final class StatusWidgetTests: XCTestCase {
         try context.save()
 
         for child in [1, 2] {
-            let scoped = try context.fetch(ChildStatus.fetchDescriptor(childID: child))
+            let scoped = ChildStatus.fetch(childID: child, in: context, now: now)
             XCTAssertLessThan(scoped.count, try entities().count)
             XCTAssertEqual(ChildStatus.compute(from: scoped, childID: child, now: now),
                            ChildStatus.compute(from: try entities(), childID: child, now: now))
             XCTAssertEqual(ForecastCache.snapshot(scoped, childID: child, lastSync: now, now: now),
                            ForecastCache.snapshot(try entities(), childID: child, lastSync: now, now: now))
         }
+    }
+
+    /// Home reads these: an old note is still there, and Latest finds a pumping from months ago.
+    func testRecentRowsKeepRareKindsAndFindKindsNotLoggedLately() throws {
+        let now = Date(timeIntervalSince1970: 1_720_000_000)
+        func ago(_ days: Double) -> String { iso(now.addingTimeInterval(-days * 86_400)) }
+        _ = repo.create(kind: .feeding, payload: ["child": 1, "start": ago(1), "end": ago(0.99)])
+        _ = repo.create(kind: .feeding, payload: ["child": 1, "start": ago(90), "end": ago(89.99)])
+        _ = repo.create(kind: .pumping, payload: ["child": 1, "start": ago(90), "end": ago(89.99)])
+        _ = repo.create(kind: .pumping, payload: ["child": 2, "start": ago(80), "end": ago(79.99)])
+        _ = repo.create(kind: .note, payload: ["child": 1, "time": ago(300), "note": "First smile"])
+
+        let cutoff = RecentRows.cutoff(now: now)
+        let recent = try context.fetch(RecentRows.descriptor(childID: 1, cutoff: cutoff))
+        XCTAssertEqual(recent.map(\.kind), [.feeding, .note])
+        let missing = RecentRows.missing(RecentRows.bulkyKinds, from: recent)
+        XCTAssertEqual(missing, [.change, .sleep, .tummyTime, .pumping])
+        let older = try context.fetch(RecentRows.older(childID: 1, kinds: missing, before: cutoff))
+        XCTAssertEqual(older.map(\.kind), [.pumping])
+        XCTAssertEqual(older.first?.childID, 1)
+        XCTAssertTrue(try context.fetch(RecentRows.older(childID: 1, kinds: [], before: cutoff)).isEmpty)
     }
 
     func testRunningTimerSurfaced() throws {
