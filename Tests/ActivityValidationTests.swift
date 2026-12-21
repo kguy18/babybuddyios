@@ -134,6 +134,8 @@ final class ActivityValidationTests: XCTestCase {
                                      medName: "Vitamin D", now: now).problem, .notANumber)
         XCTAssertNil(ActivityDraft(kind: .medication, time: hourAgo, dosage: "5",
                                    medName: "Vitamin D", now: now).problem)
+        XCTAssertEqual(ActivityDraft(kind: .change, time: hourAgo, amount: "4o", now: now).problem, .notANumber)
+        XCTAssertNil(ActivityDraft(kind: .change, time: hourAgo, amount: "4,5", now: now).problem)
         // Dosage stays optional.
         XCTAssertNil(ActivityDraft(kind: .medication, time: hourAgo, medName: "Vitamin D", now: now).problem)
     }

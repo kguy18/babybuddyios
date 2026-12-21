@@ -44,6 +44,8 @@ struct DailyDiaper: Identifiable, Equatable {
     let day: Date
     let wet: Int
     let solid: Int
+    /// Sum of the day's amounts, a bare number with no unit; 0 when none was logged.
+    let totalAmount: Double
     var id: Date { day }
 
     var total: Int { wet + solid }
@@ -145,14 +147,16 @@ struct ChartAggregator {
                             period: ChartPeriod, now: Date = .now) -> [DailyDiaper] {
         var wet = [Date: Int]()
         var solid = [Date: Int]()
+        var amounts = [Date: Double]()
         for entity in matching(entities, kind: .change, childID: childID) {
             let day = calendar.startOfDay(for: entity.timestamp)
             let payload = entity.payloadObject
             if payload["wet"] as? Bool == true { wet[day, default: 0] += 1 }
             if payload["solid"] as? Bool == true { solid[day, default: 0] += 1 }
+            if let amount = payload["amount"] as? Double, amount > 0 { amounts[day, default: 0] += amount }
         }
         return days(for: period, now: now).map {
-            DailyDiaper(day: $0, wet: wet[$0] ?? 0, solid: solid[$0] ?? 0)
+            DailyDiaper(day: $0, wet: wet[$0] ?? 0, solid: solid[$0] ?? 0, totalAmount: amounts[$0] ?? 0)
         }
     }
 

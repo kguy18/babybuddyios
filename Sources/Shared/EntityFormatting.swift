@@ -25,7 +25,9 @@ enum EntityFormatting {
             if p["wet"] as? Bool == true { flags.append(String(localized: "Wet")) }
             if p["solid"] as? Bool == true { flags.append(String(localized: "Solid")) }
             if let color = p["color"] as? String, !color.isEmpty { flags.append(DiaperColor(rawValue: color)?.label ?? color) }
-            return flags.isEmpty ? String(localized: "Dry") : flags.joined(separator: ", ")
+            if flags.isEmpty { flags.append(String(localized: "Dry")) }
+            if let a = p["amount"] as? Double { flags.append(String(localized: "Amount \(diaperAmount(a))")) }
+            return flags.joined(separator: ", ")
         case .sleep:
             var parts: [String] = []
             if let d = duration(entity) { parts.append(d) }
@@ -125,6 +127,11 @@ enum EntityFormatting {
 
     /// A feeding or pumping amount, labelled with the volume unit picked in Settings.
     static func formatAmount(_ value: Double, unit: VolumeUnit = .current) -> String { unit.format(value) }
+
+    /// A diaper amount is a bare number, as on the web: families log grams, millilitres or a rating.
+    static func diaperAmount(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...2)).grouping(.never))
+    }
 
     /// A dose's amount and unit, "5 mL", or `nil` when it has no dosage.
     static func dosage(_ entity: LocalEntity) -> String? {

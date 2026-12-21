@@ -67,7 +67,7 @@ struct ActivityDraft {
         case .sleep, .tummyTime:
             return durationProblem(futureEnd: true)
         case .change:
-            return isFuture(time) ? .futureTimestamp : nil
+            return amountProblem(required: false) ?? (isFuture(time) ? .futureTimestamp : nil)
         case .note:
             return noteText.trimmingCharacters(in: .whitespaces).isEmpty ? .noteRequired : nil
         case .temperature:

@@ -249,6 +249,7 @@ struct InsightsView: View {
         let totalWet = series.reduce(0) { $0 + $1.wet }
         let totalSolid = series.reduce(0) { $0 + $1.solid }
         let hasData = totalWet + totalSolid > 0
+        let hasAmounts = series.contains { $0.totalAmount > 0 }
         let points = series.flatMap {
             [DiaperPoint(day: $0.day, kind: String(localized: "Wet"), count: $0.wet),
              DiaperPoint(day: $0.day, kind: String(localized: "Solid"), count: $0.solid)]
@@ -256,25 +257,47 @@ struct InsightsView: View {
         let title = String(localized: "Diapers")
         return ChartCard(title: title, icon: .change,
                          summary: hasData ? String(localized: "\(totalWet) wet · \(totalSolid) solid") : nil) {
-            if hasData {
-                Chart(points) { point in
-                    BarMark(
-                        x: .value("Day", point.day, unit: .day),
-                        y: .value("Changes", point.count))
-                    .foregroundStyle(by: .value("Type", point.kind))
-                    .cornerRadius(3)
-                    .accessibilityLabel(dayLabel(point.day))
-                    .accessibilityValue(point.kind == String(localized: "Wet")
-                        ? String(localized: "\(point.count) wet changes")
-                        : String(localized: "\(point.count) solid changes"))
+            if hasData || hasAmounts {
+                VStack(alignment: .leading, spacing: 14) {
+                    Chart(points) { point in
+                        BarMark(
+                            x: .value("Day", point.day, unit: .day),
+                            y: .value("Changes", point.count))
+                        .foregroundStyle(by: .value("Type", point.kind))
+                        .cornerRadius(3)
+                        .accessibilityLabel(dayLabel(point.day))
+                        .accessibilityValue(point.kind == String(localized: "Wet")
+                            ? String(localized: "\(point.count) wet changes")
+                            : String(localized: "\(point.count) solid changes"))
+                    }
+                    .chartForegroundStyleScale([String(localized: "Wet"): BBColor.info, String(localized: "Solid"): BBColor.change])
+                    .chartYAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
+                    .modifier(DayAxis(period: period))
+                    .chartLegend(position: .bottom, spacing: 8)
+                    .frame(height: chartHeight)
+                    .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: String(localized: "\($0.wet) wet · \($0.solid) solid")) },
+                                                title: title, identifier: "diapers"))
+
+                    if hasAmounts {
+                        Divider().overlay(BBColor.divider)
+                        Text("Amount")
+                            .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Chart(series) { day in
+                            BarMark(
+                                x: .value("Day", day.day, unit: .day),
+                                y: .value("Amount", day.totalAmount))
+                            .foregroundStyle(BBColor.change.opacity(0.55))
+                            .cornerRadius(3)
+                            .accessibilityLabel(dayLabel(day.day))
+                            .accessibilityValue(EntityFormatting.diaperAmount(day.totalAmount))
+                        }
+                        .chartYAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
+                        .modifier(DayAxis(period: period))
+                        .frame(height: chartHeight)
+                        .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: EntityFormatting.diaperAmount($0.totalAmount)) },
+                                                    title: String(localized: "Diaper amount"), identifier: "diaper-amount"))
+                    }
                 }
-                .chartForegroundStyleScale([String(localized: "Wet"): BBColor.info, String(localized: "Solid"): BBColor.change])
-                .chartYAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
-                .modifier(DayAxis(period: period))
-                .chartLegend(position: .bottom, spacing: 8)
-                .frame(height: chartHeight)
-                .modifier(ChartValueDetails(values: series.map { TrendValue(date: $0.day, text: String(localized: "\($0.wet) wet · \($0.solid) solid")) },
-                                            title: title, identifier: "diapers"))
             } else {
                 emptyChart(String(localized: "No diaper changes logged"))
             }
