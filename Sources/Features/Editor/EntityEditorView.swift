@@ -1159,7 +1159,7 @@ struct EntityEditorView: View {
             p["notes"] = notes; p["tags"] = tagList
         case .medication:
             p["name"] = medName; p["time"] = iso(time)
-            if let d = ActivityDraft.number(dosage) { p["dosage"] = d }
+            p["dosage"] = ActivityDraft.number(dosage) ?? NSNull()
             p["dosage_unit"] = dosageUnit
             p["next_dose_interval"] = doseIntervalSeconds.map(APIDuration.string(from:)) ?? NSNull()
             p["notes"] = notes; p["tags"] = tagList
