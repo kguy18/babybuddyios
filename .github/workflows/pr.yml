@@ -306,7 +306,7 @@ jobs:
           retention-days: 1
 
   duo:
-    name: duo (${{ matrix.shard }})
+    name: duo UI
     needs: [changes, duo-build]
     if: ${{ !cancelled() && needs.duo-build.result == 'success' && needs.changes.outputs.duo-ui == 'true' }}
     runs-on: xcode-27
