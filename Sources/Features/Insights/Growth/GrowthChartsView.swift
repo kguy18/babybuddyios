@@ -215,7 +215,8 @@ private struct GrowthPlot: View {
                     AxisGridLine()
                     AxisTick()
                     AxisValueLabel {
-                        if let date = value.as(Date.self) {
+                        // Labels run right from their gridline, so one near the edge would be cut off.
+                        if let date = value.as(Date.self), date <= lastLabelDate {
                             Text(date.formatted(domain.upperBound.timeIntervalSince(domain.lowerBound) > 365 * 86400
                                 ? .dateTime.year().month(.abbreviated) : .dateTime.month(.abbreviated).day()))
                         }
@@ -230,6 +231,10 @@ private struct GrowthPlot: View {
                     .font(.caption).monospacedDigit()
             }
         }
+    }
+
+    private var lastLabelDate: Date {
+        domain.upperBound.addingTimeInterval(-0.2 * domain.upperBound.timeIntervalSince(domain.lowerBound))
     }
 
     private var selected: GrowthSample? {
