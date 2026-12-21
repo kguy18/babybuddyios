@@ -126,6 +126,14 @@ with 小便 and 大便 for Wet and Solid (辅食 for the Solid feeding type), �
 only an `other` form, and short confirmations such as "Added %@" read "已添加%@" so they fit any
 activity name.
 
+## Growth charts
+
+The WHO is OMS in French and Spanish, WHO in Dutch and 世卫组织 in Chinese. Its Child Growth Standards
+are "normes OMS de croissance de l’enfant", "Patrones de crecimiento infantil de la OMS",
+"WHO-groeistandaarden voor kinderen" and "儿童生长标准". The due date is "date prévue d’accouchement",
+"fecha prevista de parto", "uitgerekende datum" and 预产期. French and Dutch use one word, Taille and
+Lengte, for both length and height.
+
 The French, Spanish, Dutch and Simplified Chinese strings were machine translated with Claude and
 checked by the catalog check, not yet by a native speaker. Corrections are welcome.
 
