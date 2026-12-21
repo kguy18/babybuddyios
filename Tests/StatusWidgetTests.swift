@@ -90,6 +90,8 @@ final class StatusWidgetTests: XCTestCase {
                 _ = repo.create(kind: .change, payload: ["child": child, "time": ago(hour + 1), "wet": true])
             }
             _ = repo.create(kind: .sleep, payload: ["child": child, "start": ago(2000), "end": ago(1990)])
+            // Started later, ended sooner: the last sleep is still the one above.
+            _ = repo.create(kind: .sleep, payload: ["child": child, "start": ago(1995), "end": ago(1994)])
         }
         let timer = repo.create(kind: .timer, payload: ["child": 1, "name": "Sleep", "start": ago(0.5)])!
         repo.stopTimer(timer, at: now.addingTimeInterval(-60))
@@ -117,10 +119,14 @@ final class StatusWidgetTests: XCTestCase {
         _ = repo.create(kind: .pumping, payload: ["child": 1, "start": ago(90), "end": ago(89.99)])
         _ = repo.create(kind: .pumping, payload: ["child": 2, "start": ago(80), "end": ago(79.99)])
         _ = repo.create(kind: .note, payload: ["child": 1, "time": ago(300), "note": "First smile"])
+        // A synced record deleted here stays cached until the server hears: it mustn't hide the older one.
+        let deleted = repo.create(kind: .pumping, payload: ["child": 1, "start": ago(2), "end": ago(1.99)])!
+        deleted.serverID = 7
+        repo.delete(deleted)
 
         let cutoff = RecentRows.cutoff(now: now)
         let recent = try context.fetch(RecentRows.descriptor(childID: 1, cutoff: cutoff))
-        XCTAssertEqual(recent.map(\.kind), [.feeding, .note])
+        XCTAssertEqual(recent.map(\.kind), [.feeding, .pumping, .note])
         let missing = RecentRows.missing(RecentRows.bulkyKinds, from: recent)
         XCTAssertEqual(missing, [.change, .sleep, .tummyTime, .pumping])
         let older = try context.fetch(RecentRows.older(childID: 1, kinds: missing, before: cutoff))

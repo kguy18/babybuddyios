@@ -47,13 +47,14 @@ enum RecentRows {
 
 extension ChildStatus {
     /// What ``compute(from:childID:now:)`` and the forecast read for one child: its ``RecentRows``,
-    /// and the newest older row of a status kind with nothing recent.
+    /// and the newest older rows of a status kind with nothing recent. Five, as Home's Latest
+    /// takes: the one that ended last isn't always the one that started last.
     static func fetch(childID: Int, in context: ModelContext, now: Date = .now) -> [LocalEntity] {
         let cutoff = RecentRows.cutoff(now: now)
         var rows = (try? context.fetch(RecentRows.descriptor(childID: childID, cutoff: cutoff))) ?? []
         for kind in RecentRows.missing(kinds, from: rows) {
             var older = RecentRows.older(childID: childID, kinds: [kind], before: cutoff)
-            older.fetchLimit = 1
+            older.fetchLimit = 5
             rows += (try? context.fetch(older)) ?? []
         }
         return rows
