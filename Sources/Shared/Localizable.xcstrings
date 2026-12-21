@@ -1452,6 +1452,36 @@
             "state": "translated",
             "value": "%@: %@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：%@"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@"
+          }
         }
       }
     },
@@ -5989,6 +6019,36 @@
             "state": "translated",
             "value": "1 ano"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 año"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 an"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 jaar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 年"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 año"
+          }
         }
       }
     },
@@ -6065,6 +6125,36 @@
             "state": "translated",
             "value": "30 dias"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 días"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 jours"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 dagen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 天"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 días"
+          }
         }
       }
     },
@@ -6140,6 +6230,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "90 dias"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 días"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 jours"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 dagen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 天"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 días"
           }
         }
       }
@@ -6535,6 +6655,36 @@
             "state": "translated",
             "value": "Adiciona os percentis 3, 15, 50, 85 e 97 dos Padrões de Crescimento Infantil da OMS, do nascimento aos 5 anos. Quando a data prevista do parto é posterior à data de nascimento, a idade conta a partir da data prevista. Apenas para referência, não é um diagnóstico."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade los percentiles 3, 15, 50, 85 y 97 de los Patrones de crecimiento infantil de la OMS, desde el nacimiento hasta los 5 años. Si la fecha prevista de parto es posterior a la fecha de nacimiento, la edad se cuenta desde la fecha prevista de parto. Solo como referencia, no es un diagnóstico."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoute les 3e, 15e, 50e, 85e et 97e percentiles des normes OMS de croissance de l’enfant, de la naissance à 5 ans. Si la date prévue d’accouchement est postérieure à la date de naissance, l’âge est calculé à partir de la date prévue. À titre indicatif uniquement, ne constitue pas un diagnostic."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voegt de percentielen 3, 15, 50, 85 en 97 van de WHO-groeistandaarden voor kinderen toe, van de geboorte tot 5 jaar. Als de uitgerekende datum na de geboortedatum ligt, telt de leeftijd vanaf de uitgerekende datum. Alleen ter referentie, geen diagnose."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加世卫组织儿童生长标准的第 3、15、50、85 和 97 百分位曲线，适用于出生至 5 岁。如果孩子的预产期晚于出生日期，年龄从预产期开始计算。仅供参考，不作为诊断。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agrega los percentiles 3, 15, 50, 85 y 97 de los Patrones de crecimiento infantil de la OMS, desde el nacimiento hasta los 5 años. Si la fecha prevista de parto es posterior a la fecha de nacimiento, la edad se cuenta desde la fecha prevista de parto. Solo como referencia, no es un diagnóstico."
+          }
         }
       }
     },
@@ -6558,6 +6708,36 @@
             "state": "translated",
             "value": "A idade conta a partir da data prevista do parto."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La edad se cuenta desde la fecha prevista de parto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’âge est calculé à partir de la date prévue d’accouchement."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De leeftijd telt vanaf de uitgerekende datum."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年龄从预产期开始计算。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La edad se cuenta desde la fecha prevista de parto."
+          }
         }
       }
     },
@@ -6580,6 +6760,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tudo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo"
           }
         }
       }
@@ -9407,6 +9617,36 @@
             "state": "translated",
             "value": "O Baby Buddy salva as medidas sem unidade. Escolha as unidades em que você registra. Seus registros não são convertidos."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy guarda las medidas sin unidad. Elige las unidades que usas al registrar. Tus registros no se convierten."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy enregistre les mesures sans unité. Choisissez les unités que vous utilisez pour la saisie. Vos entrées ne sont pas converties."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy bewaart metingen zonder eenheid. Kies de eenheden waarin je registreert. Je registraties worden niet omgerekend."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy 保存测量值时不带单位。请选择你记录时使用的单位。你的记录不会被换算。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Buddy guarda las medidas sin unidad. Elige las unidades que usas al registrar. Tus registros no se convierten."
+          }
         }
       }
     },
@@ -10330,6 +10570,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Meninos"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niños"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garçons"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jongens"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "男孩"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niños"
           }
         }
       }
@@ -11838,6 +12108,36 @@
             "state": "translated",
             "value": "Escolher"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir"
+          }
         }
       }
     },
@@ -11860,6 +12160,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escolha um padrão de crescimento nos Ajustes de crescimento para mostrar as curvas da OMS."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un patrón de crecimiento en los ajustes de crecimiento para mostrar las curvas de la OMS."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez une norme de croissance dans les réglages de croissance pour afficher les courbes de l’OMS."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies een groeistandaard in de groei-instellingen om de WHO-curven te tonen."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在生长设置中选择生长标准，即可显示世卫组织曲线。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un patrón de crecimiento en la configuración de crecimiento para mostrar las curvas de la OMS."
           }
         }
       }
@@ -14003,6 +14333,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Linhas tracejadas: percentis 3, 15, 50, 85 e 97 da OMS (%@)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Líneas discontinuas: percentiles 3, 15, 50, 85 y 97 de la OMS (%@)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lignes pointillées : percentiles OMS 3, 15, 50, 85 et 97 (%@)."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stippellijnen: WHO-percentielen 3, 15, 50, 85 en 97 (%@)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "虚线：世卫组织第 3、15、50、85 和 97 百分位（%@）。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Líneas discontinuas: percentiles 3, 15, 50, 85 y 97 de la OMS (%@)."
           }
         }
       }
@@ -19020,6 +19380,36 @@
             "state": "translated",
             "value": "Apenas para referência, não é um diagnóstico."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo como referencia, no es un diagnóstico."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À titre indicatif uniquement, ne constitue pas un diagnostic."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen ter referentie, geen diagnose."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅供参考，不作为诊断。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo como referencia, no es un diagnóstico."
+          }
         }
       }
     },
@@ -19944,6 +20334,36 @@
             "state": "translated",
             "value": "Meninas"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niñas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filles"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meisjes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "女孩"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niñas"
+          }
         }
       }
     },
@@ -20126,6 +20546,36 @@
             "state": "translated",
             "value": "Crescimento"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crecimiento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Croissance"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groei"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生长"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crecimiento"
+          }
         }
       }
     },
@@ -20148,6 +20598,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Período de crescimento"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Período de crecimiento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Période de croissance"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groeiperiode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生长时段"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Período de crecimiento"
           }
         }
       }
@@ -20172,6 +20652,36 @@
             "state": "translated",
             "value": "Período de crescimento: %@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Período de crecimiento: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Période de croissance : %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groeiperiode: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生长时段：%@"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Período de crecimiento: %@"
+          }
         }
       }
     },
@@ -20195,6 +20705,36 @@
             "state": "translated",
             "value": "Ajustes de crescimento"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes de crecimiento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages de croissance"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groei-instellingen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生长设置"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configuración de crecimiento"
+          }
         }
       }
     },
@@ -20217,6 +20757,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Padrão de crescimento"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patrón de crecimiento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Norme de croissance"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groeistandaard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生长标准"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patrón de crecimiento"
           }
         }
       }
@@ -22673,6 +23243,36 @@
             "state": "translated",
             "value": "Comprimento / altura"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longitud / estatura"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taille"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lengte"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "身长 / 身高"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longitud / estatura"
+          }
         }
       }
     },
@@ -22695,6 +23295,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unidade de comprimento"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unidad de longitud"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unité de longueur"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lengte-eenheid"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长度单位"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unidad de longitud"
           }
         }
       }
@@ -25686,6 +26316,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nenhuma medida neste período"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay medidas en este período"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune mesure sur cette période"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen metingen in deze periode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此时段内没有测量记录"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay medidas en este período"
           }
         }
       }
@@ -30639,6 +31299,36 @@
             "state": "translated",
             "value": "Medidas registradas"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medidas registradas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesures enregistrées"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geregistreerde metingen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已记录的测量值"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medidas registradas"
+          }
         }
       }
     },
@@ -34000,6 +34690,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar curvas da OMS"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar curvas de la OMS"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Courbes de l’OMS"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toon WHO-curven"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示世卫组织曲线"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar curvas de la OMS"
           }
         }
       }
@@ -42615,6 +43335,36 @@
             "state": "translated",
             "value": "Unidades"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unidades"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unités"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eenheden"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单位"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unidades"
+          }
         }
       }
     },
@@ -43592,6 +44342,36 @@
             "state": "translated",
             "value": "Ver medidas"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver medidas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir les mesures"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekijk metingen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看测量记录"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver medidas"
+          }
         }
       }
     },
@@ -43879,6 +44659,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unidade de peso"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unidad de peso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unité de poids"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewichtseenheid"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "体重单位"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unidad de peso"
           }
         }
       }
@@ -44486,6 +45296,36 @@
             "state": "translated",
             "value": "Padrões de Crescimento Infantil da OMS"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patrones de crecimiento infantil de la OMS"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normes OMS de croissance de l’enfant"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WHO-groeistandaarden voor kinderen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "世卫组织儿童生长标准"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patrones de crecimiento infantil de la OMS"
+          }
         }
       }
     },
@@ -44508,6 +45348,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Percentis da OMS"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Percentiles de la OMS"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Percentiles de l’OMS"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WHO-percentielen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "世卫组织百分位"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Percentiles de la OMS"
           }
         }
       }
