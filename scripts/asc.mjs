@@ -27,6 +27,8 @@
 //   listing <version> [--dry-run]    send the listing files in appstore.json's listingDir: change
 //                                    the fields that differ, and add a language that has a folder but
 //                                    no listing yet. Languages without a folder are left alone
+//   listing-pull <version>           write App Store Connect's listing into listingDir, one folder per
+//                                    language, for a first listing folder. Never overwrites a file
 //
 // No credentials needed:
 //   validate                         check the notes file; warns when a card row is over its limit
@@ -40,7 +42,7 @@
 // Nothing here prints a secret. Apple's error bodies carry no credential.
 
 import { createHash, sign } from 'node:crypto'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -81,6 +83,7 @@ const USAGE = {
   submit: ['<version>'],
   'review-attachment': ['<version>', '<file>'],
   listing: ['<version>', '[--dry-run]'],
+  'listing-pull': ['<version>'],
   validate: [],
   notes: ['<version>'],
   body: ['<version>', '[build]'],
@@ -546,6 +549,13 @@ function refusal(error, marketing, what) {
 const readNotes = () => readFileSync(process.env.RELEASE_NOTES || repoPath(config().notesFile), 'utf8')
 const notesOptions = () => ({ whatsNew: config().whatsNew })
 
+/// The files `listing-pull` writes for one locale: every listing field App Store Connect has a value for.
+export function listingFiles(appInfo = {}, version = {}) {
+  return Object.entries(LISTING_FILES)
+    .map(([file, { field, on }]) => [file, ((on === 'appInfo' ? appInfo : version)[field] ?? '').trim()])
+    .filter(([, value]) => value)
+}
+
 /// App Information has one record for the live version and, while a version is being prepared, a
 /// second one that takes edits. Returns the second, or explains why there is none.
 async function editableAppInfo() {
@@ -557,6 +567,7 @@ async function editableAppInfo() {
   return editable
 }
 
+const listingDir = () => config().listingDir && resolve(ROOT, config().listingDir.replace(/^~(?=\/|$)/, homedir()))
 const byLocale = (data) => Object.fromEntries(data.map((l) => [l.attributes.locale, l]))
 
 // MARK: commands
@@ -828,9 +839,8 @@ export const commands = {
   },
 
   async listing(marketing, dryRun) {
-    const configured = config().listingDir
-    if (!configured) return console.log('appstore.json has no listingDir, so there is no listing to send. Nothing was sent.')
-    const dir = resolve(ROOT, configured.replace(/^~(?=\/|$)/, homedir()))
+    const dir = listingDir()
+    if (!dir) return console.log('appstore.json has no listingDir, so there is no listing to send. Nothing was sent.')
     const { locales, errors } = readListing(dir)
     if (errors.length) throw new Error(`${dir}:\n${errors.join('\n')}`)
     const version = await requireVersion(marketing)
@@ -859,6 +869,27 @@ export const commands = {
       }
     }
     console.log(`${marketing}: listing sent, ${steps.length} change${steps.length === 1 ? '' : 's'}.`)
+  },
+
+  async 'listing-pull'(marketing) {
+    const dir = listingDir()
+    if (!dir) throw new Error('appstore.json has no listingDir: set it to the folder the listing should live in, then run this again.')
+    const version = await requireVersion(marketing)
+    const { id: appId } = await findApp()
+    const infos = (await asc(`/v1/apps/${appId}/appInfos`)).data
+    const live = ['READY_FOR_DISTRIBUTION', 'READY_FOR_SALE', 'REPLACED_WITH_NEW_INFO']
+    const info = infos.find((i) => !live.includes(i.attributes.state ?? i.attributes.appStoreState)) ?? infos[0]
+    const appInfo = byLocale((await asc(`/v1/appInfos/${info.id}/appInfoLocalizations?limit=200`)).data)
+    const versions = byLocale((await asc(`/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations?limit=200`)).data)
+    for (const locale of [...new Set([...Object.keys(appInfo), ...Object.keys(versions)])].sort()) {
+      mkdirSync(join(dir, locale), { recursive: true })
+      for (const [file, value] of listingFiles(appInfo[locale]?.attributes, versions[locale]?.attributes)) {
+        const path = join(dir, locale, file)
+        if (existsSync(path)) { console.log(`${locale}/${file}: already there, left as it is`); continue }
+        writeFileSync(path, `${value}\n`)
+        console.log(`${locale}/${file}: written`)
+      }
+    }
   },
 
   async validate() {

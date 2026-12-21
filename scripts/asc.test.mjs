@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { describeStep, listingPlan, parseArgs, readListing } from './asc.mjs'
+import { describeStep, listingFiles, listingPlan, parseArgs, readListing } from './asc.mjs'
 
 const FULL = {
   'name.txt': 'Baby Buddy Companion', 'privacy_url.txt': 'https://example.com/privacy',
@@ -81,4 +81,12 @@ test('listing takes only --dry-run after the version', () => {
   assert.deepEqual(parseArgs(['listing', '1.7.0', '--dry-run']).args, ['1.7.0', '--dry-run'])
   assert.throws(() => parseArgs(['listing', '1.7.0', '--yes']))
   assert.deepEqual(parseArgs(['status', '1.7.0', '--json']).args, ['1.7.0', '--json'])
+})
+
+test('a folder written by listing-pull sends nothing back', () => {
+  const appInfo = { locale: 'en-US', name: 'Baby Buddy Companion', subtitle: 'Track it', privacyPolicyUrl: 'https://example.com/privacy', privacyPolicyText: null }
+  const version = { locale: 'en-US', description: 'Logs the day.\n', keywords: 'newborn,nap', supportUrl: 'https://example.com/support', marketingUrl: null, whatsNew: '#New' }
+  const { locales, errors } = readListing(folder({ 'en-US': Object.fromEntries(listingFiles(appInfo, version)) }))
+  assert.deepEqual(errors, [])
+  assert.deepEqual(listingPlan(locales, remote('en-US', appInfo, version)), [])
 })

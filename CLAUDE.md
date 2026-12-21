@@ -27,6 +27,8 @@ An offline-first iOS client for a self-hosted [Baby Buddy](https://github.com/ba
   private `listingDir` from `appstore.json`, one folder per language. `scripts/asc listing
   <version> [--dry-run]` sends the fields that differ and adds any language that has a folder,
   with What's New from the notes. `/kguydev:appstore` runs it after Prepare Release.
+  `scripts/asc listing-pull <version>` writes App Store Connect's listing into the folder, never
+  over a file that is already there.
 - **Publish Release** (`.github/workflows/publish-release.yml`, run by hand from `main`) publishes
   a version's draft GitHub Release on the commit of the build Apple shipped (its build tag),
   creating the `v<version>` tag there, rebuilds babybuddy.app, posts the notes to the feedback
