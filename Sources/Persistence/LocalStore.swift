@@ -61,6 +61,9 @@ enum LocalStore {
         SharedDefaults.selectedChildID = nil
         SharedDefaults.lastSyncDate = nil
         FeedingDefaults.clear()
+        // Growth references include a child's documented due date. Clear them on sign-out or
+        // server changes too, so an unrelated child with the same API id cannot inherit them.
+        GrowthProfileStore.clear()
     }
 
     // MARK: Upsert (pull side)

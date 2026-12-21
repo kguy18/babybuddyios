@@ -187,7 +187,7 @@ jobs:
           - shard: timers
             classes: TimerTests NotificationTests LiveActivityTests SickModeTests DashboardTests
           - shard: settings
-            classes: DialogTests SmokeTests SettingsTests SyncTests ReassignChildTests TodayTilesTests
+            classes: DialogTests SmokeTests SettingsTests SyncTests ReassignChildTests TodayTilesTests GrowthChartsTests
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/ios-setup
@@ -320,7 +320,7 @@ jobs:
           - shard: timers
             classes: TimerTests NotificationTests LiveActivityTests SickModeTests DashboardTests
           - shard: settings
-            classes: DialogTests SmokeTests SettingsTests SyncTests ReassignChildTests TodayTilesTests
+            classes: DialogTests SmokeTests SettingsTests SyncTests ReassignChildTests TodayTilesTests GrowthChartsTests
     steps:
       - uses: actions/checkout@v4
       # Clone the image's iPhone Duo (device type and runtime) into a device of our own name, which
