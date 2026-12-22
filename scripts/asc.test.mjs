@@ -68,8 +68,8 @@ test('a new language folder adds the language on both records, with What\'s New'
 
 test('a new language Apple already made on the version is updated with every planned field', () => {
   const { locales } = readListing(folder({ 'de-DE': FULL }))
-  const [appInfo, version] = listingPlan(locales, remote('en-US', {}, {}), { whatsNew: '#New\n- Things' })
-  assert.equal(adoptCreated(appInfo, undefined), appInfo)
+  const [, version] = listingPlan(locales, remote('en-US', {}, {}), { whatsNew: '#New\n- Things' })
+  assert.equal(adoptCreated(version, undefined), version)
   const step = adoptCreated(version, { id: 'apple-made', attributes: { locale: 'de-DE' } })
   assert.deepEqual([step.op, step.id], ['update', 'apple-made'])
   assert.equal(step.attributes.whatsNew, '#New\n- Things')
