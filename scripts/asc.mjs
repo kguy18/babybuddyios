@@ -319,7 +319,8 @@ export const LISTING_FILES = {
   'subtitle.txt': { field: 'subtitle', on: 'appInfo', limit: 30 },
   'privacy_url.txt': { field: 'privacyPolicyUrl', on: 'appInfo', url: true, required: true },
   'description.txt': { field: 'description', on: 'version', limit: 4000, required: true },
-  'keywords.txt': { field: 'keywords', on: 'version', limit: 100, required: true },
+  // Apple counts keywords in UTF-8 bytes, so é takes 2 of the 100 and a Chinese character 3.
+  'keywords.txt': { field: 'keywords', on: 'version', limit: 100, bytes: true, required: true },
   'support_url.txt': { field: 'supportUrl', on: 'version', url: true, required: true },
   'marketing_url.txt': { field: 'marketingUrl', on: 'version', url: true },
   'promotional_text.txt': { field: 'promotionalText', on: 'version', limit: 170 },
@@ -340,10 +341,11 @@ export function readListing(dir) {
       if (!spec) { errors.push(`${locale}/${file}: not a listing file (${Object.keys(LISTING_FILES).join(', ')})`); continue }
       const value = readFileSync(join(dir, locale, file), 'utf8').trim()
       if (!value) { errors.push(`${locale}/${file}: empty; delete it to leave the field alone`); continue }
-      const length = [...value].length
-      if (spec.limit && length > spec.limit) errors.push(`${locale}/${file}: ${length} characters, over Apple's ${spec.limit}`)
+      const length = spec.bytes ? Buffer.byteLength(value, 'utf8') : [...value].length
+      const unit = spec.bytes ? 'bytes' : 'characters'
+      if (spec.limit && length > spec.limit) errors.push(`${locale}/${file}: ${length} ${unit}, over Apple's ${spec.limit}`)
       if (spec.url && !/^https?:\/\/\S+$/.test(value)) errors.push(`${locale}/${file}: not a URL`)
-      if (file === 'keywords.txt' && /,\s/.test(value)) errors.push(`${locale}/${file}: a space after a comma uses up the 100 characters; drop it`)
+      if (file === 'keywords.txt' && /,\s/.test(value)) errors.push(`${locale}/${file}: a space after a comma uses up the 100 bytes; drop it`)
       entry[spec.on][spec.field] = value
     }
   }

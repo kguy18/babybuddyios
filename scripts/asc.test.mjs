@@ -44,6 +44,12 @@ test('readListing refuses a folder Apple would refuse, before anything is sent',
   assert.match(errors.join('\n'), /subtitel.txt: not a listing file/)
 })
 
+test('readListing counts keywords in bytes, as Apple does', () => {
+  // 51 characters but 102 bytes: under a character count, over Apple's limit.
+  const { errors } = readListing(folder({ 'fr-FR': { ...FULL, 'keywords.txt': 'é'.repeat(51) } }))
+  assert.deepEqual(errors, ["fr-FR/keywords.txt: 102 bytes, over Apple's 100"])
+})
+
 test('an English-only app sends only the English fields that differ', () => {
   const { locales } = readListing(folder({ 'en-US': { ...FULL, 'subtitle.txt': 'New subtitle' } }))
   const steps = listingPlan(locales, remote('en-US',
