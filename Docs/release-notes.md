@@ -34,6 +34,37 @@ in the private folder `appstore.json`'s `listingDir` names, one folder per langu
 `scripts/asc listing <version>` sends it. Review information stays in `app_store_listing.md`, which
 is gitignored because it stages the reviewer's demo credentials.
 
+## 1.7.0
+
+```appstore
+#New
+- Growth charts. Trends now has a Growth section with weight, length, and head circumference charts for each child. In Growth settings you can turn on WHO percentile curves for boys or girls and switch weight between kg and lb.
+- Baby Buddy is now in French, Spanish, Dutch, and Simplified Chinese, widgets included. With your iPhone set to Spanish for Mexico or Latin America, it uses the words you'd expect there, like "Configuración" and "Agregar".
+- Diaper amounts. You can log an amount on a diaper change, see it in the entry's line, and follow it on a daily Amount chart under Diapers in Trends.
+- New feedings can start with the amount you last saved. In Settings ▸ Feeding preferences, set Prefill new feedings to Last saved choices.
+
+#Improved
+- Tap anywhere on a feeding's amount box to open the number pad, instead of tapping + over and over.
+- Home, Trends, and the Child status widget open without a pause, even with years of history.
+
+#Fixed
+- Clearing a feeding's or a medication's amount, or setting a diaper's color back to None, now sticks after a sync. Before, the old value came back.
+
+Thanks to @Airwick95 for contributing the Growth charts, and to everyone who asked for default amounts and diaper amounts on the feedback board.
+```
+
+```whatsnew
+#New
+- new | Growth Charts | Weight, length and head size on Trends, with optional WHO curves.
+- new | Four New Languages | French, Spanish, Dutch and Simplified Chinese, widgets included.
+- new | Diaper Amounts | Log an amount on a diaper change and see it charted in Trends.
+- new | Remember the Last Amount | New feedings can start with the amount you last saved.
+#Improved
+- speed | Faster with Long History | Home, Trends and the widget open without a pause.
+#Fixed
+- Cleared amounts and dosages stay cleared after a sync
+```
+
 ## 1.6.2
 
 ```appstore
