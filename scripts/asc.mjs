@@ -379,6 +379,14 @@ export function listingPlan(locales, remote, { whatsNew } = {}) {
   return steps
 }
 
+/// Adding a language to App Information makes Apple create the version's localization for it
+/// too, so a planned create becomes an update of the one Apple made, with every field it planned.
+export function adoptCreated(step, existing) {
+  if (step.op !== 'create' || !existing) return step
+  const { locale, ...attributes } = step.attributes
+  return { ...step, op: 'update', id: existing.id, attributes }
+}
+
 /// One line per change. A new app name gets its own warning: it is what people search for.
 export function describeStep({ op, on, locale, changes }) {
   const record = on === 'appInfo' ? 'App Information' : 'version'
@@ -857,8 +865,7 @@ export const commands = {
     if (!steps.length) return console.log(`${marketing}: the listing matches ${dir} in ${Object.keys(locales).join(', ')}. Nothing was sent.`)
     for (const step of steps) console.log(describeStep(step))
     if (dryRun) return console.log(`${marketing}: dry run, nothing was sent.`)
-    // App Information first: Apple wants a language on both records before the version is submitted.
-    for (const step of [...steps].sort((a, b) => (a.on === 'appInfo' ? -1 : 0) - (b.on === 'appInfo' ? -1 : 0))) {
+    const send = async (step) => {
       const type = step.on === 'appInfo' ? 'appInfoLocalizations' : 'appStoreVersionLocalizations'
       const parent = step.on === 'appInfo'
         ? { appInfo: { data: { type: 'appInfos', id: appInfo.id } } }
@@ -870,6 +877,10 @@ export const commands = {
         throw refusal(error, marketing, `${step.locale} listing`)
       }
     }
+    // App Information first: Apple wants a language on both records before the version is submitted.
+    for (const step of steps.filter((s) => s.on === 'appInfo')) await send(step)
+    const created = byLocale((await asc(`/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations?limit=200`)).data)
+    for (const step of steps.filter((s) => s.on === 'version')) await send(adoptCreated(step, created[step.locale]))
     console.log(`${marketing}: listing sent, ${steps.length} change${steps.length === 1 ? '' : 's'}.`)
   },
 

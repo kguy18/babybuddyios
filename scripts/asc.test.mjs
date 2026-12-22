@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { describeStep, listingFiles, listingPlan, parseArgs, readListing } from './asc.mjs'
+import { adoptCreated, describeStep, listingFiles, listingPlan, parseArgs, readListing } from './asc.mjs'
 
 const FULL = {
   'name.txt': 'Baby Buddy Companion', 'privacy_url.txt': 'https://example.com/privacy',
@@ -64,6 +64,17 @@ test('a new language folder adds the language on both records, with What\'s New'
   assert.deepEqual(steps.map((s) => [s.op, s.on, s.locale]), [['create', 'appInfo', 'de-DE'], ['create', 'version', 'de-DE']])
   assert.equal(steps[1].attributes.whatsNew, '#New\n- Things')
   assert.equal(steps[0].attributes.whatsNew, undefined)
+})
+
+test('a new language Apple already made on the version is updated with every planned field', () => {
+  const { locales } = readListing(folder({ 'de-DE': FULL }))
+  const [, version] = listingPlan(locales, remote('en-US', {}, {}), { whatsNew: '#New\n- Things' })
+  assert.equal(adoptCreated(version, undefined), version)
+  const step = adoptCreated(version, { id: 'apple-made', attributes: { locale: 'de-DE' } })
+  assert.deepEqual([step.op, step.id], ['update', 'apple-made'])
+  assert.equal(step.attributes.whatsNew, '#New\n- Things')
+  assert.equal(step.attributes.description, 'Logs the day.')
+  assert.equal(step.attributes.locale, undefined)
 })
 
 test('a new language missing a required file stops the whole run', () => {
