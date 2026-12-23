@@ -71,7 +71,8 @@ final class SyncTests: UITestCase {
 
         expect(app.staticTexts["No Conflicts"])
         back(from: "Conflicts")
-        expect(app.staticTexts["All clear"])
+        // The top-level row only shows while a conflict waits.
+        expectGone(app.buttons.labeled("Conflicts"))
     }
 
 }
