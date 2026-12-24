@@ -45,6 +45,7 @@ is gitignored because it stages the reviewer's demo credentials.
 
 #Improved
 - Tap anywhere on a feeding's amount box to open the number pad, instead of tapping + over and over.
+- Settings is one short screen. The Server, Preferences, and Feedback each open their own page. Notifications, Sick mode, Logging, and Appearance are under Preferences.
 - Home, Trends, and the Child status widget open without a pause, even with years of history.
 
 #Fixed
@@ -61,6 +62,7 @@ Thanks to @Airwick95 for contributing the Growth charts, and to everyone who ask
 - new | Remember the Last Amount | New feedings can start with the amount you last saved.
 #Improved
 - speed | Faster with Long History | Home, Trends and the widget open without a pause.
+- new | A Shorter Settings Screen | Server, Preferences and Feedback each open their own page.
 #Fixed
 - Cleared amounts and dosages stay cleared after a sync
 ```
