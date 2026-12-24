@@ -39,13 +39,14 @@ is gitignored because it stages the reviewer's demo credentials.
 ```appstore
 #New
 - Growth charts. Trends now has a Growth section with weight, length, and head circumference charts for each child. In Growth settings you can turn on WHO percentile curves for boys or girls and switch weight between kg and lb.
-- Baby Buddy is now in French, Spanish, Dutch, and Simplified Chinese, widgets included. With your iPhone set to Spanish for Mexico or Latin America, it uses the words you'd expect there, like "Configuración" and "Agregar".
-- Diaper amounts. You can log an amount on a diaper change, see it in the entry's line, and follow it on a daily Amount chart under Diapers in Trends.
+- Baby Buddy now speaks French, Spanish, Dutch, and Simplified Chinese, widgets included. If the translations seem off please send a feedback request!
+- Diaper amounts. You can log an amount on a diaper change, see it in the entry's line, and follow it on a daily Amount chart under Diapers in Trends. This brings it in line with what you can do on the web.
 - New feedings can start with the amount you last saved. In Settings ▸ Feeding preferences, set Prefill new feedings to Last saved choices.
 
 #Improved
 - Tap anywhere on a feeding's amount box to open the number pad, instead of tapping + over and over.
-- Home, Trends, and the Child status widget open without a pause, even with years of history.
+- Settings is one short screen. The Server, Preferences, and Feedback each open their own page. Notifications, Sick mode, Logging, and Appearance are under Preferences.
+- Speed improvements: Home, Trends, and the Child status widget open without a pause, even with years of history.
 
 #Fixed
 - Clearing a feeding's or a medication's amount, or setting a diaper's color back to None, now sticks after a sync. Before, the old value came back.
@@ -61,6 +62,7 @@ Thanks to @Airwick95 for contributing the Growth charts, and to everyone who ask
 - new | Remember the Last Amount | New feedings can start with the amount you last saved.
 #Improved
 - speed | Faster with Long History | Home, Trends and the widget open without a pause.
+- new | A Shorter Settings Screen | Server, Preferences and Feedback each open their own page.
 #Fixed
 - Cleared amounts and dosages stay cleared after a sync
 ```
