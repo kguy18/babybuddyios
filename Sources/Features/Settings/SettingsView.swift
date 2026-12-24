@@ -219,9 +219,8 @@ struct SettingsView: View {
     }
 
     private var sickModePage: some View {
-        settingsPage(String(localized: "Sick mode")) { sickModeCard }
-            // "Sick mode ended" and its Undo, when it's ended from here.
-            .overlay(alignment: .bottom) { UndoToastView().padding(.bottom, 12) }
+        // With the toast: "Sick mode ended" and its Undo, when it's ended from here.
+        settingsPage(String(localized: "Sick mode"), showsUndoToast: true) { sickModeCard }
     }
 
     /// What new feedings start with, which time Latest shows, and how the Quick Log widget behaves.
@@ -846,18 +845,16 @@ struct SettingsView: View {
     /// would silence an ask they'd never have minded. Once they have met one, the control is theirs.
     /// It also disappears for supporters, who are never nudged at all, rather than sitting there
     /// governing nothing.
-    @ViewBuilder private var supportRemindersRow: some View {
-        if !purchases.isSupporter, hasSeenNudge {
-            SettingsRow(symbol: "sparkles", tint: BBColor.pumping, title: String(localized: "Support reminders")) {
-                Toggle("Support reminders", isOn: Binding(
-                    get: { supportRemindersEnabled },
-                    set: { newValue in
-                        supportRemindersEnabled = newValue
-                        Analytics.settingChanged("supportReminders", enabled: newValue)
-                    }))
-                    .labelsHidden()
-                    .tint(BBColor.primary)
-            }
+    private var supportRemindersRow: some View {
+        SettingsRow(symbol: "sparkles", tint: BBColor.pumping, title: String(localized: "Support reminders")) {
+            Toggle("Support reminders", isOn: Binding(
+                get: { supportRemindersEnabled },
+                set: { newValue in
+                    supportRemindersEnabled = newValue
+                    Analytics.settingChanged("supportReminders", enabled: newValue)
+                }))
+                .labelsHidden()
+                .tint(BBColor.primary)
         }
     }
 
@@ -1123,9 +1120,14 @@ func settingsPane<V: View>(@ViewBuilder _ content: () -> V) -> some View {
 
 /// A settings page pushed from the top level: its sections right of the fold on the open iPhone
 /// Duo, like the other settings pages, so a card never straddles it.
-func settingsPage<V: View>(_ title: String, @ViewBuilder _ content: @escaping () -> V) -> some View {
-    FoldSplitView { EmptyView() } main: { _ in
+func settingsPage<V: View>(_ title: String, showsUndoToast: Bool = false,
+                           @ViewBuilder _ content: @escaping () -> V) -> some View {
+    FoldSplitView { Color.clear } main: { _ in
         ScrollView { settingsPane(content) }
+            // On the pane, so on the open display it stays off the fold.
+            .overlay(alignment: .bottom) {
+                if showsUndoToast { UndoToastView().padding(.bottom, 12) }
+            }
     }
     .background(BBColor.surface)
     .navigationTitle(title)
