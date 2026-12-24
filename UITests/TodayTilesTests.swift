@@ -13,6 +13,7 @@ final class TodayTilesTests: UITestCase {
         XCTAssertFalse(tile("pumping").exists)
 
         tap(tab("Settings"))
+        tap(app.buttons.labeled("Appearance"))
         tap(app.buttons.labeled("Today tiles, 4 on"))
         expect(app.navigationBars["Today Tiles"])
         toggle(app.switches["Pumping"], to: "1")

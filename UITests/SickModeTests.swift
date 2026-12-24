@@ -91,6 +91,7 @@ final class SickModeTests: UITestCase {
 
         // Settings ▸ Sick mode ends it, and starts it again.
         tap(tab("Settings"))
+        tap(app.buttons.labeled("Sick mode, On"))
         tap(app.buttons["End sick mode"])
         tap(app.buttons["Start sick mode"])
         expect(app.buttons["End sick mode"])

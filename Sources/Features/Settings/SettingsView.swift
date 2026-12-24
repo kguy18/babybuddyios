@@ -3,10 +3,9 @@ import SwiftData
 import PhotosUI
 import WidgetKit
 
-/// Server/account, offline-first sync status, app lock, and sign-out — styled to the Baby
-/// Buddy design system: a child-profile masthead over grouped white ``BBCard`` sections, each
-/// row carrying a small tinted glyph tile (server=blue, sync=cyan, conflicts=orange, lock=indigo),
-/// brand-blue toggles, and the lone destructive sign-out kept in its own card.
+/// Settings, kept to one screen: the supporter card, the child, the server, then a row per page
+/// (notifications, sick mode, logging, appearance), feedback, and sign-out in its own card.
+/// Every card is a white ``BBCard`` whose rows carry a small tinted glyph tile.
 struct SettingsView: View {
     @Environment(AppSession.self) private var session
     @Environment(SyncEngine.self) private var sync
@@ -18,6 +17,8 @@ struct SettingsView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var photoItem: PhotosPickerItem?
+    @ScaledMetric(relativeTo: .title3) private var supporterGlyph: CGFloat = 40
+    @ScaledMetric(relativeTo: .subheadline) private var supportAgainPadding: CGFloat = 7
 
     @Query(filter: #Predicate<LocalEntity> { $0.kindRaw == "child" }, sort: \.timestamp)
     private var children: [LocalEntity]
@@ -73,140 +74,105 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            // On iPhone Duo's open display the account and sync sections go left of the fold and
-            // the app's own settings right of it. Everywhere else it is one list.
+            // On iPhone Duo's open display the supporter card, the child and the server go left
+            // of the fold and the rest right of it. Everywhere else it is one list.
             FoldSplitView {
-                ScrollView { settingsPane { accountSections(split: true) } }
+                ScrollView { settingsPane { accountSections } }
             } main: { split in
                 ScrollView {
                     settingsPane {
-                        if !split { accountSections(split: false) }
+                        if !split { accountSections }
                         appSections
                     }
                 }
-                // "Sick mode ended" and its Undo, when it's ended from here. On this pane rather
-                // than the whole screen, so on the open display it stays off the fold.
-                .overlay(alignment: .bottom) { UndoToastView().padding(.bottom, 12) }
             }
             .background(BBColor.surface)
             .navigationTitle("Settings")
             .accessibilityIdentifier("screen-settings")
-            .fullScreenCover(isPresented: $showingSignOut) {
-                SignOutDialog(host: serverHost, pendingCount: pendingCount,
-                              onCancel: { setSignOutDialog(false) },
-                              onSignOut: { setSignOutDialog(false); session.signOut() })
-                    .presentationBackground(.clear)
-            }
-            .sheet(isPresented: $showingSupporter) { SupporterSheet(source: .settings) }
-            .sheet(isPresented: $showingAcknowledgements) { AcknowledgementsView() }
-            .sheet(isPresented: $showingWhatsNew) {
-                if let note = whatsNewNote {
-                    WhatsNewView(note: note, source: .settings, dismissTitle: String(localized: "Done"))
-                }
-            }
-            .sheet(isPresented: $showingPending) { PendingChangesView() }
-            .sheet(item: $debugConflict) { c in
-                NavigationStack { ConflictResolutionView(conflict: c) }
-            }
             #if DEBUG
             // Second route to the picker, for `BB_APP_ICON=1` — the real one is the Appearance row.
             .navigationDestination(isPresented: $showingAppIcons) { AppIconPickerView() }
             #endif
-            .sheet(isPresented: $debugIcons) {
-                #if DEBUG
-                NavigationStack { IconGalleryView() }
-                #endif
+        }
+        // On the stack rather than its root, so the pages pushed from here can present them too.
+        .fullScreenCover(isPresented: $showingSignOut) {
+            SignOutDialog(host: serverHost, pendingCount: pendingCount,
+                          onCancel: { setSignOutDialog(false) },
+                          onSignOut: { setSignOutDialog(false); session.signOut() })
+                .presentationBackground(.clear)
+        }
+        .sheet(isPresented: $showingSupporter) { SupporterSheet(source: .settings) }
+        .sheet(isPresented: $showingAcknowledgements) { AcknowledgementsView() }
+        .sheet(isPresented: $showingWhatsNew) {
+            if let note = whatsNewNote {
+                WhatsNewView(note: note, source: .settings, dismissTitle: String(localized: "Done"))
             }
-            .onAppear {
-                hasSeenNudge = SupportNudgeStore.shared.hasShownANudge
-                #if DEBUG
-                if ProcessInfo.processInfo.environment["BB_OPEN_CONFLICT"] == "1" {
-                    debugConflict = conflicts.first
-                }
-                if ProcessInfo.processInfo.environment["BB_OPEN_PENDING"] == "1" {
-                    showingPending = true
-                }
-                if ProcessInfo.processInfo.environment["BB_ICONS"] == "1" {
-                    debugIcons = true
-                }
-                if ProcessInfo.processInfo.environment["BB_SUPPORTER_SHEET"] == "1" {
-                    showingSupporter = true
-                }
-                if ProcessInfo.processInfo.environment["BB_APP_ICON"] == "1" {
-                    showingAppIcons = true
-                }
-                #endif
+        }
+        .sheet(isPresented: $showingPending) { PendingChangesView() }
+        .sheet(item: $debugConflict) { c in
+            NavigationStack { ConflictResolutionView(conflict: c) }
+        }
+        .sheet(isPresented: $debugIcons) {
+            #if DEBUG
+            NavigationStack { IconGalleryView() }
+            #endif
+        }
+        .onAppear {
+            hasSeenNudge = SupportNudgeStore.shared.hasShownANudge
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["BB_OPEN_CONFLICT"] == "1" {
+                debugConflict = conflicts.first
             }
+            if ProcessInfo.processInfo.environment["BB_OPEN_PENDING"] == "1" {
+                showingPending = true
+            }
+            if ProcessInfo.processInfo.environment["BB_ICONS"] == "1" {
+                debugIcons = true
+            }
+            if ProcessInfo.processInfo.environment["BB_SUPPORTER_SHEET"] == "1" {
+                showingSupporter = true
+            }
+            if ProcessInfo.processInfo.environment["BB_APP_ICON"] == "1" {
+                showingAppIcons = true
+            }
+            #endif
         }
     }
 
-    /// The child, supporting the app, and this phone's link to the server.
-    @ViewBuilder private func accountSections(split: Bool) -> some View {
+    /// Supporting the app, the child, and this phone's link to the server.
+    @ViewBuilder private var accountSections: some View {
+        supporterCard
         masthead
+        serverSummaryCard
+    }
 
-        settingsSection(String(localized: "Support the app")) {
-            supporterCard
-            settingsFootnote("Everything in the app is free. Supporting is optional and helps fund development.")
-        }
-
-        settingsSection(String(localized: "Server")) { serverCard(split: split) }
-
-        settingsSection(String(localized: "Security")) {
-            securityCard
+    /// One row per settings page, then feedback and signing out. Each page holds what used to be
+    /// a run of sections here, so the top level fits on a screen.
+    @ViewBuilder private var appSections: some View {
+        settingsSection(String(localized: "Preferences")) {
+            settingsCard {
+                pageLink(String(localized: "Notifications"), symbol: "bell.fill", tint: BBColor.restart) {
+                    notificationsPage
+                }
+                settingsRowDivider
+                pageLink(String(localized: "Sick mode"), symbol: "thermometer.medium", tint: BBColor.danger,
+                         value: sickModeStatus) {
+                    sickModePage
+                }
+                settingsRowDivider
+                pageLink(String(localized: "Logging"), symbol: "square.and.pencil", tint: BBColor.feeding) {
+                    loggingPage
+                }
+                settingsRowDivider
+                pageLink(String(localized: "Appearance"), symbol: "paintbrush.fill", tint: BBColor.tummy) {
+                    settingsPage(String(localized: "Appearance")) { appearanceCard }
+                }
+                settingsRowDivider
+                faceIDRow
+            }
             if !lock.biometryAvailable {
                 settingsFootnote("Set up Face ID, Touch ID, or a device passcode to enable app lock.")
             }
-        }
-
-        settingsSection(String(localized: "Sick mode")) { sickModeCard }
-    }
-
-    /// How the app behaves on this phone, feedback, and signing out.
-    @ViewBuilder private var appSections: some View {
-        settingsSection(String(localized: "Notifications")) {
-            notificationsCard
-            settingsFootnote("Each phone schedules its own medication reminders from synced doses, so pull to refresh before giving a dose in case someone else just logged one.")
-        }
-
-        settingsSection(String(localized: "Appearance")) { appearanceCard }
-
-        settingsSection(String(localized: "Latest")) {
-            latestCard
-            settingsFootnote("Which time Latest and the widgets show once a feeding or sleep has ended.")
-        }
-
-        settingsSection(String(localized: "Feedings")) {
-            settingsCard {
-                NavigationLink { FeedingPreferencesView() } label: {
-                    SettingsRow(symbol: "slider.horizontal.3", tint: BBColor.feeding,
-                                title: String(localized: "Feeding preferences"), trailingBeside: true) { disclosure }
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("feeding-preferences-settings")
-                settingsRowDivider
-                SettingsRow(symbol: "drop.fill", tint: BBColor.feeding, title: String(localized: "Volume unit")) {
-                    Menu {
-                        Picker("Volume unit", selection: $volumeUnit) {
-                            ForEach(VolumeUnit.allCases, id: \.self) { Text($0.name).tag($0) }
-                        }
-                    } label: { settingsMenuValue(volumeUnit.symbol) }
-                }
-                settingsRowDivider
-                SettingsRow(symbol: "plusminus", tint: BBColor.feeding, title: String(localized: "Amount step")) {
-                    let step = volumeUnit == .ml ? $mlStep : $ozStep
-                    Menu {
-                        Picker("Amount step", selection: step) {
-                            ForEach(volumeUnit.steps, id: \.self) { Text(volumeUnit.stepLabel($0)).tag($0) }
-                        }
-                    } label: { settingsMenuValue(volumeUnit.stepLabel(volumeUnit.step)) }
-                }
-            }
-            settingsFootnote("What new feedings start with, in the app and on the Quick Log widget. Baby Buddy stores amounts as a number only, so the volume unit changes the label, not the number.")
-        }
-
-        settingsSection(String(localized: "Quick Log")) {
-            quickLogCard
-            settingsFootnote("How the Quick Log widget behaves when you tap a tile.")
         }
 
         settingsSection(String(localized: "Feedback")) { feedbackCard }
@@ -218,6 +184,87 @@ struct SettingsView: View {
         signOutCard.padding(.top, 4)
 
         acknowledgementsFooter
+    }
+
+    /// A row that pushes one of the settings pages, with its current state on the right.
+    private func pageLink<Page: View>(_ title: String, symbol: String, tint: Color, value: String? = nil,
+                                      @ViewBuilder page: @escaping () -> Page) -> some View {
+        NavigationLink(destination: page) {
+            SettingsRow(symbol: symbol, tint: tint, title: title, trailingBeside: value == nil) {
+                HStack(spacing: 4) {
+                    if let value {
+                        Text(value).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    disclosure
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Pages
+
+    private var notificationsPage: some View {
+        settingsPage(String(localized: "Notifications")) {
+            VStack(alignment: .leading, spacing: 8) {
+                notificationsCard
+                settingsFootnote("Each phone schedules its own medication reminders from synced doses, so pull to refresh before giving a dose in case someone else just logged one.")
+            }
+            if !purchases.isSupporter, hasSeenNudge {
+                settingsSection(String(localized: "Support the app")) {
+                    settingsCard { supportRemindersRow }
+                }
+            }
+        }
+    }
+
+    private var sickModePage: some View {
+        // With the toast: "Sick mode ended" and its Undo, when it's ended from here.
+        settingsPage(String(localized: "Sick mode"), showsUndoToast: true) { sickModeCard }
+    }
+
+    /// What new feedings start with, which time Latest shows, and how the Quick Log widget behaves.
+    private var loggingPage: some View {
+        settingsPage(String(localized: "Logging")) {
+            settingsSection(String(localized: "Feedings")) {
+                settingsCard {
+                    NavigationLink { FeedingPreferencesView() } label: {
+                        SettingsRow(symbol: "slider.horizontal.3", tint: BBColor.feeding,
+                                    title: String(localized: "Feeding preferences"), trailingBeside: true) { disclosure }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("feeding-preferences-settings")
+                    settingsRowDivider
+                    SettingsRow(symbol: "drop.fill", tint: BBColor.feeding, title: String(localized: "Volume unit")) {
+                        Menu {
+                            Picker("Volume unit", selection: $volumeUnit) {
+                                ForEach(VolumeUnit.allCases, id: \.self) { Text($0.name).tag($0) }
+                            }
+                        } label: { settingsMenuValue(volumeUnit.symbol) }
+                    }
+                    settingsRowDivider
+                    SettingsRow(symbol: "plusminus", tint: BBColor.feeding, title: String(localized: "Amount step")) {
+                        let step = volumeUnit == .ml ? $mlStep : $ozStep
+                        Menu {
+                            Picker("Amount step", selection: step) {
+                                ForEach(volumeUnit.steps, id: \.self) { Text(volumeUnit.stepLabel($0)).tag($0) }
+                            }
+                        } label: { settingsMenuValue(volumeUnit.stepLabel(volumeUnit.step)) }
+                    }
+                }
+                settingsFootnote("What new feedings start with, in the app and on the Quick Log widget. Baby Buddy stores amounts as a number only, so the volume unit changes the label, not the number.")
+            }
+
+            settingsSection(String(localized: "Latest")) {
+                latestCard
+                settingsFootnote("Which time Latest and the widgets show once a feeding or sleep has ended.")
+            }
+
+            settingsSection(String(localized: "Quick Log")) {
+                quickLogCard
+                settingsFootnote("How the Quick Log widget behaves when you tap a tile.")
+            }
+        }
     }
 
     // MARK: Masthead
@@ -282,67 +329,72 @@ struct SettingsView: View {
 
     // MARK: Server
 
-    /// The server connection plus the offline-first sync truth (last sync, queued writes, conflicts)
-    /// — combined into one "Server" card.
-    private func serverCard(split: Bool) -> some View {
+    /// The top-level server row: the last sync, opening the server page. Queued changes and
+    /// conflicts come up under it only while they need someone, so they aren't a tap away then.
+    private var serverSummaryCard: some View {
         settingsCard {
-            if case .authenticated(let config) = session.state {
-                serverRow(config)
-                settingsRowDivider
-                headersRow(config)
-                settingsRowDivider
-            }
-
-            Button { Task { await sync.sync() } } label: {
-                SettingsRow(symbol: "arrow.triangle.2.circlepath", tint: BBColor.info,
-                            title: String(localized: "Sync now")) { syncTrailing }
-            }
-            .buttonStyle(.plain)
-            .disabled(sync.status == .syncing)
-
-            settingsRowDivider
-
-            pendingRow
-
-            settingsRowDivider
-
-            conflictRow
-            settingsRowDivider
-            stalenessRow(split: split)
-        }
-    }
-
-    private func stalenessRow(split: Bool) -> some View {
-        SettingsRow(symbol: "clock.arrow.circlepath", tint: BBColor.warning,
-                    title: String(localized: "Stale after")) {
-            if split {
-                NavigationLink {
-                    SettingsChoices(
-                        title: String(localized: "Stale after"),
-                        options: SyncFreshness.thresholdOptions,
-                        selection: $stalenessThresholdMinutes,
-                        label: SyncFreshness.thresholdLabel,
-                        footer: String(localized: "The sync time on Home and in the status widget changes color after this long."),
-                        dismissOnSelection: true
-                    )
-                } label: {
+            NavigationLink { serverPage } label: {
+                SettingsRow(symbol: "cloud", tint: BBColor.brand, glyphColor: BBColor.brandAccent,
+                            title: String(localized: "Server")) {
                     HStack(spacing: 4) {
-                        Text(SyncFreshness.thresholdLabel(stalenessThresholdMinutes))
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(BBColor.brandAccent)
+                        syncTrailing
                         disclosure
                     }
                 }
-                .buttonStyle(.plain)
-            } else {
-                Menu {
-                    Picker("Stale after", selection: $stalenessThresholdMinutes) {
-                        ForEach(SyncFreshness.thresholdOptions, id: \.self) {
-                            Text(SyncFreshness.thresholdLabel($0)).tag($0)
-                        }
-                    }
-                } label: { settingsMenuValue(SyncFreshness.thresholdLabel(stalenessThresholdMinutes)) }
             }
+            .buttonStyle(.plain)
+            if pendingCount > 0 {
+                settingsRowDivider
+                pendingRow
+            }
+            if !conflicts.isEmpty {
+                settingsRowDivider
+                conflictRow
+            }
+        }
+    }
+
+    /// The server connection plus the offline-first sync truth (last sync, queued writes, conflicts).
+    private var serverPage: some View {
+        settingsPage(String(localized: "Server")) {
+            VStack(alignment: .leading, spacing: 8) {
+                settingsCard {
+                    if case .authenticated(let config) = session.state {
+                        serverRow(config)
+                        settingsRowDivider
+                        headersRow(config)
+                        settingsRowDivider
+                    }
+
+                    Button { Task { await sync.sync() } } label: {
+                        SettingsRow(symbol: "arrow.triangle.2.circlepath", tint: BBColor.info,
+                                    title: String(localized: "Sync now")) { syncTrailing }
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(sync.status == .syncing)
+
+                    settingsRowDivider
+                    pendingRow
+                    settingsRowDivider
+                    conflictRow
+                    settingsRowDivider
+                    stalenessRow
+                }
+                settingsFootnote("The sync time on Home and in the status widget changes color after this long.")
+            }
+        }
+    }
+
+    private var stalenessRow: some View {
+        SettingsRow(symbol: "clock.arrow.circlepath", tint: BBColor.warning,
+                    title: String(localized: "Stale after")) {
+            Menu {
+                Picker("Stale after", selection: $stalenessThresholdMinutes) {
+                    ForEach(SyncFreshness.thresholdOptions, id: \.self) {
+                        Text(SyncFreshness.thresholdLabel($0)).tag($0)
+                    }
+                }
+            } label: { settingsMenuValue(SyncFreshness.thresholdLabel(stalenessThresholdMinutes)) }
         }
     }
 
@@ -449,19 +501,17 @@ struct SettingsView: View {
 
     // MARK: Security
 
-    private var securityCard: some View {
-        settingsCard {
-            SettingsRow(symbol: "faceid", tint: BBColor.sleep, title: String(localized: "Require Face ID")) {
-                Toggle("Require Face ID", isOn: Binding(
-                    get: { lock.isEnabled },
-                    set: { newValue in
-                        lock.isEnabled = newValue
-                        Analytics.settingChanged("appLock", enabled: newValue)
-                    }))
-                    .labelsHidden()
-                    .tint(BBColor.primary)
-                    .disabled(!lock.biometryAvailable)
-            }
+    private var faceIDRow: some View {
+        SettingsRow(symbol: "faceid", tint: BBColor.sleep, title: String(localized: "Require Face ID")) {
+            Toggle("Require Face ID", isOn: Binding(
+                get: { lock.isEnabled },
+                set: { newValue in
+                    lock.isEnabled = newValue
+                    Analytics.settingChanged("appLock", enabled: newValue)
+                }))
+                .labelsHidden()
+                .tint(BBColor.primary)
+                .disabled(!lock.biometryAvailable)
         }
     }
 
@@ -529,11 +579,17 @@ struct SettingsView: View {
         }
     }
 
+    /// "On · day 2" or "Off", for the child in the masthead.
+    private var sickModeStatus: String {
+        let startedAt = currentChild?.serverID.flatMap { sickMode[$0].startedAt }
+        return startedAt.map { String(localized: "On · day \(SickMode.day(since: $0, now: .now))") } ?? String(localized: "Off")
+    }
+
     private var sickModeRow: some View {
         let child = currentChild?.serverID
         let startedAt = child.flatMap { sickMode[$0].startedAt }
         return SettingsRow(symbol: "thermometer.medium", tint: BBColor.danger, title: String(localized: "Sick mode"),
-                           subtitle: startedAt.map { String(localized: "On · day \(SickMode.day(since: $0, now: .now))") } ?? String(localized: "Off")) {
+                           subtitle: sickModeStatus) {
             if let child {
                 if startedAt == nil {
                     smallButton(String(localized: "Start"), tinted: true) { sickMode.turnOn(child, at: .now, source: .settings) }
@@ -721,43 +777,65 @@ struct SettingsView: View {
 
     // MARK: Support the app
 
-    /// A single row carrying supporter status, opening the ``SupporterSheet``. Nothing in the app
-    /// is gated on supporting it, so the row is an invitation ("Join") rather than an upsell — and
-    /// once someone has tipped it settles into a quiet green "Active".
+    /// The first thing in Settings: an invitation to support the app, or a thank-you once someone
+    /// has, with a small "Support again" for another tip. Nothing in the app is gated on it, so it
+    /// asks rather than upsells. Either way the whole card opens the ``SupporterSheet``.
     private var supporterCard: some View {
-        settingsCard {
-            Button {
-                // No separate CTA signal: opening the sheet emits `Supporter.sheetViewed` with
-                // `source: .settings` on this same tap, which is the same event counted once.
-                showingSupporter = true
-            } label: {
-                SettingsRow(symbol: "heart.fill", tint: BBColor.brand,
-                            glyphColor: BBColor.brandAccent, title: String(localized: "Baby Buddy App Supporter")) {
-                    supporterStatus
-                }
-            }
-            .buttonStyle(.plain)
-
-            // Only appears when this release shipped card copy — see Docs/release-notes.md. A row
-            // that opens an empty screen is worse than no row.
-            if let note = whatsNewNote {
-                settingsRowDivider
-
-                Button { showingWhatsNew = true } label: {
-                    SettingsRow(symbol: "sparkles", tint: BBColor.brand, title: String(localized: "What's New")) {
-                        HStack(spacing: 4) {
-                            Text(note.version)
+        // At accessibility sizes the heart goes above the words, which get the card's whole
+        // width: beside it the title broke mid-word.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        let glyph = min(supporterGlyph, 56)
+        return Button {
+            // No separate CTA signal: opening the sheet emits `Supporter.sheetViewed` with
+            // `source: .settings` on this same tap, which is the same event counted once.
+            showingSupporter = true
+        } label: {
+            BBCard(cornerRadius: BBRadius.tile, padding: 16) {
+                VStack(alignment: .leading, spacing: 14) {
+                    layout {
+                        Image(systemName: "heart.fill")
+                            .font(.system(size: glyph / 2, weight: .semibold))
+                            .foregroundStyle(BBColor.brandAccent)
+                            .frame(width: glyph, height: glyph)
+                            .background(BBColor.brandTint, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            (purchases.isSupporter ? Text("You're a Supporter ❤️") : Text("Support the app"))
+                                .font(.headline)
+                            (purchases.isSupporter
+                                ? Text("Thank you for chipping in — it keeps Baby Buddy Companion free for everyone.")
+                                : Text("Everything in the app is free. Supporting is optional and helps fund development."))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
-                            disclosure
+                                .fixedSize(horizontal: false, vertical: true)
+                            if purchases.isSupporter {
+                                // The paragraph's own size, under its first word, so it reads as
+                                // part of the thank-you rather than a second ask.
+                                Text("Support again")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(BBColor.brandAccent)
+                                    .padding(.horizontal, supportAgainPadding * 2)
+                                    .padding(.vertical, supportAgainPadding)
+                                    .background(BBColor.brandTint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .padding(.top, supportAgainPadding)
+                            }
                         }
+                        if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                    }
+                    if !purchases.isSupporter {
+                        Text("Become a Supporter")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .foregroundStyle(.white)
+                            .background(BBColor.primary, in: RoundedRectangle(cornerRadius: BBRadius.control, style: .continuous))
                     }
                 }
-                .buttonStyle(.plain)
             }
-
-            supportRemindersRow
         }
+        .buttonStyle(.plain)
     }
 
     /// The opt-out for the support nudges (see ``SupportNudgeManager``), on by default.
@@ -767,35 +845,16 @@ struct SettingsView: View {
     /// would silence an ask they'd never have minded. Once they have met one, the control is theirs.
     /// It also disappears for supporters, who are never nudged at all, rather than sitting there
     /// governing nothing.
-    @ViewBuilder private var supportRemindersRow: some View {
-        if !purchases.isSupporter, hasSeenNudge {
-            settingsRowDivider
-            SettingsRow(symbol: "sparkles", tint: BBColor.pumping, title: String(localized: "Support reminders")) {
-                Toggle("Support reminders", isOn: Binding(
-                    get: { supportRemindersEnabled },
-                    set: { newValue in
-                        supportRemindersEnabled = newValue
-                        Analytics.settingChanged("supportReminders", enabled: newValue)
-                    }))
-                    .labelsHidden()
-                    .tint(BBColor.primary)
-            }
-        }
-    }
-
-    @ViewBuilder private var supporterStatus: some View {
-        if purchases.isSupporter {
-            HStack(spacing: 4) {
-                Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold))
-                Text("Active")
-            }
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(BBColor.success)
-        } else {
-            HStack(spacing: 4) {
-                Text("Join").font(.subheadline.weight(.medium)).foregroundStyle(BBColor.brandAccent)
-                disclosure
-            }
+    private var supportRemindersRow: some View {
+        SettingsRow(symbol: "sparkles", tint: BBColor.pumping, title: String(localized: "Support reminders")) {
+            Toggle("Support reminders", isOn: Binding(
+                get: { supportRemindersEnabled },
+                set: { newValue in
+                    supportRemindersEnabled = newValue
+                    Analytics.settingChanged("supportReminders", enabled: newValue)
+                }))
+                .labelsHidden()
+                .tint(BBColor.primary)
         }
     }
 
@@ -854,6 +913,24 @@ struct SettingsView: View {
     /// Send Feedback pushes ``SendFeedbackView``, which holds the ways into the feedback widget.
     private var feedbackCard: some View {
         settingsCard {
+            // Only appears when this release shipped card copy — see Docs/release-notes.md. A row
+            // that opens an empty screen is worse than no row.
+            if let note = whatsNewNote {
+                Button { showingWhatsNew = true } label: {
+                    SettingsRow(symbol: "sparkles", tint: BBColor.brand, title: String(localized: "What's New")) {
+                        HStack(spacing: 4) {
+                            Text(note.version)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            disclosure
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+
+                settingsRowDivider
+            }
+
             NavigationLink { SendFeedbackView() } label: {
                 SettingsRow(symbol: "bubble.left", tint: BBColor.brand, title: String(localized: "Send Feedback"),
                             trailingBeside: true) {
@@ -1039,6 +1116,22 @@ func settingsPane<V: View>(@ViewBuilder _ content: () -> V) -> some View {
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 28)
+}
+
+/// A settings page pushed from the top level: its sections right of the fold on the open iPhone
+/// Duo, like the other settings pages, so a card never straddles it.
+func settingsPage<V: View>(_ title: String, showsUndoToast: Bool = false,
+                           @ViewBuilder _ content: @escaping () -> V) -> some View {
+    FoldSplitView { Color.clear } main: { _ in
+        ScrollView { settingsPane(content) }
+            // On the pane, so on the open display it stays off the fold.
+            .overlay(alignment: .bottom) {
+                if showsUndoToast { UndoToastView().padding(.bottom, 12) }
+            }
+    }
+    .background(BBColor.surface)
+    .navigationTitle(title)
+    .navigationBarTitleDisplayMode(.inline)
 }
 
 func settingsSection<V: View>(_ title: String, @ViewBuilder content: () -> V) -> some View {

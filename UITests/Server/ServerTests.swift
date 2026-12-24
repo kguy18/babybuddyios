@@ -109,6 +109,7 @@ final class ServerTests: ServerTestCase {
         XCTAssertLessThan(end.timeIntervalSince(stopTapped), 10, "The sleep should end at Stop, not at Log")
 
         tap(tab("Settings"))
+        tap(app.buttons.labeled("Server"))
         expect(app.staticTexts["All clear"])
     }
 

@@ -58,6 +58,8 @@ final class SettingsTests: UITestCase {
     private func openFeedingPreferences(title: String = "Feeding preferences") {
         let identifier = "feeding-preferences-settings"
         let link = app.buttons[identifier]
+        // Settings ▸ Logging, unless a test is already on it.
+        if !link.waitForExistence(timeout: 2) { tap(app.buttons.labeled("Logging")) }
         reveal(link, in: app.scrollViews.containing(.button, identifier: identifier).firstMatch)
         tap(link)
         expect(app.navigationBars[title])

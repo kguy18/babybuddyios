@@ -21,7 +21,8 @@ final class SmokeTests: UITestCase {
         }
 
         tap(tab("Settings"))
-        for section in ["SUPPORT THE APP", "SERVER", "NOTIFICATIONS", "QUICK LOG", "FEEDBACK"] {
+        expect(app.buttons.labeled("Support the app"))
+        for section in ["PREFERENCES", "FEEDBACK"] {
             expect(app.staticTexts[section])
         }
         XCTAssertTrue(app.buttons.labeled("Sign out").exists)

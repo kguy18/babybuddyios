@@ -98,6 +98,7 @@ final class DialogTests: UITestCase {
     /// name fails before the probe; the demo server's address would take a minute to time out.
     func testCustomHeaderEditInSettings() {
         launch(["BB_START_TAB": "settings"])
+        tap(app.buttons.labeled("Server"))
         tap(app.buttons.labeled("Custom headers"))
         expect(app.navigationBars["Custom headers"])
         tap(app.buttons["Add header"])

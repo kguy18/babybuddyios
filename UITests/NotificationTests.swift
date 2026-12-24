@@ -14,6 +14,7 @@ final class NotificationTests: UITestCase {
     func testForgottenTimerAlertRows() {
         launch(["BB_START_TAB": "settings"])
         let rows = ["Feeding", "Sleep", "Tummy time", "Pumping"]
+        tap(app.buttons.labeled("Notifications"))
 
         // The Settings row is a link, not a switch, and says the alerts are off on a fresh install.
         XCTAssertFalse(app.switches["Forgotten timer alerts"].exists, "The switch is on the sub-screen")
@@ -73,7 +74,7 @@ final class NotificationTests: UITestCase {
         // The medication switch is its own, and doesn't bring the threshold rows with it.
         let doses = app.switches["Medication reminders"]
         toggle(doses, to: "1")
-        // By their header: Settings' Latest section has its own Feeding and Sleep rows.
+        // By their header: other Settings pages have their own Feeding and Sleep rows.
         XCTAssertFalse(app.staticTexts["ALERT AFTER"].exists, "The threshold rows came back with doses")
     }
 
