@@ -18,6 +18,7 @@ struct SettingsView: View {
 
     @State private var photoItem: PhotosPickerItem?
     @ScaledMetric(relativeTo: .title3) private var supporterGlyph: CGFloat = 40
+    @ScaledMetric(relativeTo: .subheadline) private var supportAgainPadding: CGFloat = 7
 
     @Query(filter: #Predicate<LocalEntity> { $0.kindRaw == "child" }, sort: \.timestamp)
     private var children: [LocalEntity]
@@ -778,21 +779,27 @@ struct SettingsView: View {
     // MARK: Support the app
 
     /// The first thing in Settings: an invitation to support the app, or a thank-you once someone
-    /// has. Nothing in the app is gated on it, so it asks rather than upsells. Either way the card
-    /// opens the ``SupporterSheet``.
+    /// has, with a small "Support again" for another tip. Nothing in the app is gated on it, so it
+    /// asks rather than upsells. Either way the whole card opens the ``SupporterSheet``.
     private var supporterCard: some View {
-        Button {
+        // At accessibility sizes the heart goes above the words, which get the card's whole
+        // width: beside it the title broke mid-word.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        let glyph = min(supporterGlyph, 56)
+        return Button {
             // No separate CTA signal: opening the sheet emits `Supporter.sheetViewed` with
             // `source: .settings` on this same tap, which is the same event counted once.
             showingSupporter = true
         } label: {
             BBCard(cornerRadius: BBRadius.tile, padding: 16) {
                 VStack(alignment: .leading, spacing: 14) {
-                    HStack(alignment: .top, spacing: 12) {
+                    layout {
                         Image(systemName: "heart.fill")
-                            .font(.title3.weight(.semibold))
+                            .font(.system(size: glyph / 2, weight: .semibold))
                             .foregroundStyle(BBColor.brandAccent)
-                            .frame(width: supporterGlyph, height: supporterGlyph)
+                            .frame(width: glyph, height: glyph)
                             .background(BBColor.brandTint, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 3) {
@@ -804,8 +811,19 @@ struct SettingsView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
+                            if purchases.isSupporter {
+                                // The paragraph's own size, under its first word, so it reads as
+                                // part of the thank-you rather than a second ask.
+                                Text("Support again")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(BBColor.brandAccent)
+                                    .padding(.horizontal, supportAgainPadding * 2)
+                                    .padding(.vertical, supportAgainPadding)
+                                    .background(BBColor.brandTint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .padding(.top, supportAgainPadding)
+                            }
                         }
-                        Spacer(minLength: 0)
+                        if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                     }
                     if !purchases.isSupporter {
                         Text("Become a Supporter")
@@ -819,7 +837,6 @@ struct SettingsView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("settings-supporter")
     }
 
     /// The opt-out for the support nudges (see ``SupportNudgeManager``), on by default.

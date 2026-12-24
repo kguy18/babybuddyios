@@ -21,7 +21,7 @@ final class SmokeTests: UITestCase {
         }
 
         tap(tab("Settings"))
-        expect(app.buttons["settings-supporter"])
+        expect(app.buttons.labeled("Support the app"))
         for section in ["PREFERENCES", "FEEDBACK"] {
             expect(app.staticTexts[section])
         }
