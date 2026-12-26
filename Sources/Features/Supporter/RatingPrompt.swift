@@ -25,8 +25,8 @@ extension SupportNudgeManager {
     /// Dismissals after which the bar never returns.
     static let ratingMaxDismissals = 2
 
-    /// The App Store listing with its rating sheet already up. A link rather than StoreKit's
-    /// prompt: that one is rate-limited and may show nothing, which is wrong for a deliberate tap.
+    /// The App Store listing with its rating sheet already up, for the row in Settings. The bar
+    /// asks with StoreKit's prompt instead, which keeps people in the app.
     static let reviewURL = URL(string: "https://apps.apple.com/app/id6788966667?action=write-review")!
 
     /// Whether to offer the rating bar.

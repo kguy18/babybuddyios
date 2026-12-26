@@ -326,8 +326,8 @@ final class SupportNudgeStore {
         Analytics.ratingPromptShown()
     }
 
-    /// Note that the App Store's rating sheet was opened, from the bar or from Settings. Whether a
-    /// rating was left there can't be known, so the bar simply never comes back.
+    /// Note that a rating was asked for: Apple's prompt from the bar, or the App Store's sheet
+    /// from Settings. Whether one was left can't be known, so the bar simply never comes back.
     func markRated() {
         defaults.set(true, forKey: Key.rated)
     }

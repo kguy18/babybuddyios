@@ -646,8 +646,8 @@ extension Analytics {
         signal("RatingPrompt.shown")
     }
 
-    /// The bar was tapped and the App Store's rating sheet opened. Whether a rating was left
-    /// there isn't known to the app.
+    /// The bar was tapped and Apple's rating prompt was requested. Whether it appeared, and
+    /// whether a rating was left, isn't known to the app.
     static func ratingPromptCompleted() {
         signal("RatingPrompt.completed")
     }

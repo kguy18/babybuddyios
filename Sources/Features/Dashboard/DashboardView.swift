@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import StoreKit
 import UIKit
 
 /// Baby Buddy-style overview: active timer hero, today's running totals, and the most-recent
@@ -12,7 +13,7 @@ struct DashboardView: View {
     @Environment(PurchaseManager.self) private var purchases
     @Environment(AppLockManager.self) private var lock
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.openURL) private var openURL
+    @Environment(\.requestReview) private var requestReview
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.hasVerticalBar) private var hasVerticalBar
     @Binding var selectedChildID: Int
@@ -433,12 +434,14 @@ struct DashboardView: View {
         if showsRatingBar { SupportNudgeStore.shared.markRatingShown() }
     }
 
-    /// The bar or its Rate button: the App Store's rating sheet, and the bar is done for good.
+    /// The bar or its Rate button: Apple's rating prompt, over Home, and the bar is done for good.
+    /// StoreKit decides whether the prompt appears (three times a year at most, never in
+    /// TestFlight) and doesn't say, so a tap can show nothing. Settings keeps the App Store link.
     private func rateFromBar() {
         SupportNudgeStore.shared.markRated()
         Analytics.ratingPromptCompleted()
         withAnimation(.snappy(duration: 0.2)) { showsRatingBar = false }
-        openURL(SupportNudgeManager.reviewURL)
+        requestReview()
     }
 
     private func dismissRatingBar() {
