@@ -231,15 +231,15 @@ final class SupportNudgeStore {
         static let lastMilestone = prefix + "lastMilestone"
         static let dismissCount = prefix + "dismissCount"
         static let remindersEnabled = prefix + "remindersEnabled"
-        static let lastRatingAsk = "ratingPrompt.lastAskDate"
+        static let rated = "ratingPrompt.rated"
+        static let ratingDismissCount = "ratingPrompt.dismissCount"
+        static let ratingLastDismissed = "ratingPrompt.lastDismissDate"
+        static let ratingShownReported = "ratingPrompt.shownReported"
     }
 
     /// The "Support reminders" key, exposed so the `@AppStorage` binding in Settings can't drift
     /// from the one the policy reads.
     static let remindersEnabledKey = Key.remindersEnabled
-
-    /// The logged-records key, exposed so Home can watch it: a change is a record just logged.
-    static let loggedEntriesKey = Key.loggedEntries
 
     private let defaults: UserDefaults
     let manager: SupportNudgeManager
@@ -301,21 +301,45 @@ final class SupportNudgeStore {
 
     // MARK: Rating
 
-    /// Whether to ask for an App Store rating now. See ``SupportNudgeManager/ratingIsDue(now:state:lastAsked:syncIsHealthy:)``.
-    func ratingIsDue(now: Date = .now, syncIsHealthy: Bool) -> Bool {
-        #if DEBUG
-        // `BB_RATING=1` asks after every log, so the prompt can be seen without a week-old install.
-        if ProcessInfo.processInfo.environment["BB_RATING"] == "1" { return true }
-        #endif
-        return manager.ratingIsDue(now: now, state: state,
-                                   lastAsked: defaults.object(forKey: Key.lastRatingAsk) as? Date,
-                                   syncIsHealthy: syncIsHealthy)
+    /// What the rating bar has been through on this device.
+    var ratingState: RatingPromptState {
+        RatingPromptState(rated: defaults.bool(forKey: Key.rated),
+                          dismissCount: defaults.integer(forKey: Key.ratingDismissCount),
+                          lastDismissed: defaults.object(forKey: Key.ratingLastDismissed) as? Date)
     }
 
-    /// Note that StoreKit was asked to show its prompt. It doesn't say whether it did, so the
-    /// request is what gets counted.
-    func markRatingAsked(now: Date = .now) {
-        defaults.set(now, forKey: Key.lastRatingAsk)
+    /// Whether Home should offer the rating bar. See
+    /// ``SupportNudgeManager/ratingIsDue(now:state:rating:syncIsHealthy:)``.
+    func ratingIsDue(now: Date = .now, syncIsHealthy: Bool) -> Bool {
+        #if DEBUG
+        // `BB_RATING=1` always offers the bar, so it can be seen without a week-old install.
+        if ProcessInfo.processInfo.environment["BB_RATING"] == "1" { return true }
+        #endif
+        return manager.ratingIsDue(now: now, state: state, rating: ratingState, syncIsHealthy: syncIsHealthy)
+    }
+
+    /// Note that the bar is on screen. Reported once per offer, not on every visit to Home: the
+    /// bar waits there for days, and each visit would otherwise count as a new impression.
+    func markRatingShown() {
+        guard !defaults.bool(forKey: Key.ratingShownReported) else { return }
+        defaults.set(true, forKey: Key.ratingShownReported)
+        Analytics.ratingPromptShown()
+    }
+
+    /// Note that the App Store's rating sheet was opened, from the bar or from Settings. Whether a
+    /// rating was left there can't be known, so the bar simply never comes back.
+    func markRated() {
+        defaults.set(true, forKey: Key.rated)
+    }
+
+    /// Note that the bar was closed: it stays away for
+    /// ``SupportNudgeManager/ratingSnoozeDays``, and the next offer reports as shown again.
+    func markRatingDismissed(now: Date = .now) {
+        let count = defaults.integer(forKey: Key.ratingDismissCount) + 1
+        defaults.set(count, forKey: Key.ratingDismissCount)
+        defaults.set(now, forKey: Key.ratingLastDismissed)
+        defaults.set(false, forKey: Key.ratingShownReported)
+        Analytics.ratingPromptDismissed(dismissCount: count)
     }
 
     // MARK: Writing

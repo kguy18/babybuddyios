@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import StoreKit
 import UIKit
 
 /// Baby Buddy-style overview: active timer hero, today's running totals, and the most-recent
@@ -13,7 +12,7 @@ struct DashboardView: View {
     @Environment(PurchaseManager.self) private var purchases
     @Environment(AppLockManager.self) private var lock
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.requestReview) private var requestReview
+    @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.hasVerticalBar) private var hasVerticalBar
     @Binding var selectedChildID: Int
@@ -71,10 +70,8 @@ struct DashboardView: View {
     // Watched so a surface already on screen can be taken back the moment the reminders are switched
     // off; the key comes from ``SupportNudgeStore`` so it can't drift from the one the policy reads.
     @AppStorage(SupportNudgeStore.remindersEnabledKey) private var supportRemindersEnabled = true
-    /// Records logged on this device. Watched because a change is a log that just finished, the
-    /// one moment a rating request doesn't get in the way of anything.
-    @AppStorage(SupportNudgeStore.loggedEntriesKey) private var loggedEntries = 0
-    @State private var ratingCheck = 0
+    /// Whether the "Enjoying Baby Buddy?" bar sits above the header. See `refreshRatingBar()`.
+    @State private var showsRatingBar = false
 
     // MARK: Sick mode state (see ``SickMode``)
 
@@ -225,6 +222,7 @@ struct DashboardView: View {
                 openConvert(router.convertTarget)
                 openDay(router.openDayKind)
                 openRepeatDose(router.repeatDoseLocalID)
+                refreshRatingBar()
                 #if DEBUG
                 if let raw = ProcessInfo.processInfo.environment["BB_OPEN"], !children.isEmpty {
                     if raw == "timer", !startingTimer {
@@ -252,13 +250,11 @@ struct DashboardView: View {
             .task(id: nudgeCheck) { await considerNudge() }
             .onChange(of: scenePhase) { _, phase in
                 // A returning customer gets the ask, rather than only ever a cold launch.
-                if phase == .active { nudgeCheck += 1 }
+                if phase == .active { nudgeCheck += 1; refreshRatingBar() }
             }
             .onChange(of: nudgesSilenced) { _, silenced in
                 if silenced { withdrawNudges() }
             }
-            .onChange(of: loggedEntries) { ratingCheck += 1 }
-            .task(id: ratingCheck) { await considerRating() }
         }
     }
 
@@ -270,6 +266,9 @@ struct DashboardView: View {
         let usesToolbarAdd = split || hasVerticalBar
         return ScrollView {
             VStack(spacing: 18) {
+                if showsRatingBar, sickModeStart == nil {
+                    RatingBar(onRate: rateFromBar, onDismiss: dismissRatingBar)
+                }
                 header
 
                 if let startedAt = sickModeStart {
@@ -425,28 +424,26 @@ struct DashboardView: View {
                                                  config: purchases.supporterConfig))
     }
 
-    /// Ask for an App Store rating once a log has settled: its Undo toast gone and nothing else on
-    /// screen. Never on launch, when someone has opened the app to log something.
-    ///
-    /// The prompt is StoreKit's, and StoreKit decides whether it appears (three times a year at
-    /// most, and never for someone who turned such requests off).
-    private func considerRating() async {
-        guard ratingCheck > 0 else { return } // the first run is Home appearing, not a log
-        try? await Task.sleep(for: UndoToastCenter.shared.duration + .seconds(1.2))
-        guard !Task.isCancelled, !isBusy,
-              UndoToastCenter.shared.current == nil, !UndoToastCenter.shared.lastWasUndone,
-              UIApplication.shared.applicationState == .active, !Self.somethingIsPresented,
-              SupportNudgeStore.shared.ratingIsDue(syncIsHealthy: sync.isHealthy)
-        else { return }
-        SupportNudgeStore.shared.markRatingAsked()
-        requestReview()
+    /// Decide whether the rating bar is offered on this visit. Only when Home appears or the app
+    /// comes back, never mid-visit: a bar arriving at the top would move every button down under a
+    /// thumb. It stays out of sick mode, like every other ask.
+    private func refreshRatingBar() {
+        showsRatingBar = !children.isEmpty && sickModeStart == nil
+            && SupportNudgeStore.shared.ratingIsDue(syncIsHealthy: sync.isHealthy)
+        if showsRatingBar { SupportNudgeStore.shared.markRatingShown() }
     }
 
-    /// Whether a sheet or alert is up anywhere in the app. `isBusy` only knows Home's own, and a
-    /// record can be logged from another tab.
-    private static var somethingIsPresented: Bool {
-        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows).contains { $0.rootViewController?.presentedViewController != nil }
+    /// The bar or its Rate button: the App Store's rating sheet, and the bar is done for good.
+    private func rateFromBar() {
+        SupportNudgeStore.shared.markRated()
+        Analytics.ratingPromptCompleted()
+        withAnimation(.snappy(duration: 0.2)) { showsRatingBar = false }
+        openURL(SupportNudgeManager.reviewURL)
+    }
+
+    private func dismissRatingBar() {
+        SupportNudgeStore.shared.markRatingDismissed()
+        withAnimation(.snappy(duration: 0.2)) { showsRatingBar = false }
     }
 
     /// Put a due nudge on screen and record that it was shown (which restarts the interval cap).
@@ -457,6 +454,7 @@ struct DashboardView: View {
     private func present(_ nudge: SupportNudge) {
         guard nudge != .none, !nudgesSilenced else { return }
         SupportNudgeStore.shared.markShown(nudge)
+        showsRatingBar = false // one ask on screen at a time
         acceptedNudge = false
         if let count = nudge.milestoneCount {
             milestoneAsk = MilestoneAsk(count: count)

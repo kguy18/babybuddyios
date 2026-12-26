@@ -1,8 +1,8 @@
 import XCTest
 @testable import BabyBuddy
 
-/// The rules for when the app asks for an App Store rating. A wrong one either never asks or asks
-/// someone the app isn't working for.
+/// The rules for when Home offers the rating bar. A wrong one either never asks, asks someone the
+/// app isn't working for, or keeps asking someone who already answered.
 final class RatingPromptTests: XCTestCase {
     /// A UTC calendar so day boundaries don't depend on the test machine's zone.
     private let manager = SupportNudgeManager(calendar: {
@@ -19,12 +19,15 @@ final class RatingPromptTests: XCTestCase {
     }
 
     private func isDue(firstLaunch: Int? = 30, entries: Int = 50, lastNudge: Int? = nil,
-                       lastAsked: Int? = nil, syncIsHealthy: Bool = true) -> Bool {
+                       rated: Bool = false, dismissCount: Int = 0, lastDismissed: Int? = nil,
+                       syncIsHealthy: Bool = true) -> Bool {
         manager.ratingIsDue(
             now: now,
             state: SupportNudgeState(firstLaunch: firstLaunch.map(daysAgo), loggedEntries: entries,
                                      lastNudge: lastNudge.map(daysAgo)),
-            lastAsked: lastAsked.map(daysAgo), syncIsHealthy: syncIsHealthy)
+            rating: RatingPromptState(rated: rated, dismissCount: dismissCount,
+                                      lastDismissed: lastDismissed.map(daysAgo)),
+            syncIsHealthy: syncIsHealthy)
     }
 
     func testWaitsForAWeekAndTwentyLoggedRecords() {
@@ -43,8 +46,13 @@ final class RatingPromptTests: XCTestCase {
         XCTAssertTrue(isDue(lastNudge: 7))
     }
 
-    func testAsksAgainOnlyAfterFourMonths() {
-        XCTAssertFalse(isDue(lastAsked: 119))
-        XCTAssertTrue(isDue(lastAsked: 120))
+    func testADismissedBarComesBackOnceAfterFourMonths() {
+        XCTAssertFalse(isDue(dismissCount: 1, lastDismissed: 119))
+        XCTAssertTrue(isDue(dismissCount: 1, lastDismissed: 120))
+        XCTAssertFalse(isDue(dismissCount: 2, lastDismissed: 400), "a second dismissal is final")
+    }
+
+    func testNeverAsksSomeoneWhoWentToRate() {
+        XCTAssertFalse(isDue(rated: true))
     }
 }
