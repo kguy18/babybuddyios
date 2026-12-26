@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import StoreKit
 import UIKit
 
 /// Baby Buddy-style overview: active timer hero, today's running totals, and the most-recent
@@ -12,6 +13,7 @@ struct DashboardView: View {
     @Environment(PurchaseManager.self) private var purchases
     @Environment(AppLockManager.self) private var lock
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestReview) private var requestReview
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.hasVerticalBar) private var hasVerticalBar
     @Binding var selectedChildID: Int
@@ -69,6 +71,10 @@ struct DashboardView: View {
     // Watched so a surface already on screen can be taken back the moment the reminders are switched
     // off; the key comes from ``SupportNudgeStore`` so it can't drift from the one the policy reads.
     @AppStorage(SupportNudgeStore.remindersEnabledKey) private var supportRemindersEnabled = true
+    /// Records logged on this device. Watched because a change is a log that just finished, the
+    /// one moment a rating request doesn't get in the way of anything.
+    @AppStorage(SupportNudgeStore.loggedEntriesKey) private var loggedEntries = 0
+    @State private var ratingCheck = 0
 
     // MARK: Sick mode state (see ``SickMode``)
 
@@ -251,6 +257,8 @@ struct DashboardView: View {
             .onChange(of: nudgesSilenced) { _, silenced in
                 if silenced { withdrawNudges() }
             }
+            .onChange(of: loggedEntries) { ratingCheck += 1 }
+            .task(id: ratingCheck) { await considerRating() }
         }
     }
 
@@ -415,6 +423,30 @@ struct DashboardView: View {
         else { return }
         present(SupportNudgeStore.shared.pending(isSupporter: purchases.isSupporter,
                                                  config: purchases.supporterConfig))
+    }
+
+    /// Ask for an App Store rating once a log has settled: its Undo toast gone and nothing else on
+    /// screen. Never on launch, when someone has opened the app to log something.
+    ///
+    /// The prompt is StoreKit's, and StoreKit decides whether it appears (three times a year at
+    /// most, and never for someone who turned such requests off).
+    private func considerRating() async {
+        guard ratingCheck > 0 else { return } // the first run is Home appearing, not a log
+        try? await Task.sleep(for: UndoToastCenter.shared.duration + .seconds(1.2))
+        guard !Task.isCancelled, !isBusy,
+              UndoToastCenter.shared.current == nil, !UndoToastCenter.shared.lastWasUndone,
+              UIApplication.shared.applicationState == .active, !Self.somethingIsPresented,
+              SupportNudgeStore.shared.ratingIsDue(syncIsHealthy: sync.isHealthy)
+        else { return }
+        SupportNudgeStore.shared.markRatingAsked()
+        requestReview()
+    }
+
+    /// Whether a sheet or alert is up anywhere in the app. `isBusy` only knows Home's own, and a
+    /// record can be logged from another tab.
+    private static var somethingIsPresented: Bool {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).contains { $0.rootViewController?.presentedViewController != nil }
     }
 
     /// Put a due nudge on screen and record that it was shown (which restarts the interval cap).

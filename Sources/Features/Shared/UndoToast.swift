@@ -33,6 +33,8 @@ final class UndoToastCenter {
     }
 
     private(set) var current: Item?
+    /// Whether the latest toast ended in Undo, so a rating isn't asked for on the heels of a mis-tap.
+    @ObservationIgnored private(set) var lastWasUndone = false
     /// How long a toast stays up. Injectable so tests don't wait; `BB_TOAST_SECONDS=<n>` (DEBUG)
     /// holds it open for screenshots.
     var duration: Duration = {
@@ -64,6 +66,7 @@ final class UndoToastCenter {
 
     private func present(_ item: Item) {
         current = item
+        lastWasUndone = false
         dismissal?.cancel()
         dismissal = Task { [duration] in
             try? await Task.sleep(for: duration)
@@ -85,6 +88,7 @@ final class UndoToastCenter {
         } else if let localID = item.localID, let entity = LocalStore.fetch(localID: localID, in: context) {
             LocalRepository(context: context).delete(entity)
         }
+        lastWasUndone = true
         dismiss()
     }
 }

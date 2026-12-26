@@ -54,6 +54,15 @@ final class SyncEngine {
     /// before it finishes, so a change queued mid-sync (stopping a timer during a long pull) is
     /// still pushed.
     var pendingSync: Bool { pendingPush || pendingPull }
+
+    /// Whether sync is working for this person right now: the last run didn't fail, nothing is
+    /// parked waiting for them, and no conflict is unresolved. Queued changes are fine; that is
+    /// what offline looks like.
+    var isHealthy: Bool {
+        if case .failed = status { return false }
+        return queueCensus().blocked == 0
+            && ((try? context.fetchCount(FetchDescriptor<ConflictRecord>())) ?? 0) == 0
+    }
     private var pendingPush = false
     private var pendingPull = false
     /// Whether the currently executing sync pass includes a pull.

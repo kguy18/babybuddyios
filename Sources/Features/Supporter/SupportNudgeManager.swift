@@ -197,13 +197,13 @@ struct SupportNudgeManager {
 
     /// Whether `date` is at least `days` whole calendar days behind `now`. A `nil` date — nothing
     /// has happened yet — is always due.
-    private func isDue(_ date: Date?, after days: Int, now: Date) -> Bool {
+    func isDue(_ date: Date?, after days: Int, now: Date) -> Bool {
         guard let date else { return true }
         return self.days(from: date, to: now) >= days
     }
 
     /// Whole calendar days between two instants; negative if `to` precedes `from`.
-    private func days(from: Date, to: Date) -> Int {
+    func days(from: Date, to: Date) -> Int {
         calendar.dateComponents([.day],
                                 from: calendar.startOfDay(for: from),
                                 to: calendar.startOfDay(for: to)).day ?? 0
@@ -231,11 +231,15 @@ final class SupportNudgeStore {
         static let lastMilestone = prefix + "lastMilestone"
         static let dismissCount = prefix + "dismissCount"
         static let remindersEnabled = prefix + "remindersEnabled"
+        static let lastRatingAsk = "ratingPrompt.lastAskDate"
     }
 
     /// The "Support reminders" key, exposed so the `@AppStorage` binding in Settings can't drift
     /// from the one the policy reads.
     static let remindersEnabledKey = Key.remindersEnabled
+
+    /// The logged-records key, exposed so Home can watch it: a change is a record just logged.
+    static let loggedEntriesKey = Key.loggedEntries
 
     private let defaults: UserDefaults
     let manager: SupportNudgeManager
@@ -293,6 +297,25 @@ final class SupportNudgeStore {
         var configured = manager
         configured.config = config
         return configured
+    }
+
+    // MARK: Rating
+
+    /// Whether to ask for an App Store rating now. See ``SupportNudgeManager/ratingIsDue(now:state:lastAsked:syncIsHealthy:)``.
+    func ratingIsDue(now: Date = .now, syncIsHealthy: Bool) -> Bool {
+        #if DEBUG
+        // `BB_RATING=1` asks after every log, so the prompt can be seen without a week-old install.
+        if ProcessInfo.processInfo.environment["BB_RATING"] == "1" { return true }
+        #endif
+        return manager.ratingIsDue(now: now, state: state,
+                                   lastAsked: defaults.object(forKey: Key.lastRatingAsk) as? Date,
+                                   syncIsHealthy: syncIsHealthy)
+    }
+
+    /// Note that StoreKit was asked to show its prompt. It doesn't say whether it did, so the
+    /// request is what gets counted.
+    func markRatingAsked(now: Date = .now) {
+        defaults.set(now, forKey: Key.lastRatingAsk)
     }
 
     // MARK: Writing
