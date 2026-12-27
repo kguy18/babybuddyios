@@ -91,8 +91,9 @@ struct RatingBar: View {
                             .foregroundStyle(BBColor.warning)
                     }
                     .accessibilityHidden(true)
-                question
-                Spacer(minLength: 4)
+                // The question takes every point the star and the button leave: a spacer here cost it
+                // 16, and in a 340-point pane (the open Duo, a small iPhone) that wrapped it.
+                question.frame(maxWidth: .infinity, alignment: .leading)
                 pill
             }
             .contentShape(Rectangle())
