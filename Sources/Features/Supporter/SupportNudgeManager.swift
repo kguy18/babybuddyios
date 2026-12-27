@@ -197,13 +197,13 @@ struct SupportNudgeManager {
 
     /// Whether `date` is at least `days` whole calendar days behind `now`. A `nil` date — nothing
     /// has happened yet — is always due.
-    private func isDue(_ date: Date?, after days: Int, now: Date) -> Bool {
+    func isDue(_ date: Date?, after days: Int, now: Date) -> Bool {
         guard let date else { return true }
         return self.days(from: date, to: now) >= days
     }
 
     /// Whole calendar days between two instants; negative if `to` precedes `from`.
-    private func days(from: Date, to: Date) -> Int {
+    func days(from: Date, to: Date) -> Int {
         calendar.dateComponents([.day],
                                 from: calendar.startOfDay(for: from),
                                 to: calendar.startOfDay(for: to)).day ?? 0
@@ -231,6 +231,10 @@ final class SupportNudgeStore {
         static let lastMilestone = prefix + "lastMilestone"
         static let dismissCount = prefix + "dismissCount"
         static let remindersEnabled = prefix + "remindersEnabled"
+        static let rated = "ratingPrompt.rated"
+        static let ratingDismissCount = "ratingPrompt.dismissCount"
+        static let ratingLastDismissed = "ratingPrompt.lastDismissDate"
+        static let ratingShownReported = "ratingPrompt.shownReported"
     }
 
     /// The "Support reminders" key, exposed so the `@AppStorage` binding in Settings can't drift
@@ -293,6 +297,49 @@ final class SupportNudgeStore {
         var configured = manager
         configured.config = config
         return configured
+    }
+
+    // MARK: Rating
+
+    /// What the rating bar has been through on this device.
+    var ratingState: RatingPromptState {
+        RatingPromptState(rated: defaults.bool(forKey: Key.rated),
+                          dismissCount: defaults.integer(forKey: Key.ratingDismissCount),
+                          lastDismissed: defaults.object(forKey: Key.ratingLastDismissed) as? Date)
+    }
+
+    /// Whether Home should offer the rating bar. See
+    /// ``SupportNudgeManager/ratingIsDue(now:state:rating:syncIsHealthy:)``.
+    func ratingIsDue(now: Date = .now, syncIsHealthy: Bool) -> Bool {
+        #if DEBUG
+        // `BB_RATING=1` always offers the bar, so it can be seen without a week-old install.
+        if ProcessInfo.processInfo.environment["BB_RATING"] == "1" { return true }
+        #endif
+        return manager.ratingIsDue(now: now, state: state, rating: ratingState, syncIsHealthy: syncIsHealthy)
+    }
+
+    /// Note that the bar is on screen. Reported once per offer, not on every visit to Home: the
+    /// bar waits there for days, and each visit would otherwise count as a new impression.
+    func markRatingShown() {
+        guard !defaults.bool(forKey: Key.ratingShownReported) else { return }
+        defaults.set(true, forKey: Key.ratingShownReported)
+        Analytics.ratingPromptShown()
+    }
+
+    /// Note that a rating was asked for: Apple's prompt from the bar, or the App Store's sheet
+    /// from Settings. Whether one was left can't be known, so the bar simply never comes back.
+    func markRated() {
+        defaults.set(true, forKey: Key.rated)
+    }
+
+    /// Note that the bar was closed: it stays away for
+    /// ``SupportNudgeManager/ratingSnoozeDays``, and the next offer reports as shown again.
+    func markRatingDismissed(now: Date = .now) {
+        let count = defaults.integer(forKey: Key.ratingDismissCount) + 1
+        defaults.set(count, forKey: Key.ratingDismissCount)
+        defaults.set(now, forKey: Key.ratingLastDismissed)
+        defaults.set(false, forKey: Key.ratingShownReported)
+        Analytics.ratingPromptDismissed(dismissCount: count)
     }
 
     // MARK: Writing

@@ -966,7 +966,9 @@ struct SettingsView: View {
         .environment(\.openURL, OpenURLAction { url in
             switch url {
             case Self.sourceCodeURL: Analytics.feedbackLinkTapped(.sourceCode)
-            case Self.reviewURL: Analytics.feedbackLinkTapped(.rate)
+            case Self.reviewURL:
+                Analytics.feedbackLinkTapped(.rate)
+                SupportNudgeStore.shared.markRated() // no need for Home to ask as well
             default: break
             }
             return .systemAction
@@ -982,8 +984,7 @@ struct SettingsView: View {
     /// Opens the App Store listing with its review composer already up. Deliberately not
     /// `SKStoreReviewController`: the system prompt is rate-limited and silently does nothing once
     /// a user has seen it, which is wrong for a row they tapped on purpose.
-    private static let reviewURL =
-        URL(string: "https://apps.apple.com/app/id6788966667?action=write-review")!
+    private static let reviewURL = SupportNudgeManager.reviewURL
 
     private static let sourceCodeURL = URL(string: "https://github.com/kguy18/babybuddyios")!
 

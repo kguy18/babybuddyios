@@ -636,6 +636,27 @@ extension Analytics {
         signal("Nudge.retired")
     }
 
+    // MARK: Rating prompt
+    //
+    // The "Enjoying Baby Buddy?" bar on Home (see ``RatingBar``): it appeared, and then one of its
+    // two ways out.
+
+    /// The rating bar was offered. Once per offer, not once per visit to Home while it waits.
+    static func ratingPromptShown() {
+        signal("RatingPrompt.shown")
+    }
+
+    /// The bar was tapped and Apple's rating prompt was requested. Whether it appeared, and
+    /// whether a rating was left, isn't known to the app.
+    static func ratingPromptCompleted() {
+        signal("RatingPrompt.completed")
+    }
+
+    /// The bar was closed. `dismissCount` is the tally afterward; the second one retires the bar.
+    static func ratingPromptDismissed(dismissCount: Int) {
+        signal("RatingPrompt.dismissed", parameters: ["dismissCount": String(dismissCount)])
+    }
+
     // MARK: What's New
     //
     // The release card (see ``WhatsNewView``). Four signals covering the whole of it: it appeared,
