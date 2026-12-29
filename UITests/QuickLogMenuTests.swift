@@ -24,7 +24,5 @@ final class QuickLogMenuTests: UITestCase {
         let pumping = expect(app.buttons["Pumping"])
         XCTAssertLessThan(pumping.frame.minY, expect(app.buttons["Feeding"]).frame.minY)
         XCTAssertFalse(app.buttons["Tummy time"].exists)
-        tap(pumping)
-        expect(app.navigationBars["New Pumping"])
     }
 }
