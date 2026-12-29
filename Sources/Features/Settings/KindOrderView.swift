@@ -18,7 +18,7 @@ struct QuickLogMenuView: View {
         KindOrderView(
             title: "Quick Log", key: QuickLogMenu.key, eligible: QuickLogMenu.eligible,
             decode: QuickLogMenu.decode, label: QuickLogMenu.label, limit: QuickLogMenu.limit,
-            instructions: Text("Drag to change the order in the + menu on Home. Up to four show there; the rest stay under More….")
+            instructions: Text("Drag to change the order in the + menu on Home. Up to five show there; the rest stay under More…. Start timer stays on unless Feeding, Sleep, Tummy time or Pumping is on, since each of those can start a timer.")
         ) { Analytics.quickLogMenuChanged($0, isDefault: $0 == QuickLogMenu.defaults) }
     }
 }
@@ -105,7 +105,10 @@ struct KindOrderView: View {
     private func kindRow(_ kind: EntityKind) -> some View {
         let label = label(kind)
         // At the limit, the kinds that are off can't go on; dimmed so they don't look tappable.
-        let locked = full && !enabled.contains(kind)
+        // A kind `decode` would put straight back can't go off either.
+        let locked = enabled.contains(kind)
+            ? decode(TodayTiles.encode(enabled.filter { $0 != kind })).contains(kind)
+            : full
         let icon = ActivityTile(kind: kind, size: 30, glyph: 16).opacity(locked ? 0.45 : 1)
         let name = Text(label).font(.body).foregroundStyle(locked ? .secondary : .primary)
         let toggle = Toggle(label, isOn: isOn(kind))

@@ -16010,55 +16010,55 @@
         }
       }
     },
-    "Drag to change the order in the + menu on Home. Up to four show there; the rest stay under More….": {
+    "Drag to change the order in the + menu on Home. Up to five show there; the rest stay under More…. Start timer stays on unless Feeding, Sleep, Tummy time or Pumping is on, since each of those can start a timer.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drag to change the order in the + menu on Home. Up to four show there; the rest stay under More…."
+            "value": "Drag to change the order in the + menu on Home. Up to five show there; the rest stay under More…. Start timer stays on unless Feeding, Sleep, Tummy time or Pumping is on, since each of those can start a timer."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehe, um die Reihenfolge im +-Menü der Übersicht zu ändern. Dort erscheinen bis zu vier; der Rest bleibt unter „Mehr …“."
+            "value": "Ziehe, um die Reihenfolge im +-Menü der Übersicht zu ändern. Dort erscheinen bis zu fünf; der Rest bleibt unter „Mehr …“. „Timer starten“ bleibt an, solange Mahlzeit, Schlaf, Bauchlage oder Abpumpen nicht an ist, denn jede davon kann einen Timer starten."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arraste para mudar a ordem no menu + do Início. Até quatro aparecem lá; o resto fica em Mais…."
+            "value": "Arraste para mudar a ordem no menu + do Início. Até cinco aparecem lá; o resto fica em Mais…. Iniciar cronômetro fica ligado, a menos que Alimentação, Sono, Tempo de bruços ou Extração esteja ligado, pois cada um deles pode iniciar um cronômetro."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrastra para cambiar el orden en el menú + de Inicio. Allí aparecen hasta cuatro; el resto queda en Más…."
+            "value": "Arrastra para cambiar el orden en el menú + de Inicio. Allí aparecen hasta cinco; el resto queda en Más…. Iniciar cronómetro sigue activado salvo que Toma, Sueño, Tiempo boca abajo o Extracción esté activado, porque cada uno puede iniciar un cronómetro."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faites glisser pour changer l’ordre dans le menu + d’Accueil. Jusqu’à quatre y apparaissent ; les autres restent sous Plus…."
+            "value": "Faites glisser pour changer l’ordre dans le menu + d’Accueil. Jusqu’à cinq y apparaissent ; les autres restent sous Plus…. Démarrer le chronomètre reste activé sauf si Repas, Sommeil, Temps sur le ventre ou Tire-lait est activé, car chacun peut démarrer un chronomètre."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sleep om de volgorde in het +-menu op Home te wijzigen. Daar staan er maximaal vier; de rest blijft onder Meer…."
+            "value": "Sleep om de volgorde in het +-menu op Home te wijzigen. Daar staan er maximaal vijf; de rest blijft onder Meer…. Start timer blijft aan tenzij Voeding, Slaap, Buikligging of Kolven aan staat, want elk daarvan kan een timer starten."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "拖动可调整首页 + 菜单中的顺序。最多显示四项，其余仍在“更多…”中。"
+            "value": "拖动可调整首页 + 菜单中的顺序。最多显示五项，其余仍在“更多…”中。除非喂养、睡眠、俯卧时间或吸奶已开启，否则“开始计时”会保持开启，因为它们都可以开始计时。"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrastra para cambiar el orden en el menú + de Inicio. Allí aparecen hasta cuatro; el resto queda en Más…."
+            "value": "Arrastra para cambiar el orden en el menú + de Inicio. Allí aparecen hasta cinco; el resto queda en Más…. Iniciar cronómetro sigue activado salvo que Toma, Sueño, Tiempo boca abajo o Extracción esté activado, porque cada uno puede iniciar un cronómetro."
           }
         }
       }
