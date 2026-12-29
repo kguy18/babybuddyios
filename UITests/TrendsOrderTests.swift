@@ -9,7 +9,8 @@ final class TrendsOrderTests: UITestCase {
         tap(app.buttons.labeled("Trends order"))
         expect(app.navigationBars["Trends Order"])
 
-        app.buttons["Reorder Growth"].press(forDuration: 0.5, thenDragTo: app.buttons["Reorder Sleep"])
+        app.buttons["Reorder Growth"].press(forDuration: 0.5, thenDragTo: app.buttons["Reorder Sleep"],
+                                          withVelocity: .slow, thenHoldForDuration: 0.5)
         back(from: "Trends Order")
 
         tap(tab("Trends"))
