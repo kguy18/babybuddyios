@@ -141,6 +141,8 @@ struct MetricTile: View {
     let label: String
     let value: String
     var detail: String? = nil
+    /// A short line under the value, such as the sides of the last breast feeds.
+    var caption: String? = nil
     var footer: Footer?
     /// Takes the row's height, so a tile without a footer matches the one beside it that has one.
     var fillsRow = false
@@ -148,6 +150,7 @@ struct MetricTile: View {
     private var accessibilityText: String {
         var parts = [label, value]
         if let detail { parts.append(detail) }
+        if let caption { parts.append(caption) }
         if let footer { parts.append(footer.spoken) }
         return parts.joined(separator: ", ")
     }
@@ -180,6 +183,10 @@ struct MetricTile: View {
                     Text(value).font(.title2.weight(.semibold)).monospacedDigit()
                         .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                         .minimumScaleFactor(0.7)
+                }
+                if let caption {
+                    Text(caption).font(.caption).foregroundStyle(.secondary)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7)
                 }
                 if let footer {
                     VStack(spacing: 8) {
