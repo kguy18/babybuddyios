@@ -24,5 +24,10 @@ final class QuickLogMenuTests: UITestCase {
         let pumping = expect(app.buttons["Pumping"])
         XCTAssertLessThan(pumping.frame.minY, expect(app.buttons["Feeding"]).frame.minY)
         XCTAssertFalse(app.buttons["Tummy time"].exists)
+        tap(app.buttons["Close"])
+
+        // Start timer can leave the menu only because each timed kind's editor starts one too.
+        openEditor("Pumping")
+        expect(app.buttons["Start timer instead"])
     }
 }
