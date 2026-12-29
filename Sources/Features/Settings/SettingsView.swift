@@ -690,6 +690,12 @@ struct SettingsView: View {
                 Toggle(DailyRhythmPreferences.text("Daily rhythm in Trends"), isOn: $showDailyRhythm).labelsHidden().tint(BBColor.primary)
             }
             settingsRowDivider
+            NavigationLink { TrendsOrderView() } label: {
+                SettingsRow(symbol: "arrow.up.arrow.down", tint: BBColor.sleep,
+                            title: String(localized: "Trends order"), trailingBeside: true) { disclosure }
+            }
+            .buttonStyle(.plain)
+            settingsRowDivider
             NavigationLink {
                 TodayTilesView()
             } label: {
