@@ -822,16 +822,12 @@ struct EntityEditorView: View {
 
     // MARK: Action buttons
 
-    /// Whether a "Start timer instead" action makes sense — only when creating a fresh
-    /// feeding/sleep/tummy record (the kinds that map to a quick-start ``TimerActivity``).
+    /// Whether a "Start timer instead" action makes sense — only when creating a fresh record of
+    /// a kind that maps to a quick-start ``TimerActivity``. Quick log relies on it: Start timer may
+    /// leave the + menu only while one of these kinds is on it.
     private var timerActivity: TimerActivity? {
         guard !isEditing, !isConverting else { return nil }
-        switch kind {
-        case .feeding: return .feeding
-        case .sleep: return .sleep
-        case .tummyTime: return .tummyTime
-        default: return nil
-        }
+        return TimerActivity(convertKind: kind)
     }
 
     private var actionButtons: some View {

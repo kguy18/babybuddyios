@@ -1025,7 +1025,7 @@ private struct OlderRows<Content: View>: View {
 // MARK: - Quick-add menu
 
 /// The floating "+" action and its quick-action stack. Tapping the button dims the screen and
-/// fans up a column of labeled actions — Start timer (hero) plus the record types chosen in Settings —
+/// fans up a column of labeled actions — Start timer and the record types chosen in Settings —
 /// over a "More…" row that opens the full activity list. The "+" morphs into an "×" while open.
 private struct QuickAddMenu: View {
     @Binding var isOpen: Bool
@@ -1052,9 +1052,10 @@ private struct QuickAddMenu: View {
             }
             VStack(alignment: .trailing, spacing: 12) {
                 if isOpen {
-                    actionRow(label: String(localized: "Start timer"), kind: .timer) { onStartTimer() }
                     ForEach(QuickLogMenu.decode(quickKindsRaw)) { kind in
-                        actionRow(label: QuickLogMenu.label(kind), kind: kind) { onLog(kind) }
+                        actionRow(label: QuickLogMenu.label(kind), kind: kind) {
+                            if kind == .timer { onStartTimer() } else { onLog(kind) }
+                        }
                     }
                     moreRow
                 }
