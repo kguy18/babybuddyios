@@ -16010,6 +16010,59 @@
         }
       }
     },
+    "Drag to change the order in the + menu on Home. Up to four show there; the rest stay under More….": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to change the order in the + menu on Home. Up to four show there; the rest stay under More…."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziehe, um die Reihenfolge im +-Menü der Übersicht zu ändern. Dort erscheinen bis zu vier; der Rest bleibt unter „Mehr …“."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arraste para mudar a ordem no menu + do Início. Até quatro aparecem lá; o resto fica em Mais…."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra para cambiar el orden en el menú + de Inicio. Allí aparecen hasta cuatro; el resto queda en Más…."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faites glisser pour changer l’ordre dans le menu + d’Accueil. Jusqu’à quatre y apparaissent ; les autres restent sous Plus…."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep om de volgorde in het +-menu op Home te wijzigen. Daar staan er maximaal vier; de rest blijft onder Meer…."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动可调整首页 + 菜单中的顺序。最多显示四项，其余仍在“更多…”中。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra para cambiar el orden en el menú + de Inicio. Allí aparecen hasta cuatro; el resto queda en Más…."
+          }
+        }
+      }
+    },
     "Drag to change the order on Home. With every tile off, Home leaves out Today.": {
       "extractionState": "manual",
       "localizations": {
