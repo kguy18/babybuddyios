@@ -17,6 +17,7 @@ struct InsightsView: View {
     private var children: [LocalEntity]
     @State private var period: ChartPeriod = .week
     @AppStorage(DailyRhythmPreferences.visibleKey) private var showDailyRhythm = true
+    @AppStorage(TrendsOrder.key) private var trendsOrder: String?
     @State private var colors = MedicineColorStore.shared
     // Watched so the temperature card follows Settings ▸ Sick mode; the keys and defaults are the
     // ones ``SickMode`` reads.
@@ -58,18 +59,7 @@ struct InsightsView: View {
                 cardLayout {
                     periodPicker
 
-                    sleepCard
-                    if showDailyRhythm {
-                        DailyRhythmCard(entities: chartEntities, childID: selectedChildID, period: period)
-                    }
-                    feedingCard
-                    diaperCard
-                    tummyTimeCard
-                    pumpingCard
-                    temperatureCard
-                    GrowthChartsView(entities: chartEntities, childID: selectedChildID,
-                                     birthDate: growthDate("birth_date"), dueDate: growthDate("due_date"))
-                        .id(selectedChildID)
+                    ForEach(TrendsOrder.decode(trendsOrder)) { card($0) }
                 }
                 .padding(.horizontal)
                 .padding(.top, 8)
@@ -143,6 +133,25 @@ struct InsightsView: View {
                 // segment, which read all three to VoiceOver as "Time period".
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Time period")
+        }
+    }
+
+    @ViewBuilder private func card(_ card: TrendsCard) -> some View {
+        switch card {
+        case .sleep: sleepCard
+        case .dailyRhythm:
+            if showDailyRhythm {
+                DailyRhythmCard(entities: chartEntities, childID: selectedChildID, period: period)
+            }
+        case .feeding: feedingCard
+        case .diaper: diaperCard
+        case .tummyTime: tummyTimeCard
+        case .pumping: pumpingCard
+        case .temperature: temperatureCard
+        case .growth:
+            GrowthChartsView(entities: chartEntities, childID: selectedChildID,
+                             birthDate: growthDate("birth_date"), dueDate: growthDate("due_date"))
+                .id(selectedChildID)
         }
     }
 
