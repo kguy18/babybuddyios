@@ -44,6 +44,7 @@ struct SettingsView: View {
     @AppStorage(UndoToastCenter.enabledKey) private var undoToastEnabled = true
     @AppStorage(QuickLogFeedback.enabledKey, store: SharedDefaults.suite) private var quickLogConfirmation = true
     @AppStorage(TodayTiles.key, store: SharedDefaults.suite) private var todayTilesRaw: String?
+    @AppStorage(QuickLogMenu.key, store: SharedDefaults.suite) private var quickLogMenuRaw: String?
     // Sick mode (see ``SickMode``): the keys and defaults are the ones it reads.
     @State private var sickMode = SickModeStore.shared
     @State private var medicineColors = MedicineColorStore.shared
@@ -680,7 +681,7 @@ struct SettingsView: View {
 
     // MARK: Appearance
 
-    /// Home's Today tiles and activity estimates, and the Home Screen icon shown by name with the picker one tap away.
+    /// Home's Today tiles, + menu and activity estimates, and the Home Screen icon shown by name with the picker one tap away.
     /// Icons are free for everyone — the row carries no lock, badge, or price, and never consults
     /// ``PurchaseManager``. Devices that can't switch icons get no icon row.
     private var appearanceCard: some View {
@@ -695,6 +696,19 @@ struct SettingsView: View {
                 SettingsRow(symbol: "square.grid.2x2.fill", tint: BBColor.brand, title: String(localized: "Today tiles")) {
                     HStack(spacing: 4) {
                         Text("\(TodayTiles.decode(todayTilesRaw).count) on")
+                            .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                        disclosure
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            settingsRowDivider
+            NavigationLink {
+                QuickLogMenuView()
+            } label: {
+                SettingsRow(symbol: "plus.circle.fill", tint: BBColor.brand, title: String(localized: "Quick log")) {
+                    HStack(spacing: 4) {
+                        Text("\(QuickLogMenu.decode(quickLogMenuRaw).count) on")
                             .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                         disclosure
                     }

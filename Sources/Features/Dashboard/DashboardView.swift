@@ -1022,21 +1022,10 @@ private struct OlderRows<Content: View>: View {
     var body: some View { content(rows) }
 }
 
-/// Short, pill-friendly label for an activity kind (the full `displayName` is too long for the
-/// quick-add stack and grid captions).
-private func quickAddLabel(_ kind: EntityKind) -> String {
-    switch kind {
-    case .change: return String(localized: "Diaper")
-    case .tummyTime: return String(localized: "Tummy time")
-    case .headCircumference: return String(localized: "Head")
-    default: return kind.displayName
-    }
-}
-
 // MARK: - Quick-add menu
 
 /// The floating "+" action and its quick-action stack. Tapping the button dims the screen and
-/// fans up a column of labeled actions — Start timer (hero) plus the most-logged record types —
+/// fans up a column of labeled actions — Start timer (hero) plus the record types chosen in Settings —
 /// over a "More…" row that opens the full activity list. The "+" morphs into an "×" while open.
 private struct QuickAddMenu: View {
     @Binding var isOpen: Bool
@@ -1046,8 +1035,9 @@ private struct QuickAddMenu: View {
     var onLog: (EntityKind) -> Void
     var onMore: () -> Void
 
-    /// The everyday record types surfaced directly in the stack; the rest live behind "More…".
-    private let quickKinds: [EntityKind] = [.feeding, .change, .sleep, .tummyTime]
+    /// The record types surfaced directly in the stack, as chosen in Settings; the rest live
+    /// behind "More…".
+    @AppStorage(QuickLogMenu.key, store: SharedDefaults.suite) private var quickKindsRaw: String?
     static let spring = Animation.spring(response: 0.32, dampingFraction: 0.82)
     private let tileSize: CGFloat = 46
     private var tileShape: RoundedRectangle { RoundedRectangle(cornerRadius: 46 * 0.29, style: .continuous) }
@@ -1063,8 +1053,8 @@ private struct QuickAddMenu: View {
             VStack(alignment: .trailing, spacing: 12) {
                 if isOpen {
                     actionRow(label: String(localized: "Start timer"), kind: .timer) { onStartTimer() }
-                    ForEach(quickKinds) { kind in
-                        actionRow(label: quickAddLabel(kind), kind: kind) { onLog(kind) }
+                    ForEach(QuickLogMenu.decode(quickKindsRaw)) { kind in
+                        actionRow(label: QuickLogMenu.label(kind), kind: kind) { onLog(kind) }
                     }
                     moreRow
                 }
@@ -1244,7 +1234,7 @@ private struct AllActivitiesSheet: View {
                     Button { onPick(kind) } label: {
                         VStack(spacing: 7) {
                             ActivityTile(kind: kind, size: 56, glyph: 27)
-                            Text(quickAddLabel(kind))
+                            Text(QuickLogMenu.label(kind))
                                 .font(.caption).foregroundStyle(.secondary)
                                 // Shrinks a little rather than wrap: two lines hyphenated "Tempera- / ture".
                                 .lineLimit(1).minimumScaleFactor(0.8)

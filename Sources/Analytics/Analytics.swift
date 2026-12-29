@@ -375,6 +375,14 @@ extension Analytics {
         ])
     }
 
+    static func quickLogMenuChanged(_ kinds: [EntityKind], isDefault: Bool) {
+        signal("QuickLogMenu.changed", parameters: [
+            "kinds": kinds.map(\.rawValue).joined(separator: ","),
+            "count": String(kinds.count),
+            "isDefault": String(isDefault),
+        ])
+    }
+
     // MARK: Feedback
     //
     // How the feedback screens are used: which way into the feedback widget people take, how
