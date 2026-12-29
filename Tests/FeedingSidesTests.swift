@@ -23,7 +23,38 @@ final class FeedingSidesTests: XCTestCase {
         XCTAssertEqual(sides.total(.right, start: start, end: at(15)), 2 * 60)
         let summary = sides.summary(start: start, end: at(15))
         XCTAssertEqual(summary?.method, .bothBreasts)
-        XCTAssertEqual(summary?.note, "Left 13 min, Right 2 min")
+        // Sent to the server in the order last used, so the note ends on the side the feed ended on.
+        XCTAssertEqual(summary?.note, "Right 2 min, Left 13 min")
+        XCTAssertEqual(FeedingSides.lastSide(method: summary?.method, note: summary?.note), .left)
+    }
+
+    func testLastSideFromMethodOrNote() {
+        XCTAssertEqual(FeedingSides.lastSide(method: .leftBreast, note: nil), .left)
+        XCTAssertEqual(FeedingSides.lastSide(method: .rightBreast, note: "Left 4 min"), .right)
+        XCTAssertEqual(FeedingSides.lastSide(method: .bothBreasts, note: "Left 4 min, Right 6 min"), .right)
+        XCTAssertEqual(FeedingSides.lastSide(method: .bothBreasts, note: "Right 6 min, Left 4 min, fussy"), .left)
+        // Logged on the web, or a note someone rewrote: not known.
+        XCTAssertNil(FeedingSides.lastSide(method: .bothBreasts, note: nil))
+        XCTAssertNil(FeedingSides.lastSide(method: .bothBreasts, note: "Spit up a little"))
+        XCTAssertNil(FeedingSides.lastSide(method: .bottle, note: "Left 4 min"))
+    }
+
+    /// Home's Feedings tile: the newest two breast feeds, newest first, skipping bottles.
+    func testTileShowsTheLastTwoBreastFeeds() {
+        let container = LocalStore.makeContainer(inMemory: true)
+        let repo = LocalRepository(context: container.mainContext)
+        func feed(_ hour: Int, _ method: FeedingMethod, notes: String = "") -> LocalEntity {
+            repo.create(kind: .feeding, payload: [
+                "child": 1, "start": "2024-01-15T\(hour):00:00-05:00", "end": "2024-01-15T\(hour):20:00-05:00",
+                "type": "breast milk", "method": method.rawValue, "notes": notes,
+            ])!
+        }
+        let rows = [feed(13, .bottle), feed(12, .bothBreasts, notes: "Right 6 min, Left 4 min"),
+                    feed(11, .bothBreasts), feed(10, .rightBreast)]
+        XCTAssertEqual(TodayTiles.lastSides(rows, childID: 1), "Last: Left · Both")
+        XCTAssertEqual(TodayTiles.lastSides(Array(rows.suffix(1)), childID: 1), "Last: Right")
+        XCTAssertNil(TodayTiles.lastSides(Array(rows.prefix(1)), childID: 1))
+        XCTAssertNil(TodayTiles.lastSides(rows, childID: 2))
     }
 
     /// The Stop sheet can move the start either way; the sides still add up.

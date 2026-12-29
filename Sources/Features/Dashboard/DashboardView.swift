@@ -775,6 +775,8 @@ struct DashboardView: View {
                     MetricTile(kind: kind, label: TodayTiles.label(kind),
                                value: TodayTiles.value(kind, today: today, unit: unit),
                                detail: TodayTiles.detail(kind, today: today),
+                               caption: kind == .feeding
+                                   ? TodayTiles.lastSides(allEntities, childID: selectedChildID) : nil,
                                footer: forecast.flatMap { tileFooter(kind, forecast: $0, now: now) },
                                fillsRow: true)
                 }

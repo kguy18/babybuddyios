@@ -40,8 +40,12 @@ struct FeedingSides: Codable, Hashable {
     }
 
     /// What a feeding from `start` to `end` is logged with, or `nil` if no side was chosen.
+    /// The note lists the sides in the order they were last on, so it ends with the side the
+    /// feeding ended on, which ``lastSide(method:note:)`` reads back.
     func summary(start: Date, end: Date) -> (method: FeedingMethod, note: String)? {
-        let used = Side.allCases.map { ($0, total($0, start: start, end: end)) }.filter { $0.1 >= 1 }
+        func lastUse(_ side: Side) -> Int { turns.lastIndex { $0.side == side } ?? -1 }
+        let used = Side.allCases.sorted { lastUse($0) < lastUse($1) }
+            .map { ($0, total($0, start: start, end: end)) }.filter { $0.1 >= 1 }
         guard let first = used.first?.0 else { return nil }
         let method: FeedingMethod = used.count > 1 ? .bothBreasts : first == .left ? .leftBreast : .rightBreast
         let note = used.map { side, seconds in
@@ -49,6 +53,19 @@ struct FeedingSides: Codable, Hashable {
             return "\(side.label) \(String(localized: "\(minutes) min"))"
         }
         return (method, note.joined(separator: ", "))
+    }
+
+    /// The side a feeding ended on: its method's side, or for both sides the last side its note
+    /// lists. `nil` when it can't be told, such as a feeding logged on the web with both sides.
+    static func lastSide(method: FeedingMethod?, note: String?) -> Side? {
+        switch method {
+        case .leftBreast: return .left
+        case .rightBreast: return .right
+        case .bothBreasts:
+            let parts = (note ?? "").components(separatedBy: ", ").reversed()
+            return parts.lazy.compactMap { part in Side.allCases.first { part.hasPrefix("\($0.label) ") } }.first
+        default: return nil
+        }
     }
 }
 
