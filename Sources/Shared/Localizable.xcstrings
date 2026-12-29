@@ -23223,55 +23223,55 @@
         }
       }
     },
-    "Last: %@": {
+    "Last side: %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Last: %@"
+            "value": "Last side: %@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zuletzt: %@"
+            "value": "Letzte Seite: %@"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Últimos: %@"
+            "value": "Último lado: %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Últimos: %@"
+            "value": "Último lado: %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Derniers : %@"
+            "value": "Dernier côté : %@"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laatst: %@"
+            "value": "Laatste kant: %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "最近：%@"
+            "value": "上次一侧：%@"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Últimos: %@"
+            "value": "Último lado: %@"
           }
         }
       }
