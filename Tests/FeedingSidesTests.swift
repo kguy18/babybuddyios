@@ -39,8 +39,8 @@ final class FeedingSidesTests: XCTestCase {
         XCTAssertNil(FeedingSides.lastSide(method: .bottle, note: "Left 4 min"))
     }
 
-    /// Home's Feedings tile: the newest two breast feeds, newest first, skipping bottles.
-    func testTileShowsTheLastTwoBreastFeeds() {
+    /// Home's Feedings tile: the side the newest breast feed ended on, skipping bottles.
+    func testTileShowsTheLastBreastFeedsSide() {
         let container = LocalStore.makeContainer(inMemory: true)
         let repo = LocalRepository(context: container.mainContext)
         func feed(_ hour: Int, _ method: FeedingMethod, notes: String = "") -> LocalEntity {
@@ -51,10 +51,11 @@ final class FeedingSidesTests: XCTestCase {
         }
         let rows = [feed(13, .bottle), feed(12, .bothBreasts, notes: "Right 6 min, Left 4 min"),
                     feed(11, .bothBreasts), feed(10, .rightBreast)]
-        XCTAssertEqual(TodayTiles.lastSides(rows, childID: 1), "Last: Left · Both")
-        XCTAssertEqual(TodayTiles.lastSides(Array(rows.suffix(1)), childID: 1), "Last: Right")
-        XCTAssertNil(TodayTiles.lastSides(Array(rows.prefix(1)), childID: 1))
-        XCTAssertNil(TodayTiles.lastSides(rows, childID: 2))
+        XCTAssertEqual(TodayTiles.lastSide(rows, childID: 1), "Last side: Left")
+        XCTAssertEqual(TodayTiles.lastSide(Array(rows.dropFirst(2)), childID: 1), "Last side: Both")
+        XCTAssertEqual(TodayTiles.lastSide(Array(rows.suffix(1)), childID: 1), "Last side: Right")
+        XCTAssertNil(TodayTiles.lastSide(Array(rows.prefix(1)), childID: 1))
+        XCTAssertNil(TodayTiles.lastSide(rows, childID: 2))
     }
 
     /// The Stop sheet can move the start either way; the sides still add up.

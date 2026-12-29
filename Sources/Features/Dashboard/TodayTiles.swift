@@ -71,11 +71,11 @@ enum TodayTiles {
         return total > 0 ? EntityFormatting.formatAmount(total) : nil
     }
 
-    /// Which side the newest two breast feeds ended on, newest first, e.g. "Last: Right · Left".
-    /// `rows` is newest first; bottle and other feeds are skipped. `nil` with no breast feed.
-    static func lastSides(_ rows: [LocalEntity], childID: Int) -> String? {
+    /// Which side the newest breast feed ended on, e.g. "Last side: Right". `rows` is newest first;
+    /// bottle and other feeds are skipped. `nil` with no breast feed.
+    static func lastSide(_ rows: [LocalEntity], childID: Int) -> String? {
         let breast: [FeedingMethod] = [.leftBreast, .rightBreast, .bothBreasts]
-        let sides = rows.lazy
+        let side = rows.lazy
             .filter { $0.kind == .feeding && $0.childID == childID && $0.syncState != .pendingDelete }
             .compactMap { e -> String? in
                 let p = e.payloadObject
@@ -84,7 +84,7 @@ enum TodayTiles {
                 return FeedingSides.lastSide(method: method, note: p["notes"] as? String)?.label
                     ?? String(localized: "Both")
             }
-            .prefix(2)
-        return sides.isEmpty ? nil : String(localized: "Last: \(sides.joined(separator: " · "))")
+            .first
+        return side.map { String(localized: "Last side: \($0)") }
     }
 }
