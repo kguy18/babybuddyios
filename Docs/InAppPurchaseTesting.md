@@ -4,12 +4,8 @@ This document covers **manual** verification of the RevenueCat / StoreKit tip fl
 app is free; purchases only mark the customer a **supporter** (see
 `Docs/InAppPurchaseArchitecture.md`). The deterministic parts are covered by automated unit tests:
 
-- `Tests/PurchaseManagerTests.swift` — unconfigured/offline calls are safe no-ops that never touch
-  `Purchases.shared`, the store identifiers, the supporter rule (`isSupporter` defaults to false,
-  flips on an active `supporter` entitlement, and flips on a non-subscription purchase even with no
-  entitlement), and the error copy (`userMessage(for:)` maps every `ErrorCode` to a customer-readable
-  sentence — never Foundation's "(RevenueCat.ErrorCode error 23.)" placeholder, and never the SDK's
-  own developer-facing text with its `rev.cat` links).
+- `Tests/PurchaseManagerTests.swift` covers unconfigured builds, RevenueCat supporter status,
+  StoreKit tip history, and customer-facing error messages.
 
 The scenarios below require live StoreKit and cannot be unit-tested, because RevenueCat's
 `Purchases.shared` singleton is not mockable. Work top to bottom: **StoreKit Configuration** (fastest,
@@ -46,9 +42,8 @@ no accounts) → **RevenueCat Test Store** → **Sandbox** → **TestFlight** �
 > exercises the real StoreKit path — use the scenarios below for that.
 >
 > Going the other way — **Supporter mode → _Forced off_** — is how you get back to the ask (and to the
-> support nudges) on a device or account that has genuinely tipped. A real purchase otherwise pins
-> `isSupporter` on forever, because `CustomerInfo` is the source of truth; the override is the only
-> thing that outranks it, and only in DEBUG.
+> support nudges) on a device or account that has genuinely tipped. Set it back to **Store** and
+> remove `BB_SUPPORTER` before checking restoration.
 
 ### Testing the support nudges
 
@@ -98,26 +93,26 @@ Fastest loop; runs entirely on-device/simulator with a synthetic store. The repo
 **Setup**
 1. Confirm the file is active: *Product ▸ Scheme ▸ Edit Scheme… ▸ Run ▸ Options ▸ StoreKit
    Configuration* reads `BabyBuddy.storekit`.
-2. Run the app (not `BB_DEMO` — demo never configures the SDK). Note that RevenueCat still needs an
-   API key to produce an *offering*; without one, use this file to exercise raw StoreKit only.
+2. Run a build with a RevenueCat key and demo mode off. Without a key the app skips purchases
+   and the StoreKit history check.
 
 **Steps**
-1. As a non-supporter, open **Settings ▸ Support** — status reads **Free**.
+1. As a non-supporter, open **Settings** and look for **Support the app**.
 2. Open the supporter screen → `Supporter.sheetViewed` fires and the tiers show **store-localized
    prices** ($4.99 / $9.99 / $19.99), proving the offering resolved by package identifier.
 3. Tip a tier → StoreKit test sheet → **confirm**. Expect `Tip.purchaseStarted` then `Tip.purchased`
    (both carrying the right `tier`) + `Supporter.activated`; the status flips to supporter.
 4. **Repeat the tip** — consumables are repeatable, so a second purchase of the *same* tier must
    succeed rather than being rejected as "already purchased".
-5. **Relaunch** — supporter status persists (RevenueCat's cached `CustomerInfo`).
+5. **Relaunch** and check that Settings still shows **You're a Supporter**.
 6. **Cancel** flow: start a tip and cancel the sheet → `Purchase.cancelled`, no error banner, status
    unchanged.
 7. **Force a failure**: in the StoreKit config editor, enable a *Purchase* error under **Settings ▸
    Enable Errors**, retry → expect `Purchase.failed` with a coarse `reason` code and a non-crashing
    error message.
-8. **Restore**: **Restore Purchases** → `Purchase.restored`. Note that consumables are *not* restored
-   by StoreKit; supporter status survives via the RevenueCat entitlement, so restore is meaningful
-   only once the products are attached to `supporter` in the dashboard.
+8. Tap **Restore Purchases**. Expect one `Purchase.restored` event and no new `Tip.purchased`.
+   On iOS 18 and later, a finished tip in StoreKit history can restore the thank-you even when
+   RevenueCat has no record of the tip. On iOS 17, only RevenueCat can restore it.
 
 **StoreKit transaction manager** (*Debug ▸ StoreKit ▸ Manage Transactions*) lets you delete the
 transaction to re-exercise the purchase path without reinstalling.
@@ -142,9 +137,9 @@ Connect / Sandbox accounts.
 5. **Offline launch**: enable Airplane Mode, cold-launch. Expect: app launches normally, every
    feature works, supporter status still granted from RevenueCat's cached `CustomerInfo`.
    Re-enable network → `refresh()` reconciles.
-6. **Network timeout**: use a slow/blocked network (e.g. Network Link Conditioner "100% Loss") and
-   tap tip/restore → the call fails gracefully with `Purchase.failed`, spinner clears (`isLoading`
-   returns to false), UI stays responsive.
+6. **Network timeout**. Block the network and try to restore. An existing tip in either source
+   should still count. Without a tip, expect a readable error and a failed `Purchase.restored`
+   event. The controls should become available again.
 
 ---
 
@@ -156,13 +151,17 @@ Exercises the true App Store purchase pipeline end-to-end.
 1. Create a **Sandbox Apple ID** in App Store Connect ▸ Users and Access ▸ Sandbox.
 2. On a real device: **Settings ▸ App Store ▸ Sandbox Account** → sign in with the sandbox tester.
 3. Install a **signed** build (device) using the production RevenueCat key + real product IDs.
+   If launching from Xcode, set the Run action's StoreKit Configuration to **None** for this test.
 
 **Steps**
 1. Tip each tier → sandbox payment sheet → confirm. Each is a consumable, so the same tier can be
    bought again immediately.
 2. Verify `supporter` activates in-app and in the RevenueCat dashboard (Sandbox customer).
-3. **Reinstall**: delete/reinstall, then **Restore Purchases** → supporter status returns from the
-   entitlement.
+3. **Reinstall or switch devices**. Use the same sandbox App Store account on iOS 18 or later.
+   Check Settings after launch, before tapping **Restore Purchases**. Expect the thank-you without
+   another payment. Tap **Restore Purchases** twice and check that the thank-you stays visible.
+   No new tip should appear in the purchase funnel. Repeat on a clean install with a fresh account
+   that has never tipped and check that **Support the app** stays visible.
 4. **Interrupted purchase**: trigger *Ask to Buy* (sandbox) and approve/deny → confirm pending and
    failure paths don't crash.
 5. **Slow hand-off** (seen repeatedly in sandbox, and the reason `purchase(package:)` re-checks
@@ -172,8 +171,11 @@ Exercises the true App Store purchase pipeline end-to-end.
    thank-you state and **no error message**: the customer must never be told to try again, and so
    risk paying twice, for a tip that went through. Watch that `Tip.purchased` fires rather than
    `Purchase.failed`.
-6. **Refund**: refund/delete the transaction via the StoreKit transaction manager (simulator build) →
-   confirm the app doesn't crash and **no feature stops working** (nothing is gated).
+6. **Refund**. Start with a sandbox account that has only two tips at the same tier. Refund the
+   newest tip. On iOS 18 or later, restore on a device
+   where RevenueCat has no supporter record. The older tip should still count. Refund the other
+   tip and restore again. With no qualifying tip in either source, Settings should show
+   **Support the app**. All app features should still work.
 
 ---
 

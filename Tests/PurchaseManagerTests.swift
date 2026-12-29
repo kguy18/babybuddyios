@@ -1,20 +1,10 @@
 import XCTest
 import RevenueCat
+import enum StoreKit.StoreKitError
 @testable import BabyBuddy
 
-/// Covers the two halves of ``PurchaseManager`` that *can* be tested without live StoreKit:
-///
-/// 1. **Resilience when purchases are not configured** — the state a build is in before `start()`
-///    runs, when no API key is present (open-source/clone builds), in demo mode, and effectively
-///    when launched offline before the SDK has any cached customer info. Every entry point must be
-///    a safe, non-crashing no-op that never touches `Purchases.shared`.
-/// 2. **The supporter rule** — ``PurchaseManager/isSupporter(from:)``, the pure derivation of
-///    supporter status from a `CustomerInfo` snapshot.
-///
-/// The purchase/restore/refresh flows themselves run against RevenueCat's `Purchases.shared`
-/// singleton, which cannot be mocked in a unit test (it would require live StoreKit + network).
-/// Those paths — a successful tip, a restore, RevenueCat errors, and network timeouts — are covered
-/// by the manual procedures in `Docs/InAppPurchaseTesting.md`.
+/// Exercises supporter status and restoration without contacting either store.
+/// See `Docs/InAppPurchaseTesting.md` for the live StoreKit and RevenueCat checks.
 @MainActor
 final class PurchaseManagerTests: XCTestCase {
 
@@ -49,6 +39,18 @@ final class PurchaseManagerTests: XCTestCase {
         }
     }
 
+    /// Without a key, a restore must not read the App Store account either.
+    func testRestoreWhenUnconfiguredReadsNothing() async {
+        var reads = 0
+        let manager = PurchaseManager { reads += 1; return true }
+        let restored = await manager.restore()
+        XCTAssertFalse(restored)
+        XCTAssertFalse(manager.isSupporter)
+        XCTAssertFalse(manager.isLoading)
+        XCTAssertNil(manager.errorMessage)
+        XCTAssertEqual(reads, 0)
+    }
+
     // MARK: - The supporter rule
 
     /// An active `supporter` entitlement is the intended signal.
@@ -81,6 +83,260 @@ final class PurchaseManagerTests: XCTestCase {
         XCTAssertTrue(PurchaseManager.isSupporter(from: info))
     }
 
+    /// A purchase call that throws is still a success if RevenueCat learned of a first tip during it.
+    /// A repeat tip proves nothing, so its failure must be reported.
+    func testOnlyAFirstTipProvesAFailedPurchaseWentThrough() throws {
+        let none = Self.noTips()
+        let tip = try Self.customerInfoWithTip(productID: "com.kurtisguy.BabyBuddy.tip.small")
+        XCTAssertTrue(PurchaseManager.becameSupporter(from: nil, to: tip))
+        XCTAssertTrue(PurchaseManager.becameSupporter(from: none, to: tip))
+        XCTAssertFalse(PurchaseManager.becameSupporter(from: tip, to: tip))
+        XCTAssertFalse(PurchaseManager.becameSupporter(from: none, to: none))
+        XCTAssertFalse(PurchaseManager.becameSupporter(from: none, to: nil))
+    }
+
+    // MARK: - Tip history
+
+    private static let tipIDs = [
+        "com.kurtisguy.BabyBuddy.tip.small",
+        "com.kurtisguy.BabyBuddy.tip.medium",
+        "com.kurtisguy.BabyBuddy.tip.large"
+    ]
+
+    /// The IDs are spelled out because they must match App Store Connect.
+    func testExactlyTheThreeTipProductsCount() {
+        XCTAssertEqual(TipTier.allCases.map(\.productIdentifier), Self.tipIDs)
+        for id in Self.tipIDs {
+            XCTAssertTrue(TipHistory.isTip(productID: id, productType: .consumable, revocationDate: nil), id)
+        }
+        for id in ["com.kurtisguy.BabyBuddy.tip.huge", "com.kurtisguy.BabyBuddy.tip.small.old",
+                   "com.example.tip.small", "tip.small", ""] {
+            XCTAssertFalse(TipHistory.isTip(productID: id, productType: .consumable, revocationDate: nil), id)
+        }
+    }
+
+    func testOtherProductTypesDoNotCount() {
+        XCTAssertFalse(TipHistory.isTip(productID: Self.tipIDs[0], productType: .nonConsumable, revocationDate: nil))
+        XCTAssertFalse(TipHistory.isTip(productID: Self.tipIDs[0], productType: .nonRenewable, revocationDate: nil))
+        XCTAssertFalse(TipHistory.isTip(productID: Self.tipIDs[0], productType: .autoRenewable, revocationDate: nil))
+    }
+
+    /// Tips repeat, so a refund disqualifies its own transaction and not another at the same tier.
+    func testRefundOnlyDisqualifiesTheTipItRefunded() {
+        func counts(_ revocationDates: [Date?]) -> Bool {
+            revocationDates.contains {
+                TipHistory.isTip(productID: Self.tipIDs[0], productType: .consumable, revocationDate: $0)
+            }
+        }
+        XCTAssertFalse(counts([Self.referenceDate]))
+        XCTAssertFalse(counts([Self.referenceDate, Self.referenceDate]))
+        XCTAssertTrue(counts([Self.referenceDate, nil]))
+        XCTAssertTrue(counts([nil, nil]))
+    }
+
+    /// StoreKit leaves finished tips out of the history without this key, and says nothing about it.
+    func testAppAsksStoreKitToKeepFinishedTips() {
+        XCTAssertEqual(
+            Bundle.main.object(forInfoDictionaryKey: "SKIncludeConsumableInAppPurchaseHistory") as? Bool, true)
+    }
+
+    // MARK: - Combining the two sources
+
+    /// Neither source's "no" may erase the other's "yes", whichever answers first.
+    func testEitherSourceIsEnoughInEitherOrder() async throws {
+        let tip = try Self.customerInfoWithTip(productID: Self.tipIDs[0])
+        for (inHistory, info) in [(true, Self.noTips()), (false, tip)] {
+            let historyFirst = PurchaseManager { inHistory }
+            await historyFirst.refreshTipHistory()
+            historyFirst.apply(info)
+            XCTAssertTrue(historyFirst.isSupporter, "history first, tip in history: \(inHistory)")
+
+            let revenueCatFirst = PurchaseManager { inHistory }
+            revenueCatFirst.apply(info)
+            await revenueCatFirst.refreshTipHistory()
+            XCTAssertTrue(revenueCatFirst.isSupporter, "RevenueCat first, tip in history: \(inHistory)")
+        }
+    }
+
+    /// A refund or account change clears an earlier answer. An inconclusive read keeps it.
+    func testLaterHistoryReadReplacesTheAnswerUnlessInconclusive() async {
+        var answers: [Bool?] = [true, nil, false]
+        let manager = PurchaseManager { answers.removeFirst() }
+        await manager.refreshTipHistory()
+        XCTAssertTrue(manager.isSupporter)
+        await manager.refreshTipHistory()
+        XCTAssertTrue(manager.isSupporter, "an inconclusive read says nothing")
+        await manager.refreshTipHistory()
+        XCTAssertFalse(manager.isSupporter)
+    }
+
+    func testSlowOlderHistoryReadCannotOverwriteANewerAnswer() async {
+        /// Supporter status after a second read starts and finishes while the first is still out.
+        func status(older: Bool?, newer: Bool?) async -> Bool {
+            var reads = 0
+            var manager: PurchaseManager!
+            defer { manager = nil }
+            manager = PurchaseManager {
+                reads += 1
+                guard reads == 1 else { return newer }
+                await manager.refreshTipHistory()
+                return older
+            }
+            await manager.refreshTipHistory()
+            return manager.isSupporter
+        }
+        let staleTip = await status(older: true, newer: false)
+        XCTAssertFalse(staleTip)
+        let staleNothing = await status(older: false, newer: true)
+        XCTAssertTrue(staleNothing)
+        let newerInconclusive = await status(older: true, newer: nil)
+        XCTAssertTrue(newerInconclusive, "a read that couldn't answer must not discard one that did")
+    }
+
+    /// The widgets read the status through the App Group, so it has to follow history both ways.
+    func testHistoryStatusReachesTheAppGroup() async {
+        var answers: [Bool?] = [true, false]
+        let manager = PurchaseManager { answers.removeFirst() }
+        XCTAssertFalse(SharedDefaults.isSupporter)
+        await manager.refreshTipHistory()
+        XCTAssertTrue(SharedDefaults.isSupporter)
+        await manager.refreshTipHistory()
+        XCTAssertFalse(SharedDefaults.isSupporter)
+    }
+
+    #if DEBUG
+    func testForcedOffOutranksATipInHistory() async {
+        let manager = PurchaseManager { true }
+        manager.setDebugSupporter(.off)
+        await manager.refreshTipHistory()
+        XCTAssertFalse(manager.isSupporter)
+        XCTAssertFalse(SharedDefaults.isSupporter)
+        manager.setDebugSupporter(.store)
+        XCTAssertTrue(manager.isSupporter)
+    }
+
+    /// Recognizing an old tip is neither a sale nor a new supporter.
+    func testTipInHistoryReportsNoNewTip() async throws {
+        let recorder = SignalRecorder()
+        defer { recorder.stop() }
+        let manager = PurchaseManager { true }
+        manager.apply(Self.noTips())
+        await manager.refreshTipHistory()
+        manager.apply(try Self.customerInfoWithTip(productID: Self.tipIDs[0]))
+        XCTAssertTrue(manager.isSupporter)
+        XCTAssertFalse(recorder.names.contains("Supporter.activated"))
+        XCTAssertFalse(recorder.names.contains("Tip.purchased"))
+    }
+
+    // MARK: - Restore
+
+    /// What one restore left behind. `signIns` counts App Store syncs, each of which can prompt.
+    private struct RestoreOutcome: Equatable {
+        var isSupporter: Bool
+        var message: String?
+        var reported: String?
+        var signIns: Int
+    }
+
+    private func restore(
+        history: Bool?, revenueCat: Result<CustomerInfo, Error>,
+        sync: Result<Void, Error> = .success(()), historyAfterSync: Bool? = false
+    ) async -> RestoreOutcome {
+        let recorder = SignalRecorder()
+        defer { recorder.stop() }
+        var signIns = 0
+        let manager = PurchaseManager { signIns == 0 ? history : historyAfterSync }
+        let restored = await manager.restore(
+            customerInfo: { try revenueCat.get() },
+            syncHistory: {
+                signIns += 1
+                try sync.get()
+            }
+        )
+        XCTAssertEqual(restored, manager.isSupporter)
+        XCTAssertFalse(manager.isLoading)
+        return RestoreOutcome(isSupporter: restored, message: manager.errorMessage,
+                              reported: recorder.parameters("Purchase.restored")?["result"], signIns: signIns)
+    }
+
+    /// One source finding a tip is a success without a sign-in, even when the other failed.
+    func testRestoreFromOneSourceNeedsNoSignIn() async throws {
+        let success = RestoreOutcome(isSupporter: true, reported: "activated", signIns: 0)
+        let fromHistory = await restore(history: true, revenueCat: .failure(Self.publicError(.networkError)))
+        XCTAssertEqual(fromHistory, success)
+
+        let tip = try Self.customerInfoWithTip(productID: Self.tipIDs[0])
+        for history in [false, nil] as [Bool?] {
+            let fromRevenueCat = await restore(history: history, revenueCat: .success(tip))
+            XCTAssertEqual(fromRevenueCat, success)
+        }
+    }
+
+    /// When neither knows of a tip, the App Store sync can still turn one up.
+    func testRestoreSyncsWhenNeitherSourceKnowsOfATip() async {
+        let success = RestoreOutcome(isSupporter: true, reported: "activated", signIns: 1)
+        let found = await restore(history: false, revenueCat: .success(Self.noTips()), historyAfterSync: true)
+        XCTAssertEqual(found, success)
+        let foundDespiteFailure = await restore(
+            history: false, revenueCat: .failure(Self.publicError(.networkError)), historyAfterSync: true)
+        XCTAssertEqual(foundDespiteFailure, success)
+
+        let nothing = await restore(history: false, revenueCat: .success(Self.noTips()))
+        XCTAssertEqual(nothing, RestoreOutcome(isSupporter: false, reported: "nothing", signIns: 1))
+    }
+
+    /// "Nothing found" would be wrong when a source never answered, so its error is shown.
+    func testRestoreReportsAFailureWhenNoTipIsFound() async {
+        let refused = Self.publicError(.purchaseNotAllowedError)
+        let offline = StoreKitError.networkError(URLError(.notConnectedToInternet))
+        let refusedOutcome = RestoreOutcome(
+            isSupporter: false, message: PurchaseManager.userMessage(for: refused), reported: "failed", signIns: 1)
+
+        let revenueCatFailed = await restore(history: false, revenueCat: .failure(refused))
+        XCTAssertEqual(revenueCatFailed, refusedOutcome)
+        let bothFailed = await restore(history: false, revenueCat: .failure(refused), sync: .failure(offline))
+        XCTAssertEqual(bothFailed, refusedOutcome)
+
+        let syncFailed = await restore(history: false, revenueCat: .success(Self.noTips()), sync: .failure(offline))
+        XCTAssertEqual(syncFailed, RestoreOutcome(
+            isSupporter: false, message: PurchaseManager.userMessage(for: Self.publicError(.networkError)),
+            reported: "failed", signIns: 1))
+    }
+
+    /// Backing out of a store prompt shows no error, reports nothing, and isn't followed by another.
+    func testCancelledRestoreIsSilent() async {
+        for cancellation in [Self.publicError(.purchaseCancelledError), StoreKitError.userCancelled,
+                             CancellationError()] as [Error] {
+            let atRevenueCat = await restore(history: false, revenueCat: .failure(cancellation))
+            XCTAssertEqual(atRevenueCat, RestoreOutcome(isSupporter: false, signIns: 0), "\(cancellation)")
+            let atSync = await restore(history: false, revenueCat: .failure(Self.publicError(.networkError)),
+                                       sync: .failure(cancellation))
+            XCTAssertEqual(atSync, RestoreOutcome(isSupporter: false, signIns: 1), "\(cancellation)")
+        }
+    }
+
+    func testSuccessfulRetryClearsTheRestoreError() async throws {
+        let manager = PurchaseManager { false }
+        _ = await manager.restore(customerInfo: { throw Self.publicError(.networkError) }, syncHistory: {})
+        XCTAssertNotNil(manager.errorMessage)
+        let tip = try Self.customerInfoWithTip(productID: Self.tipIDs[0])
+        let restored = await manager.restore(customerInfo: { tip }, syncHistory: {})
+        XCTAssertTrue(restored)
+        XCTAssertNil(manager.errorMessage)
+    }
+    #endif
+
+    /// The buttons stay disabled until the last of two overlapping requests ends.
+    func testLoadingOutlastsAnOverlappingRequest() async {
+        let manager = PurchaseManager { true }
+        _ = await manager.restore(customerInfo: {
+            _ = await manager.restore(customerInfo: { Self.noTips() }, syncHistory: {})
+            XCTAssertTrue(manager.isLoading)
+            return Self.noTips()
+        }, syncHistory: {})
+        XCTAssertFalse(manager.isLoading)
+    }
+
     // MARK: - Error messages
 
     /// Every code the SDK can throw must map to customer-readable copy: no Foundation placeholder, no
@@ -104,12 +360,6 @@ final class PurchaseManagerTests: XCTestCase {
             XCTAssertTrue(message.hasSuffix("."), "\(code) should read as a sentence: \(message)")
         }
     }
-
-    // MARK: - Tip-funnel attribution
-
-    #if DEBUG
-
-    #endif
 
     // MARK: - Fixtures
 
@@ -146,6 +396,8 @@ final class PurchaseManagerTests: XCTestCase {
             originalAppUserId: "test-user"
         )
     }
+
+    private static func noTips() -> CustomerInfo { customerInfo(entitlements: [:]) }
 
     private static func entitlement(isActive: Bool) -> EntitlementInfo {
         EntitlementInfo(

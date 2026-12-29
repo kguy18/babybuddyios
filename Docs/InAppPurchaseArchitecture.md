@@ -13,17 +13,17 @@ Three layers, each with one job. Dependencies point downward only; nothing lower
                         │ reads / actions         │ fire events
                         ▼                         ▼
                  PurchaseManager  ──────────►  Analytics
-                   (RevenueCat)   funnel        (TelemetryDeck)
+             (RevenueCat + StoreKit) funnel     (TelemetryDeck)
 ```
 
 ## Layer contracts
 
 - **Purchase logic — `PurchaseManager`** (`Sources/Purchases/PurchaseManager.swift`)
-  `@MainActor @Observable`. The *only* type that imports RevenueCat. `CustomerInfo` is the single
-  source of truth for `isSupporter`. Exposes `start()`, `refresh()`, `tips`,
+  `@MainActor @Observable`. Combines RevenueCat's `CustomerInfo` and verified StoreKit tip history
+  into `isSupporter`. Exposes `start()`, `refresh()`, `tips`,
   `purchase(tier:source:)` / `purchase(package:source:)`, `restore()`, plus `offeringIdentifier` and
-  `supporterConfig`. Fires the tip funnel to Analytics. RevenueCat types never leave this file — the
-  UI picks a `TipTier` and renders `TipProduct` values (tier + localized price).
+  `supporterConfig`. Reports tip events to Analytics. The UI picks a `TipTier` and renders
+  `TipProduct` values (tier + localized price).
 
 - **Remote config — `SupporterRemoteConfig`** (`Sources/Features/Supporter/`)
   Parses the serving offering's `metadata` under a single `supporterConfig` key into the supporter
@@ -57,14 +57,36 @@ Three layers, each with one job. Dependencies point downward only; nothing lower
   | `medium` | `com.kurtisguy.BabyBuddy.tip.medium`  | $9.99  | `tip.medium`       |
   | `large`  | `com.kurtisguy.BabyBuddy.tip.large`   | $19.99 | `tip.large`        |
 
-- **Supporter status is forever after the first tip.** All three products attach to the single
-  RevenueCat entitlement **`supporter`**: RevenueCat unlocks an entitlement permanently once an
-  attached consumable is purchased (consumables have no expiration), so no server-side logic is
-  needed.
+- All three tips attach to RevenueCat's **`supporter`** entitlement. Tips have no expiration.
 - Tiers are resolved from the offering **by package identifier** (falling back to the product id's
   suffix) — never by position in `availablePackages`, whose order is dashboard-configurable.
-- `SharedDefaults.isSupporter` bridges the status to the widget / App-Intents process across the App
-  Group. Nothing reads it to gate anything; it is there for supporter-only cosmetics later.
+
+## Recognizing earlier tips
+
+RevenueCat handles purchases and restores on every supported iOS version. An active `supporter`
+entitlement or a recorded non-subscription purchase counts. On iOS 17, this is the only check.
+
+On iOS 18 and later, the app also checks StoreKit history at launch and when someone taps
+**Restore Purchases**. A supporter who reinstalls or switches devices can use the same App Store
+account to recover their status even if RevenueCat sees a new customer.
+
+The app target in `project.yml` sets
+[`SKIncludeConsumableInAppPurchaseHistory`](https://developer.apple.com/documentation/bundleresources/information-property-list/skincludeconsumableinapppurchasehistory)
+so [`Transaction.all`](https://developer.apple.com/documentation/storekit/transaction/all) includes
+finished tips. A single verified consumable with an exact product ID from the table and no
+revocation date qualifies. A refund or revocation of one tip leaves other tips valid, even at the
+same tier. Each completed check replaces the previous StoreKit result. A tip from either source
+is enough, so an empty history cannot remove a supporter status that RevenueCat still confirms.
+
+At launch the two checks run independently. **Restore Purchases** checks history, then asks
+RevenueCat to restore. If neither finds a tip and the customer hasn't cancelled, the app requests
+an [App Store sync](https://developer.apple.com/documentation/storekit/appstore/sync()) and checks
+history again. Only this last step can request a StoreKit sign-in through `AppStore.sync()`.
+
+The history check only answers whether the customer has tipped. It never delivers anything,
+finishes a transaction, reports a new purchase, or sends transaction details to analytics.
+RevenueCat still handles the purchase lifecycle. The app shares the resulting status with the
+widget and App Intents through `SharedDefaults.isSupporter` in the App Group.
 
 ## Invariants (enforced by review / tests)
 
@@ -74,7 +96,7 @@ Three layers, each with one job. Dependencies point downward only; nothing lower
    `.environment(...)`; everything else reads them from the environment.
 3. **Nothing is gated.** `isSupporter` is display-only (a thank-you state, later cosmetics); it must
    never decide whether a feature works.
-4. Configuration is key-driven: no key → SDK never configures, `isSupporter` stays false, and the app
-   is **fully functional**. `BB_DEMO` never configures.
+4. Builds without a RevenueCat key, demo mode (`BB_DEMO`), and UI tests (`BB_UITEST`) skip both
+   purchase services. `BB_SUPPORTER` and the debug override can still simulate supporter status.
 
 See `Docs/InAppPurchaseTesting.md` for the test matrix.

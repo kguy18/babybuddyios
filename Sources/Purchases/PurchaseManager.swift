@@ -4,6 +4,7 @@ import WidgetKit
 #if canImport(RevenueCat)
 import RevenueCat
 #endif
+import enum StoreKit.StoreKitError
 
 /// One of the three optional supporter tips, smallest to largest. Every feature in the app is free;
 /// tipping only marks the customer as a supporter (a thank-you state, plus cosmetic perks later).
@@ -18,6 +19,9 @@ enum TipTier: String, CaseIterable, Identifiable, Sendable {
 
     /// The package identifier configured on the offering (products are `…BabyBuddy.tip.<tier>`).
     var packageIdentifier: String { "tip.\(rawValue)" }
+
+    /// The App Store product identifier, used only to recognize past tips in ``TipHistory``.
+    var productIdentifier: String { "com.kurtisguy.BabyBuddy.\(packageIdentifier)" }
 }
 
 /// A tip the customer can buy right now: the tier plus its store-localized price string.
@@ -32,17 +36,15 @@ struct TipProduct: Identifiable, Equatable, Sendable {
     var id: TipTier { tier }
 }
 
-/// App-wide in-app-purchase state, backed by RevenueCat and isolated from the UI.
+/// App-wide in-app-purchase state, backed by RevenueCat and StoreKit history and isolated from the UI.
 ///
 /// The app is entirely free. Purchases exist only so customers can leave an optional tip; buying one
 /// marks them a supporter (``isSupporter``) — a thank-you state and, later, cosmetic perks. Nothing
 /// is ever gated on it.
 ///
-/// `CustomerInfo` from RevenueCat is the single source of truth: ``isSupporter`` is derived from it
-/// and never set by hand. Views observe this object (it is `@Observable`, so any `private(set)`
-/// property drives SwiftUI updates — the codebase's equivalent of an `ObservableObject` with
-/// `@Published` properties) and call the async ``refresh()`` / ``purchase(tier:)`` / ``restore()``
-/// methods; all errors are funneled into ``errorMessage`` rather than thrown to the UI.
+/// Either RevenueCat's `CustomerInfo` or the App Store account's ``TipHistory`` can establish
+/// ``isSupporter``. The latter can recover a tip after a reinstall or a switch to a new device.
+/// Views observe this object for status, available tips and ``errorMessage``.
 ///
 /// RevenueCat only initializes when a public SDK key is configured. The key is injected at build
 /// time from `Config/Secrets.xcconfig` (gitignored) into the `RevenueCatAPIKey` Info.plist key.
@@ -50,9 +52,8 @@ struct TipProduct: Identifiable, Equatable, Sendable {
 /// disabled (``isSupporter`` stays `false`) and the app stays fully functional; the App Store build
 /// supplies the key locally / via CI. Demo mode (`BB_DEMO`) never configures the SDK.
 ///
-/// Product identifiers live only in the RevenueCat dashboard: callers pick a ``TipTier`` (or hand
-/// back a ``Package`` from ``currentOffering``) and never reference a raw product id, keeping store
-/// configuration entirely inside this type.
+/// Callers pick a ``TipTier`` (or hand back a ``Package`` from ``currentOffering``) and never
+/// reference a raw product id. What's on sale comes from the RevenueCat dashboard.
 @MainActor
 @Observable
 final class PurchaseManager {
@@ -121,19 +122,33 @@ final class PurchaseManager {
 
     // MARK: - Observable state
 
-    /// Whether the customer has tipped at least once. Recomputed from the RevenueCat entitlement
-    /// (the source of truth) plus the ``forcedSupporter`` / debug overrides. Never gates a feature.
+    /// Whether the customer has tipped at least once. Recomputed from RevenueCat and ``TipHistory``
+    /// plus the ``forcedSupporter`` / debug overrides. Never gates a feature.
     private(set) var isSupporter = false
 
-    init() {
+    /// `readTipHistory` is ``TipHistory/containsTip()`` everywhere but in tests.
+    init(readTipHistory: @escaping () async -> Bool? = { await TipHistory.containsTip() }) {
+        self.readTipHistory = readTipHistory
         recompute()
     }
+
+    private let readTipHistory: () async -> Bool?
+
+    /// What the latest completed history read found. Kept apart from `customerInfo` so neither source
+    /// can overwrite the other, whichever answers first.
+    private var hasTipInHistory = false
+
+    /// Numbers the history reads, so a slow older one can't overwrite a newer answer.
+    private var lastStartedRead = 0
+    private var lastAppliedRead = 0
 
     /// A `true` once the SDK has been configured with an API key (purchases are available).
     private(set) var isConfigured = false
 
-    /// A network request (refresh / purchase / restore) is in flight.
-    private(set) var isLoading = false
+    /// A network request (refresh / purchase / restore) is in flight. Counted, so one finishing
+    /// doesn't re-enable the buttons while another is still running.
+    var isLoading: Bool { requestsInFlight > 0 }
+    private var requestsInFlight = 0
 
     /// User-presentable message for the most recent failure of something the customer *asked* for — a
     /// tip or a restore — or `nil` if the last operation succeeded (or was cancelled by the user, which
@@ -141,7 +156,7 @@ final class PurchaseManager {
     private(set) var errorMessage: String?
 
     #if canImport(RevenueCat)
-    /// The latest `CustomerInfo` snapshot — the single source of truth for supporter status.
+    /// The latest `CustomerInfo` snapshot.
     private(set) var customerInfo: CustomerInfo?
 
     /// The offering holding the tip packages, if any. Populated by ``refresh()``. Callers read
@@ -218,6 +233,8 @@ final class PurchaseManager {
         linkTelemetryDeck()
         observe()
         Task { await refresh() }
+        // On its own, so it doesn't wait for RevenueCat or fail with it.
+        Task { await refreshTipHistory() }
         #endif
     }
 
@@ -249,8 +266,8 @@ final class PurchaseManager {
     func refresh() async {
         #if canImport(RevenueCat)
         guard isConfigured else { return }
-        isLoading = true
-        defer { isLoading = false }
+        requestsInFlight += 1
+        defer { requestsInFlight -= 1 }
         do {
             async let info = Purchases.shared.customerInfo()
             async let offerings = Purchases.shared.offerings()
@@ -287,13 +304,13 @@ final class PurchaseManager {
     @discardableResult
     func purchase(package: Package, source: Analytics.SupporterSource) async -> Bool {
         guard isConfigured else { return isSupporter }
-        isLoading = true
-        defer { isLoading = false }
+        requestsInFlight += 1
+        defer { requestsInFlight -= 1 }
         // Tips are consumable and repeatable, so the tier — not "did they buy" — is the funnel's
         // dimension. An unrecognized package reports "unknown" rather than dropping the event.
         let tier = Self.tier(for: package)?.rawValue ?? "unknown"
         let offering = offeringIdentifier
-        let wasSupporter = isSupporter
+        let previousInfo = customerInfo
         Analytics.tipPurchaseStarted(tier: tier, source: source)
         do {
             let result = try await Purchases.shared.purchase(package: package)
@@ -312,12 +329,10 @@ final class PurchaseManager {
             // This call can throw over a tip that actually went through — sandbox especially, where a
             // slow hand-off to RevenueCat's backend outlives the request while the transaction itself
             // completes. The entitlement then lands on `customerInfoStream`, sometimes before this
-            // `catch` even runs. Supporter status comes from `CustomerInfo` alone, so if it flipped on
-            // during the call the purchase demonstrably succeeded: thank the customer instead of
-            // apologising, and never invite them to pay a second time for something they already
-            // bought. (A repeat tip can't be told apart this way — its entitlement is already
-            // active — so that keeps reporting the failure.)
-            if isSupporter, !wasSupporter {
+            // `catch` even runs. Check for a new RevenueCat activation to avoid asking for payment
+            // twice. A history read can turn on `isSupporter` mid-purchase over an old tip.
+            // An already active entitlement can't confirm a repeat tip.
+            if Self.becameSupporter(from: previousInfo, to: customerInfo) {
                 errorMessage = nil
                 Analytics.tipPurchased(tier: tier, source: source, offering: offering)
             } else {
@@ -329,40 +344,93 @@ final class PurchaseManager {
     }
     #endif
 
-    /// Restores previously-purchased entitlements (e.g. a Settings "Restore Purchases" action).
-    /// Returns whether the customer is a supporter afterward; a no-op returning `false` when
-    /// purchases are off.
+    /// Restores past tips (the "Restore Purchases" button) from RevenueCat and the App Store account's
+    /// history. Returns whether the customer is a supporter afterward.
     @discardableResult
     func restore() async -> Bool {
         #if canImport(RevenueCat)
         guard isConfigured else { return false }
-        isLoading = true
-        defer { isLoading = false }
-        do {
-            apply(try await Purchases.shared.restorePurchases())
-            errorMessage = nil
-            // `apply` already emits `Supporter.activated` on a genuine flip; this reports the
-            // restore's own outcome so "restored but nothing found" is distinguishable from a real
-            // activation.
-            Analytics.restorePurchases(result: isSupporter ? .activated : .nothing)
-        } catch {
-            handle(error)
-            Analytics.restorePurchases(result: .failed)
-        }
-        #endif
+        return await restore(customerInfo: { try await Purchases.shared.restorePurchases() },
+                             syncHistory: { try await TipHistory.sync() })
+        #else
         return isSupporter
+        #endif
+    }
+
+    #if canImport(RevenueCat)
+    /// ``restore()`` over the two store calls it makes, so its ordering and outcomes are unit-testable.
+    ///
+    /// One source finding a tip is a success even if the other failed. The App Store sync comes last
+    /// and only when neither found one, because it asks the customer to sign in.
+    func restore(customerInfo restoreCustomerInfo: () async throws -> CustomerInfo,
+                 syncHistory: () async throws -> Void) async -> Bool {
+        requestsInFlight += 1
+        defer { requestsInFlight -= 1 }
+        await refreshTipHistory()
+        var failure: Error?
+        do {
+            apply(try await restoreCustomerInfo())
+        } catch {
+            failure = error
+        }
+        if !hasTipped, !Self.isCancellation(failure) {
+            do {
+                try await syncHistory()
+                await refreshTipHistory()
+            } catch {
+                // Keep RevenueCat's error if there is one, unless the customer backed out here.
+                if failure == nil || Self.isCancellation(error) { failure = error }
+            }
+        }
+
+        if hasTipped || failure == nil {
+            errorMessage = nil
+            // This reports the restore's own outcome so "restored but nothing found" is
+            // distinguishable from a real activation.
+            Analytics.restorePurchases(result: hasTipped ? .activated : .nothing)
+        } else if let failure, !Self.isCancellation(failure) {
+            handle(failure)
+            Analytics.restorePurchases(result: .failed)
+        } else {
+            // Backing out is neither an error nor an answer.
+            errorMessage = nil
+        }
+        return isSupporter
+    }
+
+    /// Whether an error means the customer backed out of a store prompt.
+    static func isCancellation(_ error: Error?) -> Bool {
+        if let error, case StoreKitError.userCancelled = error { return true }
+        return error as? ErrorCode == .purchaseCancelledError || error is CancellationError
+    }
+    #endif
+
+    /// Replace the previous answer after a refund or account change. An inconclusive read leaves
+    /// the answer alone. Reading history never emits analytics.
+    func refreshTipHistory() async {
+        lastStartedRead += 1
+        let read = lastStartedRead
+        guard let found = await readTipHistory(), read > lastAppliedRead else { return }
+        lastAppliedRead = read
+        hasTipInHistory = found
+        recompute()
     }
 
     // MARK: - Private
 
-    /// Re-derive ``isSupporter`` from every source: the RevenueCat customer (the source of truth)
-    /// plus the launch (`forcedSupporter`) and debug overrides. The single place status is computed.
+    /// Whether either store source knows of a tip, before any override.
+    private var hasTipped: Bool {
+        #if canImport(RevenueCat)
+        return hasTipInHistory || Self.isSupporter(from: customerInfo)
+        #else
+        return hasTipInHistory
+        #endif
+    }
+
+    /// Apply the launch and debug overrides to the combined store status.
     private func recompute() {
         let previous = isSupporter
-        var value = Self.forcedSupporter
-        #if canImport(RevenueCat)
-        value = value || Self.isSupporter(from: customerInfo)
-        #endif
+        var value = Self.forcedSupporter || hasTipped
         #if DEBUG
         // The developer override is last, and wins in *both* directions — a plain OR could only ever
         // force supporter on, which leaves a device that has really tipped with no way back to the ask.
@@ -386,6 +454,11 @@ final class PurchaseManager {
     static func isSupporter(from info: CustomerInfo?) -> Bool {
         guard let info else { return false }
         return info.entitlements[entitlementID]?.isActive == true || !info.nonSubscriptions.isEmpty
+    }
+
+    /// Only a change in RevenueCat can help confirm a purchase after a timeout.
+    static func becameSupporter(from previous: CustomerInfo?, to current: CustomerInfo?) -> Bool {
+        !isSupporter(from: previous) && isSupporter(from: current)
     }
 
     /// The offering's package for a tier, matched by package identifier (the dashboard's
@@ -430,12 +503,15 @@ final class PurchaseManager {
 
     /// Store the latest `CustomerInfo` and re-derive ``isSupporter``. Emits `Supporter.activated`
     /// when status flips on after launch.
-    private func apply(_ info: CustomerInfo) {
+    func apply(_ info: CustomerInfo) {
         let wasSupporter = isSupporter
+        let previousInfo = customerInfo
         customerInfo = info
         recompute()
         if hasLoadedInitial, isSupporter, !wasSupporter {
             Analytics.supporterActivated()
+        }
+        if hasLoadedInitial, Self.becameSupporter(from: previousInfo, to: info) {
             // The other half of the slow-hand-off case in ``purchase(package:)``: when the entitlement
             // arrives *after* that call gave up, an apology is already on screen. Whatever failed
             // plainly didn't stop the tip, so retract it rather than leave it contradicting the
@@ -468,13 +544,16 @@ final class PurchaseManager {
     /// used to reach the screen. Neither string belongs in front of a parent, so codes are translated
     /// into our own copy here.
     static func userMessage(for error: Error) -> String {
-        // Everything the SDK hands back carries a code. Anything else would be a programming error
-        // rather than something to explain, and a foreign `NSError` with no description of its own
-        // would land us back on the same Foundation placeholder — so it takes the generic sentence.
+        let connectionMessage = String(localized: "Couldn't reach the App Store. Check your connection and try again.")
+        // The App Store sync in a restore throws StoreKit's own errors.
+        if case StoreKitError.networkError = error { return connectionMessage }
+        // Everything RevenueCat hands back carries a code. A foreign `NSError` with no description of
+        // its own would land us back on the same Foundation placeholder, so it takes the generic
+        // sentence.
         guard let code = error as? ErrorCode else { return genericFailureMessage }
         switch code {
         case .networkError, .offlineConnectionError, .productRequestTimedOut, .apiEndpointBlockedError:
-            return String(localized: "Couldn't reach the App Store. Check your connection and try again.")
+            return connectionMessage
         case .purchaseNotAllowedError, .insufficientPermissionsError:
             return String(localized: "Purchases aren't allowed on this device. Check Screen Time restrictions and try again.")
         case .paymentPendingError:

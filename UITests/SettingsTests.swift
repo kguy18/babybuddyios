@@ -53,6 +53,13 @@ final class SettingsTests: UITestCase {
         XCTAssertTrue(app.buttons["Breast"].isSelected, "Cancel must not replace remembered choices")
     }
 
+    /// UI tests and demo mode never reach the App Store, so a restore must not be offered there.
+    func testRestorePurchasesIsDisabledWithoutPurchases() {
+        launch(["BB_START_TAB": "settings", "BB_SUPPORTER": "1"])
+        tap(app.buttons.labeled("You're a Supporter"))
+        XCTAssertFalse(expect(app.buttons["Restore Purchases"]).isEnabled)
+    }
+
     // MARK: Helpers
 
     private func openFeedingPreferences(title: String = "Feeding preferences") {
