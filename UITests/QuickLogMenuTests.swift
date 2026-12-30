@@ -15,7 +15,8 @@ final class QuickLogMenuTests: UITestCase {
         toggle(app.switches["Pumping"], to: "1")
         // Pumping went on last; drag it above Feeding.
         let handle = app.buttons["Reorder Pumping"]
-        handle.press(forDuration: 0.5, thenDragTo: app.buttons["Reorder Feeding"])
+        // Slow, with a hold before release: a fast drop on the Duo let the row snap back.
+        handle.press(forDuration: 0.5, thenDragTo: app.buttons["Reorder Feeding"], withVelocity: .slow, thenHoldForDuration: 0.5)
         back(from: "Quick Log")
         expect(app.buttons.labeled("Quick log, 5 on"))
 
