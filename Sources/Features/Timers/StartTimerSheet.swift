@@ -125,43 +125,10 @@ struct StartTimerSheet: View {
     }
 
     private var startDateRow: some View {
-        let title = Text("Starts").font(.subheadline).foregroundStyle(.secondary).fixedSize()
-        let selection = Binding(
+        TimerStartRow(title: String(localized: "Starts"), wide: wide, selection: Binding(
             get: { startDate() },
             set: { customStart = min($0, .now); minutesBack = nil }
-        )
-        let picker = DatePicker(String(localized: "Starts"), selection: selection,
-                                in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
-            .labelsHidden()
-            .datePickerStyle(.compact)
-            .tint(BBColor.brandAccent)
-        let stacked = VStack(alignment: .leading, spacing: 8) {
-            title
-            picker
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-
-        return Group {
-            if typeSize.isAccessibilitySize, wide {
-                // A 290 pt column on iPhone Duo's open display: the date and time each take a line.
-                VStack(alignment: .leading, spacing: 8) {
-                    title
-                    ColumnDatePickers(selection: selection, components: [.date, .hourAndMinute], range: ...Date.now)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else if typeSize.isAccessibilitySize {
-                stacked
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack {
-                        title
-                        Spacer(minLength: 8)
-                        picker
-                    }
-                    stacked
-                }
-            }
-        }
+        ))
     }
 
     // MARK: Start actions
@@ -221,5 +188,51 @@ struct StartTimerSheet: View {
         Task { await sync.push() }
         Task { await liveActivity.reconcile() } // start the Live Activity for the new timer
         dismiss()
+    }
+}
+
+/// A timer sheet's start: a compact date and time picker that can't go past now, with its title
+/// above it where the two don't fit side by side, and the date and time on lines of their own in
+/// iPhone Duo's narrow column at the largest text sizes.
+struct TimerStartRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let title: String
+    let wide: Bool
+    @Binding var selection: Date
+
+    var body: some View {
+        let title = Text(self.title).font(.subheadline).foregroundStyle(.secondary).fixedSize()
+        let picker = DatePicker(self.title, selection: $selection,
+                                in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
+            .labelsHidden()
+            .datePickerStyle(.compact)
+            .tint(BBColor.brandAccent)
+        let stacked = VStack(alignment: .leading, spacing: 8) {
+            title
+            picker
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+        return Group {
+            if typeSize.isAccessibilitySize, wide {
+                // A 290 pt column on iPhone Duo's open display: the date and time each take a line.
+                VStack(alignment: .leading, spacing: 8) {
+                    title
+                    ColumnDatePickers(selection: $selection, components: [.date, .hourAndMinute], range: ...Date.now)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else if typeSize.isAccessibilitySize {
+                stacked
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        title
+                        Spacer(minLength: 8)
+                        picker
+                    }
+                    stacked
+                }
+            }
+        }
     }
 }

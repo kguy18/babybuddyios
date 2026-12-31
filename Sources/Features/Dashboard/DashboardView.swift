@@ -45,6 +45,8 @@ struct DashboardView: View {
     /// (so the editor doesn't try to present while another sheet is still on screen).
     @State private var pendingAddKind: EntityKind?
     @State private var stoppingTimer: LocalEntity?
+    /// The running timer whose start or type is being changed (#382).
+    @State private var editingTimer: LocalEntity?
     @State private var convertRequest: ConvertRequest?
     /// A convert deferred until the Stop sheet finishes dismissing, so the detail editor doesn't
     /// try to present while another sheet is still on screen.
@@ -189,6 +191,7 @@ struct DashboardView: View {
             .sheet(isPresented: $startingTimer) {
                 StartTimerSheet(childID: selectedChildID)
             }
+            .sheet(item: $editingTimer) { EditTimerSheet(timer: $0) }
             .sheet(item: $convertRequest) { request in
                 EntityEditorView(kind: request.kind,
                                  childID: request.timer.childID ?? selectedChildID,
@@ -397,7 +400,7 @@ struct DashboardView: View {
     /// does a sick child: nobody should be asked for a tip over a fever.
     private var isBusy: Bool {
         addKind != nil || editing != nil || startingTimer || quickAddOpen || showAllActivities
-            || pendingAddKind != nil || stoppingTimer != nil || convertRequest != nil
+            || pendingAddKind != nil || stoppingTimer != nil || editingTimer != nil || convertRequest != nil
             || pendingConvert != nil || showingSupporter || router.showSupporter
             || inlineNudge != .none || milestoneAsk != nil
             || lock.isLocked || children.isEmpty || sickModeStart != nil
@@ -605,41 +608,55 @@ struct DashboardView: View {
 
     private func timerHero(_ timer: LocalEntity) -> some View {
         let started = timer.timestamp.formatted(date: .omitted, time: .shortened)
+        // Edit sits beside the title; at the largest sizes it goes under the start time.
+        let header = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
         return BBCard {
             VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 8) {
-                        // At the largest sizes the dot took a column of its own and squeezed the
-                        // title; the title says "running" anyway.
-                        if timer.stoppedAt == nil, !typeSize.isAccessibilitySize {
-                            RunningDot().accessibilityHidden(true)
+                header {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 8) {
+                            // At the largest sizes the dot took a column of its own and squeezed the
+                            // title; the title says "running" anyway.
+                            if timer.stoppedAt == nil, !typeSize.isAccessibilitySize {
+                                RunningDot().accessibilityHidden(true)
+                            }
+                            Text(timerTitle(timer))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(timer.stoppedAt == nil ? BBColor.success : .secondary)
+                            Spacer()
                         }
-                        Text(timerTitle(timer))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(timer.stoppedAt == nil ? BBColor.success : .secondary)
-                        Spacer()
-                    }
-                    Group {
-                        if let stoppedAt = timer.stoppedAt {
-                            Text(EntityFormatting.clock(stoppedAt.timeIntervalSince(timer.timestamp)))
-                                .monospacedDigit()
-                        } else {
-                            Text(timer.timestamp, style: .timer)
+                        Group {
+                            if let stoppedAt = timer.stoppedAt {
+                                Text(EntityFormatting.clock(stoppedAt.timeIntervalSince(timer.timestamp)))
+                                    .monospacedDigit()
+                            } else {
+                                Text(timer.timestamp, style: .timer)
+                            }
                         }
+                        .font(BBFont.timer)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        Text("Started \(started)")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
-                    .font(BBFont.timer)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    Text("Started \(started)")
-                        .font(.footnote).foregroundStyle(.secondary)
+                    // Read the timer as one phrase; the live seconds aren't announced (they'd fire
+                    // VoiceOver every second), but the label and start time are, and a stopped
+                    // timer's frozen duration.
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(timer.stoppedAt.map {
+                        String(localized: "\(timerTitle(timer)) after \(EntityFormatting.spokenDuration($0.timeIntervalSince(timer.timestamp))), started \(started)")
+                    } ?? String(localized: "\(timerTitle(timer)), started \(started)"))
+                    if timer.stoppedAt == nil {
+                        Button { editingTimer = timer } label: { Label("Edit", systemImage: "pencil") }
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(BBColor.brandAccent)
+                            // A bigger target without moving the label off the title's line.
+                            .padding(10).contentShape(Rectangle()).padding(-10)
+                            .accessibilityIdentifier("Edit \(timerTitle(timer))")
+                    }
                 }
-                // Read the timer as one phrase; the live seconds aren't announced (they'd fire
-                // VoiceOver every second), but the label and start time are, and a stopped
-                // timer's frozen duration.
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(timer.stoppedAt.map {
-                    String(localized: "\(timerTitle(timer)) after \(EntityFormatting.spokenDuration($0.timeIntervalSince(timer.timestamp))), started \(started)")
-                } ?? String(localized: "\(timerTitle(timer)), started \(started)"))
                 if timer.stoppedAt == nil {
                     if TimerActivity(timer: timer) == .feeding { sideButtons(timer) }
                     Button { beginStop(timer) } label: {

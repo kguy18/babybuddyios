@@ -146,6 +146,22 @@ struct LocalRepository {
         try? context.save()
     }
 
+    /// Edit a running timer without stopping it (#382): a new start, and `activity` when the
+    /// type changed. A new type renames the timer, as starting one does. A feeding timer's sides
+    /// are dropped when it becomes something else, so they can't come back if it turns into a
+    /// feeding again.
+    func editRunningTimer(_ timer: LocalEntity, start: Date, activity: TimerActivity?) {
+        guard timer.isRunningTimer else { return }
+        var payload = timer.payloadObject
+        payload["start"] = APIDate.isoDateTime.string(from: start)
+        if let activity, activity != TimerActivity(timer: timer) {
+            payload["name"] = activity.timerName
+            timer.timerActivityRaw = activity.convertKind.rawValue
+            timer.feedingSidesData = nil
+        }
+        update(timer, payload: payload)
+    }
+
     /// Move a running feeding timer to `side`. Stays on this device: the server has no field for it.
     func selectSide(_ side: FeedingSides.Side, for timer: LocalEntity, at date: Date = .now) {
         guard timer.isRunningTimer, TimerActivity(timer: timer) == .feeding else { return }

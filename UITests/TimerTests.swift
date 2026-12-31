@@ -70,6 +70,32 @@ final class TimerTests: UITestCase {
         XCTAssertFalse(app.otherElements["Logged Tummy Time"].exists)
     }
 
+    /// A running timer's type and start change without stopping it (#382).
+    func testEditRunningTimerKeepsItRunning() {
+        launch()
+        let before = expect(element(labeled: "Tummy time running")).label
+
+        tap(app.buttons["Edit Tummy time running"])
+        let sheet = expect(app.navigationBars["Edit Timer"])
+        tap(app.buttons["Sleep"])
+        // Each tap moves the start again, and Reset puts it back.
+        tap(app.buttons["Start 15 minutes earlier"])
+        expect(app.staticTexts.labeled("15m earlier than"))
+        tap(app.buttons["Reset"])
+        expectGone(app.staticTexts.labeled("15m earlier than"))
+        tap(app.buttons["Start 15 minutes earlier"])
+        tap(app.buttons["Start 5 minutes earlier"])
+        expect(app.staticTexts.labeled("20m earlier than"))
+        tap(app.buttons["Save"])
+        expectGone(sheet)
+
+        let after = expect(element(labeled: "Sleep running")).label
+        XCTAssertNotEqual(after.components(separatedBy: "started ").last,
+                          before.components(separatedBy: "started ").last, "the start should have moved")
+        XCTAssertTrue(app.buttons["Stop Sleep running"].exists, "still running")
+        XCTAssertFalse(element(labeled: "Tummy time running").exists)
+    }
+
     /// Timers run side by side: a typed one names itself after its activity, an untyped one doesn't.
     func testStartTypedAndUntypedTimers() {
         launch()

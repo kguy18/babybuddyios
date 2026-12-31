@@ -156,6 +156,41 @@ final class TimerConvertTests: XCTestCase {
                        APIDate.isoDateTime.date(from: "2024-01-15T09:40:00-05:00"))
     }
 
+    // MARK: Editing a running timer (#382)
+
+    func testEditingARunningTimerQueuesAnUpdateAndKeepsItRunning() throws {
+        let timer = try syncedTimer(id: 42)
+        let earlier = APIDate.isoDateTime.date(from: "2024-01-15T09:30:00-05:00")!
+
+        repo.editRunningTimer(timer, start: earlier, activity: .sleep)
+
+        XCTAssertTrue(timer.isRunningTimer)
+        XCTAssertEqual(timer.timestamp, earlier)
+        XCTAssertEqual(TimerActivity(timer: timer), .sleep)
+        let muts = try mutations()
+        XCTAssertEqual(muts.map(\.op), [.update], "an edit, never the delete a Stop sends")
+        XCTAssertEqual(muts.first?.serverID, 42)
+        let body = try JSONSerialization.jsonObject(with: muts[0].payload) as? [String: Any]
+        XCTAssertEqual(body?["name"] as? String, TimerActivity.sleep.timerName)
+        XCTAssertEqual((body?["start"] as? String).flatMap(APIDate.isoDateTime.date(from:)), earlier)
+    }
+
+    func testANewTypeDropsFeedingSidesAndTheSameTypeKeepsThemAndTheName() throws {
+        let timer = repo.create(kind: .timer, payload: [
+            "child": 1, "name": "Night feed", "start": "2024-01-15T10:00:00-05:00"], timerActivity: .feeding)!
+        repo.selectSide(.left, for: timer)
+        let earlier = APIDate.isoDateTime.date(from: "2024-01-15T09:50:00-05:00")!
+
+        repo.editRunningTimer(timer, start: earlier, activity: .feeding)
+        XCTAssertEqual(timer.feedingSides.current, .left)
+        XCTAssertEqual(timer.payloadObject["name"] as? String, "Night feed")
+
+        repo.editRunningTimer(timer, start: earlier, activity: .pumping)
+        XCTAssertEqual(TimerActivity(timer: timer), .pumping)
+        XCTAssertNil(timer.feedingSides.current)
+        XCTAssertEqual(try mutations().map(\.op), [.create], "still one create, carrying the edits")
+    }
+
     func testDiscardStoppedTimerKeepsItsDelete() throws {
         let timer = try syncedTimer(id: 42)
         repo.stopTimer(timer)
