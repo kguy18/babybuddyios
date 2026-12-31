@@ -140,13 +140,15 @@ class UITestCase: XCTestCase {
     /// Presses a switch and waits for it to read `value`, pressing once more if the first press
     /// changed nothing. XCUITest scrolls a switch below the fold into view and acts on it straight
     /// away, and on a hosted runner that can land while the list is still moving. The second press
-    /// is only made when the value hasn't moved, so it can't undo a first one that worked.
+    /// is only made when the value hasn't arrived within five seconds; if a slow first press lands
+    /// after that, the second flips it back and the check below fails rather than passing.
     ///
     /// A 0.3 s press, not a tap: on iPhone Duo CI, taps on Quick log's switches did nothing in 5 of
     /// 7 tries, twice in a row more than once, and Today tiles' switches ignored two taps in the
     /// same run. A 0.3 s press on the outer element flipped the switch both times it followed two
     /// ignored taps, and in the next run, pressing the nested switch, both tests got past their
-    /// switches on every attempt (PR #381). Why a short tap is lost there is unknown; taps work on a local Duo simulator.
+    /// switches on every attempt (PR #381). Why a short tap is lost there is unknown; with taps,
+    /// the test passed in three local Duo runs.
     /// The press goes to the UISwitch nested in a SwiftUI toggle's element when it has one, at its
     /// center: XCUITest acts on the outer element at (1, 1) from its corner, outside the switch's
     /// rounded track.
