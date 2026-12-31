@@ -163,8 +163,10 @@ struct EditTimerSheet: View {
 
     private func save() {
         if start != originalStart || selected != originalKind {
+            // Only a moved start is sent, so a type change can't undo a start set on another device.
             LocalRepository(context: context).editRunningTimer(
-                timer, start: start, activity: selected.flatMap(TimerActivity.init(convertKind:)))
+                timer, start: start != originalStart ? start : timer.timestamp,
+                activity: selected.flatMap(TimerActivity.init(convertKind:)))
             Task { await sync.push() }
             Task { await liveActivity.reconcile() } // the Live Activity shows the start and type
         }

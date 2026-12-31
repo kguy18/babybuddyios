@@ -191,6 +191,19 @@ final class TimerConvertTests: XCTestCase {
         XCTAssertEqual(try mutations().map(\.op), [.create], "still one create, carrying the edits")
     }
 
+    func testATypeChangedOnAnotherDeviceReplacesTheTypeKeptHere() throws {
+        let timer = try syncedTimer(id: 42)
+        timer.timerActivityRaw = EntityKind.feeding.rawValue
+        repo.selectSide(.left, for: timer)
+
+        let renamed = try JSONSerialization.data(withJSONObject: [
+            "id": 42, "child": 1, "name": TimerActivity.sleep.timerName, "start": "2024-01-15T10:00:00-05:00"])
+        LocalStore.upsertFromServer(renamed, kind: .timer, in: context)
+
+        XCTAssertEqual(TimerActivity(timer: timer), .sleep)
+        XCTAssertNil(timer.feedingSides.current)
+    }
+
     func testDiscardStoppedTimerKeepsItsDelete() throws {
         let timer = try syncedTimer(id: 42)
         repo.stopTimer(timer)
