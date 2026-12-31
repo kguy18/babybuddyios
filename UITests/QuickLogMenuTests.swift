@@ -7,18 +7,16 @@ final class QuickLogMenuTests: UITestCase {
         tap(tab("Settings"))
         tap(app.buttons.labeled("Appearance"))
         tap(app.buttons.labeled("Quick log, 5 on"))
+        let opened = Date()
         expect(app.navigationBars["Quick Log"])
 
         // Five are on, so the rest wait until one goes off.
         XCTAssertFalse(app.switches["Pumping"].isEnabled)
-        // Temporary (PR #381): on CI's iPhone Duo, taps on these switches are often lost. Flip each
-        // a few times, trying the center first and then other points, and report what took.
-        var notes: [String] = []
-        for value in ["0", "1", "0"] { diagnoseFlip(app.switches["Tummy time"], to: value, notes: &notes) }
-        for value in ["1", "0", "1"] { diagnoseFlip(app.switches["Pumping"], to: value, notes: &notes) }
-        if notes.contains(where: { $0.contains("center: ignored") }) {
-            XCTFail("Switch diagnosis: " + notes.joined(separator: " | "))
-        }
+        // Temporary (PR #381): on CI's iPhone Duo this screen can ignore taps on its switches for
+        // many seconds after it opens. Tap until one takes, noting when, and whether the list
+        // scrolls while the switch ignores taps.
+        probeSwitch(app.switches["Tummy time"], to: "0", since: opened)
+        toggle(app.switches["Pumping"], to: "1")
         // Pumping went on last; drag it above Feeding.
         let handle = app.buttons["Reorder Pumping"]
         // Slow, with a hold before release: a fast drop on the Duo let the row snap back.
@@ -38,27 +36,31 @@ final class QuickLogMenuTests: UITestCase {
         expect(app.buttons["Start timer instead"])
     }
 
-    /// Temporary diagnosis for CI's iPhone Duo: taps the switch's center, then a point inside the
-    /// track near its left end, then the frame's corner outside the rounded track, then the center
-    /// again, until it reads `value`, and notes which tap took.
-    private func diagnoseFlip(_ element: XCUIElement, to value: String, notes: inout [String]) {
+    /// Temporary diagnosis for CI's iPhone Duo: taps the switch's center every few seconds for up
+    /// to a minute. After each ignored tap, swipes the list up and back and notes whether it
+    /// moved. Fails with the log if any tap was ignored.
+    private func probeSwitch(_ element: XCUIElement, to value: String, since opened: Date) {
         expect(element)
         let inner = element.switches.firstMatch.exists ? element.switches.firstMatch : element
-        let points: [(String, XCUICoordinate)] = [
-            ("center", inner.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))),
-            ("left end", inner.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))),
-            ("corner", element.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 1, dy: 1))),
-            ("center again", inner.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))),
-        ]
-        var log = ["\(element.label) to \(value)"]
-        defer { notes.append(log.joined(separator: ", ")) }
-        for (name, point) in points {
-            point.tap()
+        let list = app.collectionViews.firstMatch
+        let top = app.switches["Start timer"]
+        var log: [String] = []
+        var ignored = false
+        for _ in 0..<12 {
+            let at = String(format: "%.1f s", Date().timeIntervalSince(opened))
+            inner.tap()
             let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-            let took = XCTWaiter().wait(for: [done], timeout: 3) == .completed
-            log.append("\(name): \(took ? "flipped" : "ignored")")
-            if took { return }
+            if XCTWaiter().wait(for: [done], timeout: 3) == .completed {
+                log.append("tap at \(at): flipped")
+                break
+            }
+            ignored = true
+            let before = top.frame.minY
+            list.swipeUp(velocity: .slow)
+            let after = top.exists ? top.frame.minY : -1
+            list.swipeDown(velocity: .slow)
+            log.append("tap at \(at): ignored, list \(before == after ? "didn't scroll" : "scrolled")")
         }
-        XCTFail("Switch diagnosis, nothing flipped it: " + (notes + [log.joined(separator: ", ")]).joined(separator: " | "))
+        if ignored { XCTFail("Switch probe: " + log.joined(separator: " | ")) }
     }
 }
