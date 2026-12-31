@@ -112,6 +112,13 @@ enum LocalStore {
                 if existing.timestamp != timestamp { existing.timestamp = timestamp }
                 return existing
             }
+            // Another device's Edit Timer renames a timer to its new type (#382). The type kept
+            // here outranks the name in `TimerActivity(timer:)`, so it follows the name.
+            if kind == .timer, let raw = existing.timerActivityRaw, let name = obj["name"] as? String,
+               let activity = TimerActivity(timerName: name), activity.convertKind.rawValue != raw {
+                existing.timerActivityRaw = activity.convertKind.rawValue
+                existing.feedingSidesData = nil
+            }
             existing.payload = payload
             existing.baseSnapshot = payload
             existing.timestamp = kind.timestamp(from: obj)
