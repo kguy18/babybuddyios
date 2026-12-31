@@ -137,23 +137,22 @@ class UITestCase: XCTestCase {
                describedAs: "to read “\(value)”", file: file, line: line)
     }
 
-    /// Taps a switch and waits for it to read `value`, tapping once more if the first tap changed
-    /// nothing. XCUITest scrolls a switch below the fold into view and taps it straight away, and on
-    /// a hosted runner that tap can land while the list is still moving. In the recording of a failed
-    /// run the list has scrolled to the switch and the switch never flips. The second tap is
-    /// only made when the value hasn't moved, so it can't undo a first one that worked; a first tap
-    /// that landed later than five seconds would flip it back and fail below, not pass.
+    /// Presses a switch and waits for it to read `value`, pressing once more if the first press
+    /// changed nothing. XCUITest scrolls a switch below the fold into view and acts on it straight
+    /// away, and on a hosted runner that can land while the list is still moving. The second press
+    /// is only made when the value hasn't moved, so it can't undo a first one that worked.
     ///
-    /// The taps go to the UISwitch nested in a SwiftUI toggle's element when it has one. XCUITest
-    /// taps the outer element at (1, 1) from its corner, outside the switch's rounded track, and on
-    /// iPhone Duo CI that tap sometimes did nothing, twice in a row (TodayTilesTests). The nested
-    /// switch takes the tap at its center.
+    /// A 0.3 s press, not a tap: on iPhone Duo CI, a tap on a switch in Quick log's and Today
+    /// tiles' lists did nothing in 5 of 7 tries, twice in a row more than once, and a 0.3 s press
+    /// flipped the switch both times it was tried after two ignored taps (PR #381). The press goes to the UISwitch
+    /// nested in a SwiftUI toggle's element when it has one, at its center: XCUITest acts on the
+    /// outer element at (1, 1) from its corner, outside the switch's rounded track.
     func toggle(_ element: XCUIElement, to value: String, file: StaticString = #filePath, line: UInt = #line) {
         expect(element, file: file, line: line)
         let control = element.switches.firstMatch.exists ? element.switches.firstMatch : element
-        tap(control, file: file, line: line)
+        expect(control, file: file, line: line).press(forDuration: 0.3)
         let flipped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-        if XCTWaiter().wait(for: [flipped], timeout: 5) != .completed { control.tap() }
+        if XCTWaiter().wait(for: [flipped], timeout: 5) != .completed { control.press(forDuration: 0.3) }
         expectValue(element, value, file: file, line: line)
     }
 

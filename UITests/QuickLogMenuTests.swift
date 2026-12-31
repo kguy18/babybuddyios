@@ -11,13 +11,8 @@ final class QuickLogMenuTests: UITestCase {
 
         // Five are on, so the rest wait until one goes off.
         XCTAssertFalse(app.switches["Pumping"].isEnabled)
-        // Temporary: on CI's iPhone Duo these taps are often ignored. Report which input flips them.
-        var notes: [String] = []
-        diagnoseToggle(app.switches["Tummy time"], to: "0", notes: &notes)
-        diagnoseToggle(app.switches["Pumping"], to: "1", notes: &notes)
-        if notes.contains(where: { $0.contains("tap inner: ignored") }) {
-            XCTFail("Toggle diagnosis: " + notes.joined(separator: " | "))
-        }
+        toggle(app.switches["Tummy time"], to: "0")
+        toggle(app.switches["Pumping"], to: "1")
         // Pumping went on last; drag it above Feeding.
         let handle = app.buttons["Reorder Pumping"]
         // Slow, with a hold before release: a fast drop on the Duo let the row snap back.
@@ -35,29 +30,5 @@ final class QuickLogMenuTests: UITestCase {
         // Start timer can leave the menu only because each timed kind's editor starts one too.
         openEditor("Pumping")
         expect(app.buttons["Start timer instead"])
-    }
-
-    /// Temporary diagnosis for CI's iPhone Duo: tries a tap, then other inputs, and notes which
-    /// one flipped the switch.
-    private func diagnoseToggle(_ element: XCUIElement, to value: String, notes: inout [String]) {
-        expect(element)
-        let inner = element.switches.firstMatch
-        var log = ["\(element.label) hittable outer=\(element.isHittable) inner=\(inner.exists && inner.isHittable)"]
-        func flipped(_ how: String) -> Bool {
-            let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-            let ok = XCTWaiter().wait(for: [done], timeout: 4) == .completed
-            log.append("\(how): \(ok ? "flipped" : "ignored")")
-            return ok
-        }
-        defer { notes.append(log.joined(separator: ", ")) }
-        inner.tap()
-        if flipped("tap inner") { return }
-        inner.tap()
-        if flipped("tap inner again") { return }
-        element.press(forDuration: 0.3)
-        if flipped("press 0.3 s") { return }
-        if value == "1" { element.swipeRight() } else { element.swipeLeft() }
-        if flipped("swipe") { return }
-        XCTFail("Toggle diagnosis, nothing flipped it: " + (notes + [log.joined(separator: ", ")]).joined(separator: " | "))
     }
 }
