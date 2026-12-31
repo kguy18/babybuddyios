@@ -249,7 +249,10 @@ def walk(node, suite=None):
         results = {run.get("result") for run in runs}
         if "Failed" in results and "Passed" in results:
             attempts = ", ".join("{} {}".format(run.get("name"), run.get("result").lower()) for run in runs)
-            retried.append("{}/{}: {}".format(suite, node.get("name"), attempts))
+            # Why it failed: a run that passes keeps no result bundle, so this line is the only record.
+            why = "; ".join(m.get("name", "") for run in runs for m in run.get("children", [])
+                            if m.get("nodeType") == "Failure Message")
+            retried.append("{}/{}: {}".format(suite, node.get("name"), attempts) + (f" ({why})" if why else ""))
     for child in node.get("children", []):
         walk(child, suite)
 for node in json.load(sys.stdin)["testNodes"]:
