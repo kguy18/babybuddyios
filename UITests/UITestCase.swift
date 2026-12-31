@@ -142,11 +142,14 @@ class UITestCase: XCTestCase {
     /// away, and on a hosted runner that can land while the list is still moving. The second press
     /// is only made when the value hasn't moved, so it can't undo a first one that worked.
     ///
-    /// A 0.3 s press, not a tap: on iPhone Duo CI, a tap on a switch in Quick log's and Today
-    /// tiles' lists did nothing in 5 of 7 tries, twice in a row more than once, and a 0.3 s press
-    /// flipped the switch both times it was tried after two ignored taps (PR #381). The press goes to the UISwitch
-    /// nested in a SwiftUI toggle's element when it has one, at its center: XCUITest acts on the
-    /// outer element at (1, 1) from its corner, outside the switch's rounded track.
+    /// A 0.3 s press, not a tap: on iPhone Duo CI, taps on Quick log's switches did nothing in 5 of
+    /// 7 tries, twice in a row more than once, and Today tiles' switches ignored two taps in the
+    /// same run. A 0.3 s press on the outer element flipped the switch both times it followed two
+    /// ignored taps, and in the next run, pressing the nested switch, both tests got past their
+    /// switches on every attempt (PR #381). Why a short tap is lost there is unknown; taps work on a local Duo simulator.
+    /// The press goes to the UISwitch nested in a SwiftUI toggle's element when it has one, at its
+    /// center: XCUITest acts on the outer element at (1, 1) from its corner, outside the switch's
+    /// rounded track.
     func toggle(_ element: XCUIElement, to value: String, file: StaticString = #filePath, line: UInt = #line) {
         expect(element, file: file, line: line)
         let control = element.switches.firstMatch.exists ? element.switches.firstMatch : element
