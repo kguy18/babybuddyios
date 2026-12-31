@@ -137,27 +137,23 @@ class UITestCase: XCTestCase {
                describedAs: "to read “\(value)”", file: file, line: line)
     }
 
-    /// Presses a switch and waits for it to read `value`, pressing once more if the first press
-    /// changed nothing. XCUITest scrolls a switch below the fold into view and acts on it straight
-    /// away, and on a hosted runner that can land while the list is still moving. The second press
-    /// is only made when the value hasn't arrived within five seconds; if a slow first press lands
-    /// after that, the second flips it back and the check below fails rather than passing.
+    /// Taps a switch and waits for it to read `value`, tapping once more if the first tap changed
+    /// nothing. XCUITest scrolls a switch below the fold into view and taps it straight away, and on
+    /// a hosted runner that tap can land while the list is still moving. In the recording of a failed
+    /// run the list has scrolled to the switch and the switch never flips. The second tap is
+    /// only made when the value hasn't moved, so it can't undo a first one that worked; a first tap
+    /// that landed later than five seconds would flip it back and fail below, not pass.
     ///
-    /// A 0.3 s press, not a tap: on iPhone Duo CI, taps on Quick log's switches did nothing in 5 of
-    /// 7 tries, twice in a row more than once, and Today tiles' switches ignored two taps in the
-    /// same run. A 0.3 s press on the outer element flipped the switch both times it followed two
-    /// ignored taps, and in the next run, pressing the nested switch, both tests got past their
-    /// switches on every attempt (PR #381). Why a short tap is lost there is unknown; with taps,
-    /// the test passed in three local Duo runs.
-    /// The press goes to the UISwitch nested in a SwiftUI toggle's element when it has one, at its
-    /// center: XCUITest acts on the outer element at (1, 1) from its corner, outside the switch's
-    /// rounded track.
+    /// The taps go to the UISwitch nested in a SwiftUI toggle's element when it has one. XCUITest
+    /// taps the outer element at (1, 1) from its corner, outside the switch's rounded track, and on
+    /// iPhone Duo CI that tap sometimes did nothing, twice in a row (TodayTilesTests). The nested
+    /// switch takes the tap at its center.
     func toggle(_ element: XCUIElement, to value: String, file: StaticString = #filePath, line: UInt = #line) {
         expect(element, file: file, line: line)
         let control = element.switches.firstMatch.exists ? element.switches.firstMatch : element
-        expect(control, file: file, line: line).press(forDuration: 0.3)
+        tap(control, file: file, line: line)
         let flipped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-        if XCTWaiter().wait(for: [flipped], timeout: 5) != .completed { control.press(forDuration: 0.3) }
+        if XCTWaiter().wait(for: [flipped], timeout: 5) != .completed { control.tap() }
         expectValue(element, value, file: file, line: line)
     }
 
