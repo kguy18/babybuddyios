@@ -34,6 +34,37 @@ in the private folder `appstore.json`'s `listingDir` names, one folder per langu
 `scripts/asc listing <version>` sends it. Review information stays in `app_store_listing.md`, which
 is gitignored because it stages the reviewer's demo credentials.
 
+## 1.7.1
+
+```appstore
+#New
+- Edit a running timer. Tap Edit on Home's timer card to change its start time or its type while it keeps running. The −5, −15, and −30 min buttons move the start back, and Reset puts it back where it was.
+- Choose what the + menu offers. In Settings ▸ Appearance ▸ Quick log, pick up to four activities and drag them into the order you want. Start timer can move or be turned off too, as long as something on the menu can start a timer. Everything else is still under More….
+- Choose the order of the cards on Trends in Settings ▸ Appearance ▸ Trends order.
+- Home's Feedings tile shows the side your last breast feed ended on, like "Last side: Right".
+
+#Improved
+- New Pumping records have Start timer instead, like Feeding, Sleep, and Tummy time.
+- After you've used the app for a week, Home may show a small bar asking for an App Store rating. Tap × and it goes away.
+
+#Fixed
+- Your supporter status comes back after you reinstall the app or move to a new iPhone (iOS 18 or later). Before, a past tip could go unrecognized.
+
+Thanks to everyone who asked for these on the feedback board.
+```
+
+```whatsnew
+#New
+- timer | Edit a Running Timer | Change its start or type from Home without stopping it.
+- new | Choose Your + Menu | Pick and order what + offers in Settings ▸ Appearance.
+- new | Reorder Trends | Put the Trends cards in the order you want.
+- new | Last Side Fed | Home's Feedings tile shows the side your last feed ended on.
+#Improved
+- timer | Pumping Timers | Start a timer from a new Pumping record.
+#Fixed
+- Supporter status comes back after a reinstall
+```
+
 ## 1.7.0
 
 ```appstore
