@@ -61,7 +61,8 @@ struct DoseTally: Identifiable, Equatable {
 
 /// Pure, read-only aggregation of cached ``LocalEntity`` records into per-day chart series for
 /// the Trends screen. Bucketing uses the denormalized `timestamp` (each kind's primary time
-/// field), so an event lands on the calendar day it started/occurred. `calendar` is injectable
+/// field), so an event lands on the calendar day it started/occurred; sleep and tummy time are
+/// split at midnight instead. `calendar` is injectable
 /// so tests can pin a fixed time zone.
 struct ChartAggregator {
     var calendar: Calendar = .current
@@ -220,23 +221,19 @@ struct ChartAggregator {
         }
     }
 
-    /// Summed start→end seconds per calendar day for one kind.
+    /// Summed start→end seconds per calendar day for one kind. A record across midnight is split
+    /// between the days it covers, as Baby Buddy's own sleep reports and Daily Rhythm split it.
     private func durationSecondsByDay(_ entities: [LocalEntity], kind: EntityKind,
                                       childID: Int) -> [Date: Double] {
         var seconds = [Date: Double]()
         for entity in matching(entities, kind: kind, childID: childID) {
-            guard let interval = durationSeconds(entity) else { continue }
-            seconds[calendar.startOfDay(for: entity.timestamp), default: 0] += interval
+            guard let start = entity.startEndDates.start, let end = entity.startEndDates.end else { continue }
+            var cursor = start
+            while cursor < end, let day = calendar.dateInterval(of: .day, for: cursor) {
+                seconds[day.start, default: 0] += entity.seconds(in: day)
+                cursor = day.end
+            }
         }
         return seconds
-    }
-
-    /// Seconds between a payload's `start` and `end`, or nil if they don't form a positive
-    /// interval. Mirrors ``EntityFormatting``'s start/end duration derivation, and reads the
-    /// entity's parsed-date cache so re-aggregation doesn't re-parse ISO strings.
-    private func durationSeconds(_ entity: LocalEntity) -> Double? {
-        let dates = entity.startEndDates
-        guard let start = dates.start, let end = dates.end, end > start else { return nil }
-        return end.timeIntervalSince(start)
     }
 }

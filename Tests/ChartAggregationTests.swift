@@ -63,6 +63,29 @@ final class ChartAggregationTests: XCTestCase {
         XCTAssertEqual(series.reduce(0) { $0 + $1.hours }, 0, accuracy: 0.001)
     }
 
+    /// A sleep across midnight is split between the two days, as Baby Buddy's own sleep totals are.
+    func testSleepAcrossMidnightSplitsBetweenDays() {
+        add(.sleep, ["start": "2026-06-13T21:00:00Z", "end": "2026-06-14T02:00:00Z"]) // 3h + 2h
+
+        let series = aggregator.sleepHoursByDay(all(), childID: 1, period: .week, now: now)
+        XCTAssertEqual(hours(series, "2026-06-13T00:00:00Z"), 3, accuracy: 0.001)
+        XCTAssertEqual(hours(series, "2026-06-14T00:00:00Z"), 2, accuracy: 0.001)
+    }
+
+    /// The night the clocks go forward: midnight is the local one, and the 23-hour day loses no sleep.
+    func testSleepSplitsAtLocalMidnightOnClockChangeNight() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        // 22:00 EST on 7 March to 06:00 EDT on 8 March: 7 hours, 2 before midnight.
+        add(.sleep, ["start": "2026-03-08T03:00:00Z", "end": "2026-03-08T10:00:00Z"])
+
+        let series = ChartAggregator(calendar: calendar).sleepHoursByDay(
+            all(), childID: 1, period: .week, now: ISO8601DateFormatter().date(from: "2026-03-09T17:00:00Z")!)
+        let byDay = Dictionary(uniqueKeysWithValues: series.map { (calendar.component(.day, from: $0.day), $0.hours) })
+        XCTAssertEqual(byDay[7]!, 2, accuracy: 0.001)
+        XCTAssertEqual(byDay[8]!, 5, accuracy: 0.001)
+    }
+
     // MARK: Feedings
 
     func testFeedingsCountAndAmountPerDay() {

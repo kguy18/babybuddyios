@@ -483,15 +483,21 @@ struct TimelineView: View {
         let calendar = Calendar.current
         var result: [TimelineItem] = []
         result.reserveCapacity(visible.count + 16)
+        var groups: [(day: Date, events: ArraySlice<LocalEntity>)] = []
         var index = 0
         while index < visible.count {
             let day = calendar.startOfDay(for: visible[index].timestamp)
             let dayStart = index
             while index < visible.count, calendar.startOfDay(for: visible[index].timestamp) == day { index += 1 }
-            let dayEvents = Array(visible[dayStart..<index])
-            result.append(.header(day, summary: daySummary(dayEvents)))
-            for (offset, entity) in dayEvents.enumerated() {
-                result.append(.event(entity, connectsDown: offset < dayEvents.count - 1))
+            groups.append((day, visible[dayStart..<index]))
+        }
+        for (position, group) in groups.enumerated() {
+            let bounds = calendar.dateInterval(of: .day, for: group.day) ?? DateInterval(start: group.day, duration: 86_400)
+            // The next group is older: a sleep there that ran past midnight counts toward this day too.
+            let older = position + 1 < groups.count ? groups[position + 1].events : []
+            result.append(.header(group.day, summary: daySummary(group.events, spill: older, day: bounds)))
+            for (offset, entity) in group.events.enumerated() {
+                result.append(.event(entity, connectsDown: offset < group.events.count - 1))
             }
         }
         return result
@@ -506,14 +512,16 @@ struct TimelineView: View {
         return day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
     }
 
-    /// One-line tally for a day's events (e.g. "6 feeds · 5h 20m sleep · 4 diapers").
-    private func daySummary(_ events: [LocalEntity]) -> String {
+    /// One-line tally for a day's events (e.g. "6 feeds · 5h 20m sleep · 4 diapers"). Sleep counts
+    /// only its part inside `day`, including a sleep from `spill` that began the day before.
+    private func daySummary(_ events: ArraySlice<LocalEntity>, spill: ArraySlice<LocalEntity>,
+                            day: DateInterval) -> String {
         var parts: [String] = []
 
         let feeds = events.filter { $0.kind == .feeding }.count
         if feeds > 0 { parts.append(String(localized: "\(feeds) feeds")) }
 
-        let sleep = totalDuration(events, kind: .sleep)
+        let sleep = (events + spill).filter { $0.kind == .sleep }.reduce(0) { $0 + $1.seconds(in: day) }
         if sleep > 0 { parts.append(String(localized: "\(EntityFormatting.formatInterval(sleep)) sleep")) }
 
         let diapers = events.filter { $0.kind == .change }.count
@@ -524,17 +532,6 @@ struct TimelineView: View {
             return String(localized: "\(n) events")
         }
         return parts.joined(separator: " · ")
-    }
-
-    /// Summed start→end duration across the day's events of one kind.
-    private func totalDuration(_ events: [LocalEntity], kind: EntityKind) -> TimeInterval {
-        events.filter { $0.kind == kind }.reduce(0) { acc, e in
-            let dates = e.startEndDates
-            if let start = dates.start, let end = dates.end, end > start {
-                return acc + end.timeIntervalSince(start)
-            }
-            return acc
-        }
     }
 
     // MARK: Mutations

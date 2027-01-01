@@ -780,17 +780,20 @@ struct DashboardView: View {
 
     private func todayGrid(_ kinds: [EntityKind], now: Date, forecast: ForecastSnapshot?) -> some View {
         // `allEntities` is newest first, so today's rows are a prefix: no need to read the rest.
-        let startOfToday = Calendar.current.startOfDay(for: now)
-        let today = allEntities.prefix { $0.timestamp >= startOfToday }.filter {
-            Calendar.current.isDate($0.timestamp, inSameDayAs: now) && $0.childID == selectedChildID
-                && $0.syncState != .pendingDelete
+        let day = Calendar.current.dateInterval(of: .day, for: now)
+            ?? DateInterval(start: Calendar.current.startOfDay(for: now), duration: 86_400)
+        // Last night's sleep began yesterday: its part after midnight counts today too.
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: day.start) ?? day.start
+        let today = allEntities.prefix { $0.timestamp >= yesterday }.filter {
+            $0.childID == selectedChildID && $0.syncState != .pendingDelete && $0.timestamp < day.end
+                && ($0.timestamp >= day.start || ([.sleep, .tummyTime].contains($0.kind) && $0.seconds(in: day) > 0))
         }
         // Two columns at the largest sizes broke the labels a syllable per line.
         return LazyVGrid(columns: typeSize.isAccessibilitySize ? [GridItem(.flexible())] : columns, spacing: 9) {
             ForEach(kinds) { kind in
                 metricLink(kind) {
                     MetricTile(kind: kind, label: TodayTiles.label(kind),
-                               value: TodayTiles.value(kind, today: today, unit: unit),
+                               value: TodayTiles.value(kind, today: today, day: day, unit: unit),
                                detail: TodayTiles.detail(kind, today: today),
                                caption: kind == .feeding
                                    ? TodayTiles.lastSide(allEntities, childID: selectedChildID) : nil,

@@ -121,6 +121,14 @@ final class LocalEntity {
         return (start, end)
     }
 
+    /// Seconds of this record's start→end that fall inside `interval`, so a sleep across midnight
+    /// counts toward each day it covers, as Baby Buddy's own reports count it. 0 without an end.
+    func seconds(in interval: DateInterval) -> TimeInterval {
+        let dates = startEndDates
+        guard let start = dates.start, let end = dates.end else { return 0 }
+        return max(0, min(end, interval.end).timeIntervalSince(max(start, interval.start)))
+    }
+
     /// Lowercased rendered text, tags and notes. The child's name is matched separately,
     /// since it can change without an edit to this record.
     func searchHaystack(unit: TemperatureUnit) -> String {
