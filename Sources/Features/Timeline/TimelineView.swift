@@ -489,6 +489,12 @@ struct TimelineView: View {
             let day = calendar.startOfDay(for: visible[index].timestamp)
             let dayStart = index
             while index < visible.count, calendar.startOfDay(for: visible[index].timestamp) == day { index += 1 }
+            // Last night's sleep on a morning with nothing logged yet: its day still gets a header.
+            let lastWake = visible[dayStart..<index].filter { $0.kind == .sleep }.compactMap { $0.startEndDates.end }.max()
+            if let lastWake, case let spillDay = calendar.startOfDay(for: lastWake), spillDay > day,
+               spillDay <= calendar.startOfDay(for: .now), groups.last.map({ $0.day > spillDay }) ?? true {
+                groups.append((spillDay, []))
+            }
             groups.append((day, visible[dayStart..<index]))
         }
         for (position, group) in groups.enumerated() {
