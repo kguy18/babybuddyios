@@ -484,6 +484,9 @@ struct TimelineView: View {
         var result: [TimelineItem] = []
         result.reserveCapacity(visible.count + 16)
         var groups: [(day: Date, events: ArraySlice<LocalEntity>)] = []
+        // No header past today, or past the "to" day of a date filter.
+        let filterEnd = TimelineFiltering.dateBounds(from: dateFrom, to: dateTo).endExclusive
+        let lastHeaderDay = min(calendar.startOfDay(for: .now), filterEnd.map { $0.addingTimeInterval(-1) } ?? .distantFuture)
         var index = 0
         while index < visible.count {
             let day = calendar.startOfDay(for: visible[index].timestamp)
@@ -492,7 +495,7 @@ struct TimelineView: View {
             // Last night's sleep on a morning with nothing logged yet: its day still gets a header.
             let lastWake = visible[dayStart..<index].filter { $0.kind == .sleep }.compactMap { $0.startEndDates.end }.max()
             if let lastWake, case let spillDay = calendar.startOfDay(for: lastWake), spillDay > day,
-               spillDay <= calendar.startOfDay(for: .now), groups.last.map({ $0.day > spillDay }) ?? true {
+               lastWake > spillDay, spillDay <= lastHeaderDay, groups.last.map({ $0.day > spillDay }) ?? true {
                 groups.append((spillDay, []))
             }
             groups.append((day, visible[dayStart..<index]))
