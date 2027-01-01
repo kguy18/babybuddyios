@@ -3,8 +3,9 @@ import Observation
 import UIKit
 
 /// One of the seven home-screen icons that ship with the app — the same mascot peeking over the
-/// Baby Buddy cloud, in six poses, plus a dark
-/// version of the default for people who keep the rest of their Home Screen in the light style.
+/// Baby Buddy cloud, in six poses, plus a dark version of the default. The default already turns
+/// dark by itself with a dark Home Screen (its asset has a dark appearance); ``centerPeekDark``
+/// keeps it dark when the Home Screen is light.
 ///
 /// Every icon is free. Nothing here consults ``PurchaseManager``: the app's whole position is that
 /// features cost nothing and tipping is optional, and a locked icon grid would be the first place
