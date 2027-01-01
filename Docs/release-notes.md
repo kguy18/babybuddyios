@@ -49,6 +49,7 @@ is gitignored because it stages the reviewer's demo credentials.
 
 #Fixed
 - Your supporter status comes back after you reinstall the app or move to a new iPhone (iOS 18 or later). Before, a past tip could go unrecognized.
+- With the Clear or Tinted Home Screen style, the Child status widget's icons and the Active timer widget's Stop button show again. Before, they were blank white shapes.
 
 Thanks to everyone who asked for these on the feedback board.
 ```
@@ -63,6 +64,7 @@ Thanks to everyone who asked for these on the feedback board.
 - timer | Pumping Timers | Start a timer from a new Pumping record.
 #Fixed
 - Supporter status comes back after a reinstall
+- Widget icons show with the Clear and Tinted Home Screen styles
 ```
 
 ## 1.7.0

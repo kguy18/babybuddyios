@@ -122,6 +122,7 @@ extension ChildStatus {
 
 struct StatusWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: StatusEntry
 
     private var status: ChildStatus { entry.status }
@@ -265,12 +266,14 @@ struct StatusWidgetView: View {
 
     private func colourTile(_ s: KindStatus) -> some View {
         let tint = BBColor.activity(s.kind)
+        // Clear and Tinted draw non-accented content in one colour, so a white glyph on a solid chip vanishes.
+        let fullColor = renderingMode == .fullColor
         return VStack(alignment: .leading, spacing: 2) {
             Image(systemName: s.kind.systemImage)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(fullColor ? Color.white : tint)
                 .frame(width: 32, height: 32)
-                .background(tint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(fullColor ? tint : tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             Spacer(minLength: 6)
             Text(s.timing?.tileLabel ?? tileLabel(s.kind))
                 .font(.system(size: 12, weight: .semibold)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.65)

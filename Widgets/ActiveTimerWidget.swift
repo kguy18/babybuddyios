@@ -70,6 +70,7 @@ struct ActiveTimerProvider: TimelineProvider {
 
 struct ActiveTimerView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: ActiveTimerEntry
 
     var body: some View {
@@ -201,14 +202,16 @@ struct ActiveTimerView: View {
     }
 
     private var stopLabel: some View {
-        HStack(spacing: 4) {
+        // Clear and Tinted draw the solid pill and its text in one colour; a faint pill keeps "Stop" readable.
+        let fullColor = renderingMode == .fullColor
+        return HStack(spacing: 4) {
             Image(systemName: "stop.fill").font(.system(size: 11))
             Text("Stop").font(.system(size: 13, weight: .medium))
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 7)
-        .background(BBColor.stop, in: RoundedRectangle(cornerRadius: 9))
-        .foregroundStyle(Color(red: 0x5A / 255.0, green: 0x43 / 255.0, blue: 0x02 / 255.0))
+        .background(fullColor ? BBColor.stop : BBColor.stop.opacity(0.15), in: RoundedRectangle(cornerRadius: 9))
+        .foregroundStyle(fullColor ? Color(red: 0x5A / 255.0, green: 0x43 / 255.0, blue: 0x02 / 255.0) : BBColor.stop)
     }
 
     private var empty: some View {
