@@ -358,7 +358,7 @@ extension Analytics {
     }
 
     /// The home-screen icon was switched. Carries the chosen design's stable name (an
-    /// ``AppIconOption`` raw value) — which of six shipped artworks someone prefers, and nothing
+    /// ``AppIconOption`` raw value) — which of seven shipped artworks someone prefers, and nothing
     /// about them. Worth its own signal rather than a ``settingChanged(_:enabled:)`` boolean, since
     /// the interesting question is *which* icon wins, not that the screen was used.
     static func appIconChanged(_ icon: String) {

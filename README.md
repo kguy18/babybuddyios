@@ -68,7 +68,7 @@ multiple children run through all of it.
 | 📷 **Photos & notes** | Add profile photos and note images now; uploads finish when you reconnect. |
 | 🏷️ **Tags that match** | Reuse your server's color-coded tags or create one inline. |
 | 🔒 **Locked down** | Credentials stay in your Keychain, with an optional Face ID, Touch ID or passcode lock. |
-| 🎨 **Six app icons** | Swap the Home Screen icon under **Settings → Appearance → App Icon**. |
+| 🎨 **Seven app icons** | Swap the Home Screen icon under **Settings → Appearance → App Icon**. |
 
 ## Languages
 

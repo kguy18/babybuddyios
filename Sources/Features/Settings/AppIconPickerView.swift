@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings ▸ App Icon — a grid of the six shipped home-screen icons, tapping one to switch.
+/// Settings ▸ App Icon — a grid of the seven shipped home-screen icons, tapping one to switch.
 ///
 /// Every icon is free, so this screen has no locked state, no upsell, and no ``PurchaseManager``
 /// dependency; see ``AppIconOption``.

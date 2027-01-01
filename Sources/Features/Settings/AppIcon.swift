@@ -2,8 +2,10 @@ import Foundation
 import Observation
 import UIKit
 
-/// One of the six home-screen icons that ship with the app — the same mascot peeking over the
-/// Baby Buddy cloud, in six poses.
+/// One of the seven home-screen icons that ship with the app — the same mascot peeking over the
+/// Baby Buddy cloud, in six poses, plus a dark version of the default. The default already turns
+/// dark by itself with a dark Home Screen (its asset has a dark appearance); ``centerPeekDark``
+/// keeps it dark when the Home Screen is light.
 ///
 /// Every icon is free. Nothing here consults ``PurchaseManager``: the app's whole position is that
 /// features cost nothing and tipping is optional, and a locked icon grid would be the first place
@@ -15,6 +17,7 @@ import UIKit
 enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
     /// The primary icon — the mascot centered, peeking over the cloud. The app's default.
     case centerPeek
+    case centerPeekDark
     case happyLowPeek
     case lowPeek
     case peekWave
@@ -28,6 +31,7 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
     var alternateIconName: String? {
         switch self {
         case .centerPeek: return nil
+        case .centerPeekDark: return "AppIconCenterPeekDark"
         case .happyLowPeek: return "AppIconHappyLowPeek"
         case .lowPeek: return "AppIconLowPeek"
         case .peekWave: return "AppIconPeekWave"
@@ -49,6 +53,7 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
     var displayName: String {
         switch self {
         case .centerPeek: return String(localized: "Center Peek")
+        case .centerPeekDark: return String(localized: "Center Peek Dark")
         case .happyLowPeek: return String(localized: "Happy Low Peek")
         case .lowPeek: return String(localized: "Low Peek")
         case .peekWave: return String(localized: "Peek Wave")
