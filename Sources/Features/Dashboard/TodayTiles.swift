@@ -36,16 +36,13 @@ enum TodayTiles {
         }
     }
 
-    /// The tile's value from one child's records logged today.
-    static func value(_ kind: EntityKind, today: [LocalEntity], unit: TemperatureUnit) -> String {
+    /// The tile's value from one child's records logged today. `today` may also hold a sleep or
+    /// tummy time that began the day before: only its part inside `day` counts.
+    static func value(_ kind: EntityKind, today: [LocalEntity], day: DateInterval, unit: TemperatureUnit) -> String {
         let records = today.filter { $0.kind == kind }
         switch kind {
         case .sleep, .tummyTime:
-            let total = records.reduce(0.0) { acc, e in
-                let dates = e.startEndDates
-                guard let start = dates.start, let end = dates.end else { return acc }
-                return acc + end.timeIntervalSince(start)
-            }
+            let total = records.reduce(0.0) { $0 + $1.seconds(in: day) }
             return total > 0 ? EntityFormatting.formatInterval(total) : "—"
         case .pumping:
             let total = records.compactMap { $0.payloadObject["amount"] as? Double }.reduce(0, +)

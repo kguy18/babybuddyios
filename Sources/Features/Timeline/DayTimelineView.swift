@@ -22,6 +22,8 @@ struct DayTimelineView: View {
     /// This child's events of the scoped kind on the scoped day, newest first — filtered
     /// store-side so the view never materializes the whole table.
     @Query private var events: [LocalEntity]
+    /// Sleeps that began the day before, whose part after midnight counts toward the day's total.
+    @Query private var sleepsFromDayBefore: [LocalEntity]
     @Query private var cachedTags: [CachedTag]
     @Query(filter: #Predicate<PendingMutation> { $0.dispositionRaw != nil })
     private var blockedMutations: [PendingMutation]
@@ -49,6 +51,12 @@ struct DayTimelineView: View {
                 && entity.timestamp >= dayStart && entity.timestamp < dayEnd
         }
         _events = Query(filter: predicate, sort: \LocalEntity.timestamp, order: .reverse)
+        let sleep = EntityKind.sleep.rawValue
+        let dayBefore = Calendar.current.date(byAdding: .day, value: -1, to: dayStart) ?? dayStart
+        _sleepsFromDayBefore = Query(filter: #Predicate<LocalEntity> { entity in
+            entity.kindRaw == sleep && entity.childID == childID && entity.syncStateRaw != pendingDelete
+                && entity.timestamp >= dayBefore && entity.timestamp < dayStart
+        })
     }
 
     /// Lowercased tag name → server `#RRGGBB` color, for tinting timeline chips.
@@ -198,13 +206,18 @@ struct DayTimelineView: View {
         return String(localized: "\(kind.displayName) · \(when)")
     }
 
+    private var dayBounds: DateInterval {
+        Calendar.current.dateInterval(of: .day, for: day)
+            ?? DateInterval(start: Calendar.current.startOfDay(for: day), duration: 86_400)
+    }
+
     /// "Today" over the day's counts, where a pushed day has its navigation title.
     private var paneHeader: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Today").font(.title3.weight(.semibold))
             Text([EntityKind.feeding, .change, .sleep]
                 .map { kind in
-                    let value = TodayTiles.value(kind, today: events, unit: .region)
+                    let value = TodayTiles.value(kind, today: events + sleepsFromDayBefore, day: dayBounds, unit: .region)
                     if let detail = TodayTiles.detail(kind, today: events) {
                         return "\(TodayTiles.label(kind)) \(value) (\(detail))"
                     }
